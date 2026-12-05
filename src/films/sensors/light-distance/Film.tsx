@@ -1,10 +1,135 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace, glow } from "@/lab/colors"
 import { Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Sym, T, V, clamp01, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Sym, T, V, clamp01, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Box, GOOD, HArrow, HEAT, LINE, MUTED, Outro, VOLT, riseFn, sceneO } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "光与距离传感器",
+    outroHint: "拖动实验台里的光照，看灯什么时候亮",
+    measTitle: "被测量",
+    measSub: "现在有多亮",
+    toolTitle: "工具",
+    toolSub: "发出去，看它回不回来",
+    above1M: "1 MΩ 以上",
+    ldrWords: ["室内灯光", "光越强", "全黑", "阳光"],
+    ldr: "光敏电阻",
+    res: "阻值",
+    ldrRule: "光越强，阻值越小",
+    fixedR: "固定电阻",
+    divider: "分压",
+    threshold: "阈值",
+    comparator: "比较器",
+    darkLit: "天黑，灯亮",
+    fastAcc: "要快、要准",
+    tensMs: "几十毫秒",
+    photodiode: "光电二极管",
+    usLevel: "微秒级",
+    lightInt: "光强",
+    current: "电流",
+    prop: "成正比",
+    opamp: "运放",
+    irPair: "红外对管",
+    irLed: "红外发光管 · 发",
+    phototrans: "光电三极管 · 收",
+    paleObj: "前面的浅色物体",
+    reflected: "反射回来",
+    ambientIr: "阳光、灯光里的红外线：恒定，缓慢变化",
+    remote38k: "遥控器：每秒闪 38000 次",
+    receiver: "接收头",
+    onlyRhythm: "只认这个节奏",
+    recognized: "认得出",
+    distEq: "距离 = ",
+    soundSpeed: "声速",
+    time: "时间",
+    usModule: "超声波模块",
+    obstacle: "障碍物",
+    roundTripQ: "声音来回一趟，要走多久？",
+    rangeTitle: "它能测多近、多远",
+    blindZone: "盲区",
+    under2cm: "2 cm 以内",
+    noEcho: "没有回声",
+    normalRange: "正常测距范围",
+  },
+  ja: {
+    title: "光と距離のセンサー",
+    outroHint: "下のラボで照度を動かして、ランプが点く位置を見よう",
+    measTitle: "測定対象",
+    measSub: "いまどれくらい明るいか",
+    toolTitle: "ツール",
+    toolSub: "飛ばして跳ね返りを見る",
+    above1M: "1 MΩ 以上",
+    ldrWords: ["室内照明", "光が強いほど", "真っ暗", "太陽光"],
+    ldr: "フォトレジスタ",
+    res: "抵抗値",
+    ldrRule: "光が強いほど抵抗が小さい",
+    fixedR: "固定抵抗",
+    divider: "分圧",
+    threshold: "しきい値",
+    comparator: "コンパレータ",
+    darkLit: "暗くなると点灯",
+    fastAcc: "高速・高精度が必要",
+    tensMs: "数十ミリ秒",
+    photodiode: "フォトダイオード",
+    usLevel: "マイクロ秒級",
+    lightInt: "光強度",
+    current: "電流",
+    prop: "正比例",
+    opamp: "オペアンプ",
+    irPair: "赤外線センサ対",
+    irLed: "赤外線 LED・送信",
+    phototrans: "フォトトランジスタ・受信",
+    paleObj: "前の白っぽい物体",
+    reflected: "反射して戻る",
+    ambientIr: "太陽光や照明の赤外線：一定または緩やか",
+    remote38k: "リモコン：毎秒 38000 回点滅",
+    receiver: "受信モジュール",
+    onlyRhythm: "このリズムだけを通す",
+    recognized: "認識できる",
+    distEq: "距離 ＝ ",
+    soundSpeed: "音速",
+    time: "時間",
+    usModule: "超音波モジュール",
+    obstacle: "障害物",
+    roundTripQ: "音が往復するのにかかる時間は？",
+    rangeTitle: "測れる近さと遠さ",
+    blindZone: "不感帯",
+    under2cm: "2 cm 以内",
+    noEcho: "反射波なし",
+    normalRange: "通常の測定範囲",
+  },
+}
+
+const CAPTIONS_JA = [
+  "光は測定対象にもなり、飛ばして戻るかを見る道具にもなります。",
+  "フォトレジスタは光が強いほど抵抗値が小さくなります。",
+  "真っ暗で 1 MΩ 以上、直射日光下では数百 Ω になります。",
+  "固定抵抗で分圧してコンパレータにつなぐと、暗くなったら自動で点くライトになります。",
+  "速さと正確さが必要ならフォトダイオードを使います。電流が光強度に比例し、オペアンプで電圧に変えます。",
+  "赤外線センサ対は送信と受信がペアになっており、前に明るい色の物体があると光が反射します。",
+  "リモコンは赤外線を毎秒 38000 回点滅させることで、受信モジュールに見分けてもらいます。",
+  "超音波測距では音波を出してエコーを待ち、時間 × 音速 ÷ 2 で距離を求めます。",
+  "エコーが 5.83 ms で戻れば、距離は 1 m です。",
+  "2 cm 以内は不感帯となり、4 m を超えるとエコーが返ってきません。",
+  "下の実験で照度を動かして、いつランプが点灯するか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "光は測定対象にもなり、飛ばして戻るかを見る道具にもなります。",
+  ldr: "フォトレジスタは光が強いほど抵抗値が小さくなり、真っ暗で 1メガオーム以上、日光下では数百オームになります。",
+  lamp: "固定抵抗で分圧してコンパレータにつなぐと、暗くなったら自動で点くライトになります。",
+  pd: "速さと正確さが必要ならフォトダイオードを使います。電流が光強度に比例し、オペアンプで電圧に変えます。",
+  ir: "赤外線センサ対は送信と受信がペアになっており、前に明るい色の物体があると光が反射します。",
+  rem: "リモコンは赤外線を毎秒 38000 回点滅させることで、受信モジュールに見分けてもらいます。",
+  us: "超音波測距では音波を出してエコーを待ち、時間 × 音速 ÷ 2 で距離を求めます。",
+  ex: "エコーが 5.83 ミリ秒で戻れば、距離は 1 メートルです。",
+  lim: "2センチ以内は不感帯となり、4メートルを超えるとエコーが返ってきません。",
+  outro: "下の実験で照度を動かして、いつランプが点灯するか見てみましょう。",
+}
 
 const RES = trace.second
 const OUT = trace.second
@@ -36,6 +161,7 @@ function Rays({ cx, cy, r, n = 10, len = 3.2, o, color = LIGHT }: { cx: number; 
 }
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const A = span(t, 0.25, b.ldr - 0.15, 0.4, 0.3)
   const B = sceneO(t, b.ldr, b.lamp)
   const C = sceneO(t, b.lamp, b.pd)
@@ -72,7 +198,7 @@ function Stage({ t, b, still }: StageProps) {
         <Limits t={t} b={b} />
       </Scene>
       <Scene o={outro}>
-        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint="拖动实验台里的光照，看灯什么时候亮" />
+        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint={c.outroHint} />
       </Scene>
     </>
   )
@@ -81,6 +207,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseFn(t, still)
   const ph = still ? 0 : t * 3
   const meas = enter(t, b.meas, 0.5)
@@ -93,7 +220,7 @@ function Title({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={9} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        光与距离传感器
+        {c.title}
       </T>
       <Svg>
         <Box x={6} y={17} w={40} h={28} o={enter(t, b.meas - 0.2, 0.5)} />
@@ -113,16 +240,16 @@ function Title({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={26} y={21.5} size={2.8} weight={600} o={meas}>
-        被测量
+        {c.measTitle}
       </T>
       <T x={26} y={47.5} size={2.4} color={MUTED} o={enter(t, b.meas + 0.5, 0.5)}>
-        现在有多亮
+        {c.measSub}
       </T>
       <T x={74} y={21.5} size={2.8} weight={600} o={tool}>
-        工具
+        {c.toolTitle}
       </T>
       <T x={74} y={47.5} size={2.4} color={MUTED} o={enter(t, b.tool + 0.5, 0.5)}>
-        发出去，看它回不回来
+        {c.toolSub}
       </T>
     </>
   )
@@ -131,17 +258,18 @@ function Title({ t, b, still }: StageProps) {
 // ── photoresistor ───────────────────────────────────────────────────────────
 
 const ldrOhm = (l: number) => 1e6 * Math.pow(10, -3.5 * l)
-function ohmFmt(r: number) {
-  if (r >= 9.5e5) return "1 MΩ 以上"
+function ohmFmt(r: number, above1M: string) {
+  if (r >= 9.5e5) return above1M
   if (r >= 1000) return `${(r / 1000).toFixed(r >= 1e4 ? 0 : 1)} kΩ`
   return `${Math.round(r / 10) * 10} Ω`
 }
 
 function Ldr({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseFn(t, still)
   const L = t < b.dark - 0.2 ? glide(t, b.strong, 0.35, 0.75, 1.0) : t < b.sun - 0.2 ? glide(t, b.dark, 0.75, 0, 0.8) : glide(t, b.sun, 0, 1, 0.9)
   const R = ldrOhm(L)
-  const word = t < b.strong ? "室内灯光" : t < b.dark ? "光越强" : t < b.sun ? "全黑" : "阳光"
+  const word = t < b.strong ? c.ldrWords[0] : t < b.dark ? c.ldrWords[1] : t < b.sun ? c.ldrWords[2] : c.ldrWords[3]
   const parts = enter(t, b.ldrw, 0.5)
   return (
     <>
@@ -159,19 +287,19 @@ function Ldr({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={50} y={46} size={2.6} o={parts} dy={rise(b.ldrw, 1)}>
-        光敏电阻
+        {c.ldr}
       </T>
       <T x={16} y={42} size={3} weight={600} o={enter(t, 0.1 + b.ldr, 0.5)} color={L < 0.1 ? MUTED : undefined}>
         {word}
       </T>
       <T x={80} y={21} size={2.4} color={MUTED} o={parts}>
-        阻值
+        {c.res}
       </T>
       <T x={80} y={29} size={t > b.dark - 0.2 && t < b.sun ? 4.2 : 5} weight={600} color={RES} o={parts} className="tabular">
-        <M>{ohmFmt(R)}</M>
+        <M>{ohmFmt(R, c.above1M)}</M>
       </T>
       <T x={80} y={37} size={2.4} color={MUTED} o={enter(t, b.strong, 0.5)}>
-        光越强，阻值越小
+        {c.ldrRule}
       </T>
     </>
   )
@@ -180,6 +308,7 @@ function Ldr({ t, b, still }: StageProps) {
 // ── divider + comparator + lamp ─────────────────────────────────────────────
 
 function LampCircuit({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const X = 20
   const parts = enter(t, b.lamp, 0.6)
   const div = enter(t, b.div - 0.2, 0.5)
@@ -215,22 +344,22 @@ function LampCircuit({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>3.3 V</M>
       </T>
       <T x={X - 6} y={21} size={2.6} anchor="end" o={parts}>
-        光敏电阻
+        {c.ldr}
       </T>
       <T x={X - 6} y={39} size={2.6} anchor="end" o={parts}>
-        固定电阻
+        {c.fixedR}
       </T>
       <T x={38.5} y={23.6} size={2.2} weight={600} color={VOLT} o={div}>
-        分压
+        {c.divider}
       </T>
       <T x={30} y={37.5} size={2.2} color={MUTED} o={cmp}>
-        阈值
+        {c.threshold}
       </T>
       <T x={53} y={45} size={2.6} o={cmp}>
-        比较器
+        {c.comparator}
       </T>
       <T x={82} y={42} size={2.6} weight={600} o={on}>
-        天黑，灯亮
+        {c.darkLit}
       </T>
     </>
   )
@@ -239,6 +368,7 @@ function LampCircuit({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── photodiode into an op-amp ───────────────────────────────────────────────
 
 function Photodiode({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const pd = enter(t, b.pdw - 0.05, 0.5)
   const prop = enter(t, b.prop, 0.9)
   const amp = enter(t, b.tia, 0.5)
@@ -247,7 +377,7 @@ function Photodiode({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={50} y={9} size={3.2} weight={600} o={intro}>
-        要快、要准
+        {c.fastAcc}
       </T>
       <Svg>
         <g opacity={bars}>
@@ -271,31 +401,31 @@ function Photodiode({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={34} y={21.5} size={2.6} anchor="end" o={bars}>
-        光敏电阻
+        {c.ldr}
       </T>
       <T x={84} y={21.5} size={2.6} anchor="start" color={MUTED} o={bars}>
-        几十毫秒
+        {c.tensMs}
       </T>
       <T x={34} y={33.5} size={2.6} anchor="end" o={bars}>
-        光电二极管
+        {c.photodiode}
       </T>
       <T x={42} y={33.5} size={2.6} anchor="start" color={AMP} weight={600} o={bars}>
-        微秒级
+        {c.usLevel}
       </T>
       <T x={26} y={45} size={2.6} weight={600} o={pd}>
-        光电二极管
+        {c.photodiode}
       </T>
       <T x={58} y={47.5} size={2.2} color={MUTED} o={prop}>
-        光强
+        {c.lightInt}
       </T>
       <T x={48} y={17} size={2.2} color={AMP} o={prop}>
-        电流
+        {c.current}
       </T>
       <T x={50} y={24} size={2.6} anchor="start" weight={600} color={AMP} o={prop}>
-        成正比
+        {c.prop}
       </T>
       <T x={84} y={45} size={2.6} weight={600} o={amp}>
-        运放
+        {c.opamp}
       </T>
       <T x={84} y={50} size={2.2} color={MUTED} o={enter(t, b.tia + 0.4, 0.5)}>
         <M>1 μA × 1 MΩ = 1 V</M>
@@ -307,6 +437,7 @@ function Photodiode({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── infrared pair ───────────────────────────────────────────────────────────
 
 function IrPair({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const base = enter(t, b.ir, 0.5)
   const surface = enter(t, b.ir + 1.0, 0.5)
   const go = enter(t, b.ir + 2.0, 0.9)
@@ -314,7 +445,7 @@ function IrPair({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={50} y={9} size={3.2} weight={600} o={base}>
-        红外对管
+        {c.irPair}
       </T>
       <Svg>
         <path d="M18 20 H82" strokeWidth={0.9} opacity={surface} />
@@ -327,16 +458,16 @@ function IrPair({ t, b }: Pick<StageProps, "t" | "b">) {
         <circle cx={55} cy={41.5} r={4.2} fill={AMP} stroke="none" opacity={0.25 * ret} />
       </Svg>
       <T x={30} y={41.5} size={2.6} anchor="end" o={base}>
-        红外发光管 · 发
+        {c.irLed}
       </T>
       <T x={70} y={41.5} size={2.6} anchor="start" o={enter(t, b.ir + 0.4, 0.5)}>
-        光电三极管 · 收
+        {c.phototrans}
       </T>
       <T x={82} y={25} size={2.6} anchor="end" color={MUTED} o={surface}>
-        前面的浅色物体
+        {c.paleObj}
       </T>
       <T x={72} y={30} size={2.8} weight={600} color={VOLT} anchor="start" o={enter(t, b.refl, 0.5)}>
-        反射回来
+        {c.reflected}
       </T>
     </>
   )
@@ -345,6 +476,7 @@ function IrPair({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── 38 kHz ──────────────────────────────────────────────────────────────────
 
 function Remote({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const ph = still ? 0 : t * 22
   const sq = (x: number, y: number, a: number) => {
     let d = ""
@@ -362,7 +494,7 @@ function Remote({ t, b, still }: StageProps) {
   return (
     <>
       <T x={12} y={12} size={2.6} anchor="start" color={MUTED} o={sun}>
-        阳光、灯光里的红外线：恒定，缓慢变化
+        {c.ambientIr}
       </T>
       <Svg>
         <path d={flat(12, 22)} stroke={MUTED} opacity={sun} />
@@ -377,16 +509,16 @@ function Remote({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={12} y={30} size={2.6} anchor="start" color={VOLT} weight={600} o={rc}>
-        遥控器：每秒闪 38000 次
+        {c.remote38k}
       </T>
       <T x={80} y={26} size={2.8} weight={600} o={enter(t, b.rem + 0.5, 0.5)}>
-        接收头
+        {c.receiver}
       </T>
       <T x={80} y={32} size={2.2} color={MUTED} o={enter(t, b.rem + 0.5, 0.5)}>
-        只认这个节奏
+        {c.onlyRhythm}
       </T>
       <T x={80} y={40} size={2.8} weight={600} color={GOOD} o={ok}>
-        认得出
+        {c.recognized}
       </T>
     </>
   )
@@ -395,6 +527,7 @@ function Remote({ t, b, still }: StageProps) {
 // ── ultrasonic ranging ──────────────────────────────────────────────────────
 
 function Ultrasonic({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const SX = 20
   const WX = 82
   const out = clamp01((t - b.send) / 1.4)
@@ -415,10 +548,10 @@ function Ultrasonic({ t, b }: Pick<StageProps, "t" | "b">) {
     <>
       <T x={50} y={11} size={3.4} o={enter(t, b.us, 0.5)}>
         <span style={{ opacity: f1 }}>
-          <span className="text-muted-foreground">距离 = </span>
-          <span style={{ color: OUT }}>声速</span>
+          <span className="text-muted-foreground">{c.distEq}</span>
+          <span style={{ color: OUT }}>{c.soundSpeed}</span>
           <span> × </span>
-          <span style={{ color: BACK }}>时间</span>
+          <span style={{ color: BACK }}>{c.time}</span>
         </span>
         <span style={{ opacity: f2 }}>
           <span> ÷ </span>
@@ -439,10 +572,10 @@ function Ultrasonic({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={SX - 4} y={39} size={2.4} o={parts}>
-        超声波模块
+        {c.usModule}
       </T>
       <T x={WX} y={16.5} size={2.4} color={MUTED} o={parts}>
-        障碍物
+        {c.obstacle}
       </T>
       <T x={50} y={50} size={3.4} weight={600} o={enter(t, b.ms, 0.5)} className="tabular">
         <M>
@@ -453,7 +586,7 @@ function Ultrasonic({ t, b }: Pick<StageProps, "t" | "b">) {
         </span>
       </T>
       <T x={50} y={17} size={2.2} color={MUTED} o={enter(t, b.echo, 0.5) * (1 - enter(t, b.ex, 0.4))}>
-        <V>声音来回一趟，要走多久？</V>
+        <V>{c.roundTripQ}</V>
       </T>
     </>
   )
@@ -462,13 +595,14 @@ function Ultrasonic({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── blind zone and range ────────────────────────────────────────────────────
 
 function Limits({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const base = enter(t, b.lim, 0.5)
   const blind = enter(t, b.blind, 0.5)
   const far = enter(t, b.far, 0.5)
   return (
     <>
       <T x={50} y={12} size={3.2} weight={600} o={base}>
-        它能测多近、多远
+        {c.rangeTitle}
       </T>
       <Svg>
         <g opacity={base}>
@@ -481,19 +615,19 @@ function Limits({ t, b }: Pick<StageProps, "t" | "b">) {
         <path d="M86 27 l4 6 M90 27 l-4 6" stroke={HEAT} strokeWidth={0.45} opacity={far} />
       </Svg>
       <T x={17} y={39} size={2.8} weight={600} color={HEAT} o={blind}>
-        盲区
+        {c.blindZone}
       </T>
       <T x={17} y={44} size={2.4} color={MUTED} o={blind} className="tabular">
-        <M>2 cm 以内</M>
+        <M>{c.under2cm}</M>
       </T>
       <T x={82} y={39} size={2.8} weight={600} o={far} className="tabular">
         <M>4 m</M>
       </T>
       <T x={89} y={44} size={2.4} color={MUTED} o={far}>
-        没有回声
+        {c.noEcho}
       </T>
       <T x={50} y={26} size={2.4} color={GOOD} o={enter(t, b.lim + 1.0, 0.5)}>
-        正常测距范围
+        {c.normalRange}
       </T>
     </>
   )
@@ -508,5 +642,6 @@ export const film: FilmDef = {
 }
 
 export default function LightDistanceFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

@@ -1,9 +1,89 @@
 import { trace } from "@/lab/colors"
+import { useCopy, useLocale } from "@/i18n/react"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { DownArrow, FG, HI, LINE, MUTED, makeLift, makeRise } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "ADC 与 DAC",
+    tryIt: "动手试试",
+    trySub: "拖动位数和采样率",
+    voltage: "电压",
+    adcDesc: "模数转换器",
+    number: "数",
+    dacDesc: "数模转换器",
+    sampleLabel: "采样：每隔一段时间看一眼",
+    quantLabel: "量化：归到最近的台阶",
+    bit2: "2 位 · 4 级",
+    bit3: "3 位 · 8 级",
+    bit12: "12 位 · 4096 级",
+    finerWave: "台阶越细，越接近原来的波形",
+    oneStep: "一级",
+    minChange: "能分辨的最小电压变化",
+    finerShorter: "台阶越细，每一级越矮",
+    trueFreq: "真实：900 Hz",
+    readFreq: "读出来：100 Hz",
+    tooSparse: "采样点太稀了",
+    every1ms: "每 1 ms 看一次（1000 Hz）",
+    nyquistRule: "采样率 > 信号最高频率的两倍",
+    analogSig: "模拟信号",
+    lowPass: "低通滤波",
+  },
+  ja: {
+    title: "ADC と DAC",
+    tryIt: "試してみよう",
+    trySub: "ビット数とサンプリングレートを動かしてみよう",
+    voltage: "電圧",
+    adcDesc: "A/D コンバータ",
+    number: "数値",
+    dacDesc: "D/A コンバータ",
+    sampleLabel: "サンプリング：一定間隔で値を読み取る",
+    quantLabel: "量子化：最も近い階段に丸める",
+    bit2: "2 ビット · 4 段階",
+    bit3: "3 ビット · 8 段階",
+    bit12: "12 ビット · 4096 段階",
+    finerWave: "階段が細かいほど元の波形に近づく",
+    oneStep: "1 ステップ",
+    minChange: "識別できる最小の電圧変化",
+    finerShorter: "階段が細かいほど 1 段が低い",
+    trueFreq: "実際：900 Hz",
+    readFreq: "読み取り：100 Hz",
+    tooSparse: "サンプリング点が粗すぎる",
+    every1ms: "1 ms ごとに読み取る（1000 Hz）",
+    nyquistRule: "サンプリングレート > 信号の最高周波数の 2 倍",
+    analogSig: "アナログ信号",
+    lowPass: "ローパスフィルタ",
+  },
+}
+
+const CAPTIONS_JA = [
+  "温度、音、光はいずれも連続的に変化する電圧ですが、マイコンが扱えるのは数値だけです。",
+  "アナログデジタル変換器（ADC）は電圧を数値に変えます。",
+  "デジタルアナログ変換器（DAC）はその逆を行います。",
+  "最初のステップはサンプリングで、一定の間隔ごとに電圧を覗き見ます。",
+  "次のステップは量子化で、読み取った値を最も近い階段のレベルに丸めます。",
+  "階段が細かいほど、分解能が高くなります。",
+  "3 ビットでは 8 段階しかありませんが、12 ビットなら 4096 段階になります。",
+  "1 段階の高さは 3.3 V ÷ 4096 で、およそ 0.8 mV です。",
+  "サンプリングが遅すぎると誤りが起き、900 Hz の波を 1000 Hz で測ると 100 Hz のように見えます。",
+  "そのためサンプリングレートは信号の最高周波数の 2 倍より大きくし、手前にローパスフィルタを入れます。",
+  "下でビット数とサンプリングレートを動かして、階段がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "温度、音、光はいずれも連続的に変化する電圧ですが、マイコンが扱えるのは数値だけです。",
+  pair: "アナログデジタル変換器（ADC）は電圧を数値に変えます。デジタルアナログ変換器（DAC）はその逆を行います。",
+  sampleL: "最初のステップはサンプリングで、一定の間隔ごとに電圧を覗き見ます。",
+  quantL: "次のステップは量子化で、読み取った値を最も近い階段のレベルに丸めます。",
+  res: "階段が細かいほど、分解能が高くなります。3 ビットでは 8 段階しかありませんが、12 ビットなら 4096 段階になります。",
+  lsb: "1 段階の高さは 3.3 V ÷ 4096 で、およそ 0.8 mV です。",
+  alias: "サンプリングが遅すぎると誤りが起き、900 Hz の波を 1000 Hz で測ると 100 Hz のように見えます。",
+  fix: "そのためサンプリングレートは信号の最高周波数の 2 倍より大きくし、手前にローパスフィルタを入れます。",
+  outro: "下でビット数とサンプリングレートを動かして、階段がどう変わるか見てみましょう。",
+}
 
 /*
  * ADC 与 DAC, ~60 s. Scenes, each keyed to the words that introduce it:
@@ -49,6 +129,7 @@ function stairs(levels: number, m: number) {
 }
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = makeRise(t, still)
   const lift = makeLift(t, still)
   const sc = (a: number, z: number) => span(t, a - 0.3, z - 0.15, 0.3, 0.3)
@@ -57,7 +138,7 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={span(t, 0.25, b.pair - 0.15, 0.4, 0.3)} dy={lift(b.pair - 0.45)}>
         <T x={50} y={16} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          ADC 与 DAC
+          {c.title}
         </T>
         <Svg>
           <Draw d={curve((u) => 33 + 5.5 * Math.sin(2 * Math.PI * 1.5 * u + 0.4) + 2 * Math.sin(2 * Math.PI * 4 * u), 120).replace(/^M/, "M")} p={enter(t, b.wave - 0.4, 1.8)} stroke={HI} strokeWidth={0.5} />
@@ -88,10 +169,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={enter(t, b.outro - 0.3, 0.4)}>
         <T x={50} y={22} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={31} size={2.8} color={MUTED} o={enter(t, b.drag, 0.5)} dy={rise(b.drag, 1)}>
-          拖动位数和采样率
+          {c.trySub}
         </T>
         <Svg>
           <DownArrow t={t} at={b.drag + 0.3} still={still} y={37} />
@@ -113,6 +194,7 @@ function miniWave(x0: number, w: number, y: number, ph: number) {
 }
 
 function Pair({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const a = enter(t, b.pair, 0.5)
   const adc = enter(t, b.adc - 0.1, 0.5)
   const dac = enter(t, b.dac - 0.1, 0.5)
@@ -137,16 +219,16 @@ function Pair({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={13 + dx} y={15} size={2.6} color={MUTED} o={a}>
-        电压
+        {c.voltage}
       </T>
       <T x={32.5 + dx} y={26} size={3.6} weight={600} o={adc}>
         ADC
       </T>
       <T x={32.5 + dx} y={38} size={2.4} color={MUTED} o={adc}>
-        模数转换器
+        {c.adcDesc}
       </T>
       <T x={50 + dx} y={15} size={2.6} color={MUTED} o={adc}>
-        数
+        {c.number}
       </T>
       <T x={50 + dx} y={26} size={3.6} weight={600} o={adc} className="tabular">
         <M>1011</M>
@@ -155,10 +237,10 @@ function Pair({ t, b }: Pick<StageProps, "t" | "b">) {
         DAC
       </T>
       <T x={67.5 + dx} y={38} size={2.4} color={MUTED} o={dac}>
-        数模转换器
+        {c.dacDesc}
       </T>
       <T x={87 + dx} y={15} size={2.6} color={MUTED} o={dac}>
-        电压
+        {c.voltage}
       </T>
     </>
   )
@@ -170,6 +252,7 @@ const NS = 12
 const su = (i: number) => (i + 0.5) / NS
 
 function SampleQuant({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const base = 46
   const wave = enter(t, b.sampleL, 0.8)
   const snap = enter(t, b.snap - 0.1, 0.6)
@@ -179,10 +262,10 @@ function SampleQuant({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={12} y={8.5} size={3} weight={600} anchor="start" o={enter(t, b.sampleL, 0.4) * (1 - enter(t, b.quant - 0.1, 0.3))}>
-        采样：每隔一段时间看一眼
+        {c.sampleLabel}
       </T>
       <T x={12} y={8.5} size={3} weight={600} anchor="start" o={enter(t, b.quant - 0.1, 0.4)}>
-        量化：归到最近的台阶
+        {c.quantLabel}
       </T>
       <Svg>
         <g stroke={LINE} strokeDasharray="1 1" strokeWidth={0.2} opacity={grid}>
@@ -213,14 +296,15 @@ function SampleQuant({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── resolution: finer steps ─────────────────────────────────────────────────
 
 function Resolution({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const M2 = 30
   const s1 = enter(t, b.res, 0.5) * (1 - enter(t, b.b3 - 0.4, 0.25))
   const s2 = enter(t, b.b3 - 0.15, 0.3) * (1 - enter(t, b.b12 - 0.4, 0.25))
   const s3 = enter(t, b.b12 - 0.15, 0.3)
   const states = [
-    { o: s1, levels: 4, label: "2 位 · 4 级", color: FG },
-    { o: s2, levels: 8, label: "3 位 · 8 级", color: FG },
-    { o: s3, levels: 400, label: "12 位 · 4096 级", color: HI },
+    { o: s1, levels: 4, label: c.bit2, color: FG },
+    { o: s2, levels: 8, label: c.bit3, color: FG },
+    { o: s3, levels: 400, label: c.bit12, color: HI },
   ]
   return (
     <>
@@ -236,7 +320,7 @@ function Resolution({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={50} y={50} size={2.6} color={MUTED} o={enter(t, b.fine, 0.5)}>
-        台阶越细，越接近原来的波形
+        {c.finerWave}
       </T>
     </>
   )
@@ -245,6 +329,7 @@ function Resolution({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── one step: 3.3 V ÷ 4096 ──────────────────────────────────────────────────
 
 function Lsb({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const o = enter(t, b.lsb, 0.5)
   const pts = [0, 1, 2, 3, 4]
   const d = "M8 44 " + pts.map((i) => `H${8 + 8.5 * (i + 1)}${i < 4 ? `V${44 - 6 * (i + 1)}` : ""}`).join("")
@@ -261,7 +346,7 @@ function Lsb({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={49.5} y={29} size={2.8} anchor="start" weight={600} color={HI} o={step}>
-        一级
+        {c.oneStep}
       </T>
       <T x={76} y={18} size={4.6} o={calc} className="tabular">
         <M>3.3 V ÷ 4096</M>
@@ -270,10 +355,10 @@ function Lsb({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>≈ 0.8 mV</M>
       </T>
       <T x={76} y={40} size={2.6} color={MUTED} o={mv}>
-        能分辨的最小电压变化
+        {c.minChange}
       </T>
       <T x={26} y={50} size={2.4} color={MUTED} o={o}>
-        台阶越细，每一级越矮
+        {c.finerShorter}
       </T>
     </>
   )
@@ -286,6 +371,7 @@ const slow = (u: number) => -Math.sin(2 * Math.PI * u)
 const ay = (v: number) => 30 - 10 * v
 
 function Alias({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const N = 10
   const ticks = Array.from({ length: N + 1 }, (_, i) => i / N)
   const tickAt = (i: number) => lerp(b.alias, b.sig - 0.5, i / N)
@@ -309,16 +395,16 @@ function Alias({ t, b }: Pick<StageProps, "t" | "b">) {
         ))}
       </Svg>
       <T x={12} y={9} size={3} anchor="start" weight={600} color={HI} o={enter(t, b.sig, 0.5)} className="tabular">
-        真实：900 Hz
+        {c.trueFreq}
       </T>
       <T x={88} y={9} size={3} anchor="end" weight={600} color={SEC} o={enter(t, b.fake, 0.5)} className="tabular">
-        读出来：100 Hz
+        {c.readFreq}
       </T>
       <T x={50} y={51.5} size={2.6} color={MUTED} o={enter(t, b.sig - 0.5, 0.5) * (1 - dotsO)}>
-        采样点太稀了
+        {c.tooSparse}
       </T>
       <T x={50} y={51.5} size={2.6} color={MUTED} o={dotsO}>
-        每 1 ms 看一次（1000 Hz）
+        {c.every1ms}
       </T>
     </>
   )
@@ -327,6 +413,7 @@ function Alias({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── the rule and the filter ─────────────────────────────────────────────────
 
 function Fix({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const f = enter(t, b.fix, 0.5)
   const two = enter(t, b.two, 0.4)
   const ch = enter(t, b.filter - 0.2, 0.5)
@@ -351,7 +438,7 @@ function Fix({ t, b }: Pick<StageProps, "t" | "b">) {
         </span>
       </T>
       <T x={50} y={26} size={2.8} color={MUTED} o={f}>
-        采样率 &gt; 信号最高频率的两倍
+        {c.nyquistRule}
       </T>
       <Svg>
         <g opacity={ends} strokeWidth={0.4}>
@@ -367,10 +454,10 @@ function Fix({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={21} y={40.5} size={2.8} o={ends}>
-        模拟信号
+        {c.analogSig}
       </T>
       <T x={50} y={40.5} size={2.8} weight={600} color={HI} o={ch}>
-        低通滤波
+        {c.lowPass}
       </T>
       <T x={79} y={40.5} size={2.8} weight={600} o={ends}>
         ADC
@@ -388,5 +475,6 @@ export const film: FilmDef = {
 }
 
 export default function AdcDacFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

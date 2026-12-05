@@ -32,6 +32,13 @@ const COPY = {
     slave: "Target",
     mcu: "MCU",
   },
+  ja: {
+    figure: "1つのマスターと2つのスレーブを SDA・SCL の2本に並列接続し、それぞれに 3.3 V へのプルアップ抵抗を付けた図",
+    pullup: "プルアップ",
+    master: "マスター",
+    slave: "スレーブ",
+    mcu: "マイコン",
+  },
 }
 const SDA_Y = 100
 const SCL_Y = 130

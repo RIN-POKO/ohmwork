@@ -1,10 +1,103 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { Bjt, Lamp, Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, FlowDots, HEAT, LINE, MUTED, Sb, VOLT, type Pt } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "三极管（BJT）",
+    titleShort: "三极管",
+    mcu: "单片机",
+    bigLoad: "大负载",
+    pin: "引脚",
+    cantDrive: "推不动",
+    helper: "帮手",
+    base: "基极",
+    collector: "集电极",
+    emitter: "发射极",
+    controlEnd: "控制端",
+    baseI: "基极电流",
+    colI: "集电极电流",
+    amplify: "放大",
+    times200: "200 倍",
+    smallI: "小电流",
+    bigI: "大电流",
+    names: ["截止", "放大", "饱和"] as readonly string[],
+    likes: ["像断开的开关", "像拧到一半的阀门", "像闭合的开关"] as readonly string[],
+    lamp: "灯",
+    acrossQ: "管子两端",
+    heating: "管子自己在发热",
+    deepBadge: "当开关用：深度饱和",
+    loadI: "负载电流",
+    pick270: "取 270 Ω",
+    tryIt: "动手试试",
+    dragPinV: "拖动下面的引脚电压",
+    pinV: "引脚电压",
+  },
+  ja: {
+    title: "バイポーラトランジスタ（BJT）",
+    titleShort: "トランジスタ",
+    mcu: "マイコン",
+    bigLoad: "大きな負荷",
+    pin: "ピン",
+    cantDrive: "駆動できない",
+    helper: "助っ人",
+    base: "ベース",
+    collector: "コレクタ",
+    emitter: "エミッタ",
+    controlEnd: "制御端子",
+    baseI: "ベース電流",
+    colI: "コレクタ電流",
+    amplify: "増幅",
+    times200: "200 倍",
+    smallI: "小電流",
+    bigI: "大電流",
+    names: ["遮断", "増幅", "飽和"] as readonly string[],
+    likes: ["開いたスイッチ", "半開きのバルブ", "閉じたスイッチ"] as readonly string[],
+    lamp: "ランプ",
+    acrossQ: "素子両端",
+    heating: "素子自身が発熱",
+    deepBadge: "スイッチ用途：深飽和",
+    loadI: "負荷電流",
+    pick270: "270 Ω を選択",
+    tryIt: "試してみよう",
+    dragPinV: "下のピン電圧を動かしてみましょう",
+    pinV: "ピン電圧",
+  },
+}
+
+const CAPTIONS_JA = [
+  "マイコンのピンはわずかな電流しか出せないため、大きな負荷を動かすには助っ人が必要です。",
+  "トランジスタにはベース、コレクタ、エミッタの3つの端子があります。",
+  "ベースが制御端子です。",
+  "ベースに少しだけ電流を流すと、コレクタにはその何倍もの電流が流れます。",
+  "たとえばベースが 0.1 mA なら、コレクタには最大 20 mA、つまり 200 倍流れます。",
+  "ランプを制御するスイッチとしてつなぐと、3つの状態をとります。",
+  "ベース電流がゼロなら遮断で、開いたスイッチと同じです。",
+  "電流が小さいと増幅になり、半開きのバルブのように素子自身が発熱します。",
+  "十分な電流があると飽和し、閉じたスイッチのように両端はわずか 0.2 V になります。",
+  "スイッチとして使うときは深飽和させ、ベース電流を負荷電流の 1/10 にします。",
+  "3.3 V のピンで 100 mA のランプを制御するなら、ベース抵抗は 270 Ω を選びます。",
+  "下のラボでピン電圧を動かし、3つの状態が移り変わる様子を見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "マイコンのピンはわずかな電流しか出せないため、大きな負荷を動かすには助っ人が必要です。",
+  pins: "トランジスタにはベース、コレクタ、エミッタの3つの端子があります。ベースが制御端子です。",
+  small: "ベースに少しだけ電流を流すと、コレクタにはその何倍もの電流が流れます。",
+  example: "たとえばベースが 0.1 mA なら、コレクタには最大 20 mA、つまり 200 倍流れます。",
+  circuit: "ランプを制御するスイッチとしてつなぐと、3つの状態をとります。",
+  cutoff: "ベース電流がゼロなら遮断で、開いたスイッチと同じです。",
+  linear: "電流が小さいと増幅になり、半開きのバルブのように素子自身が発熱します。",
+  sat: "十分な電流があると飽和し、閉じたスイッチのように両端はわずか 0.2 V になります。",
+  deep: "スイッチとして使うときは深飽和させ、ベース電流を負荷電流の 1/10 にします。",
+  rb: "3.3 V のピンで 100 mA のランプを制御するなら、ベース抵抗は 270 Ω を選びます。",
+  outro: "下のラボでピン電圧を動かし、3つの状態が移り変わる様子を見てみましょう。",
+}
 
 /*
  * 三极管, 70 s. Scenes, each keyed to the words that introduce it:
@@ -59,13 +152,14 @@ function Stage({ t, b, still }: StageProps) {
 // ── title: a trickle can't drive a big load ──────────────────────────────────
 
 function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const parts = enter(t, b.intro + 0.2, 0.6)
   const wire = enter(t, b.intro + 0.4, 0.9)
   const phase = still ? 0 : Math.max(0, t - b.pin) * 6
   return (
     <>
       <T x={50} y={10} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        三极管
+        {c.titleShort}
       </T>
       <Svg>
         <g opacity={parts}>
@@ -78,22 +172,22 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         <FlowDots pts={[[20, 32], [40, 32]]} phase={phase} gap={6} o={enter(t, b.pin, 0.4)} />
       </Svg>
       <T x={13} y={32} size={3} o={parts}>
-        单片机
+        {c.mcu}
       </T>
       <T x={85} y={32} size={3.2} o={parts}>
-        大负载
+        {c.bigLoad}
       </T>
       <T x={30} y={27.5} size={2.8} color={MUTED} o={enter(t, b.pin, 0.4)}>
-        引脚
+        {c.pin}
       </T>
       <T x={67} y={27.5} size={2.8} color={MUTED} o={enter(t, b.pin + 1.8, 0.5)}>
-        推不动
+        {c.cantDrive}
       </T>
       <T x={50} y={32} size={4.4} weight={600} color={MUTED} o={enter(t, b.help - 0.2, 0.5)}>
         ?
       </T>
       <T x={50} y={43} size={3} weight={600} o={enter(t, b.help, 0.4)} dy={rise(b.help, 1)}>
-        帮手
+        {c.helper}
       </T>
     </>
   )
@@ -102,6 +196,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
 // ── the three legs ───────────────────────────────────────────────────────────
 
 function Pins({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const sym = enter(t, b.pins - 0.2, 0.7)
   const hl = (at: number) => enter(t, at, 0.3)
   return (
@@ -124,19 +219,19 @@ function Pins({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={23} y={36} size={3.4} weight={600} o={enter(t, b.pins + 0.3)}>
-        <span style={{ opacity: enter(t, b.base) }}>基极 </span>
+        <span style={{ opacity: enter(t, b.base) }}>{c.base} </span>
         <V c={MUTED}>B</V>
       </T>
       <T x={62} y={9} size={3.4} weight={600} anchor="start" o={enter(t, b.pins + 0.6)}>
-        <span style={{ opacity: enter(t, b.col) }}>集电极 </span>
+        <span style={{ opacity: enter(t, b.col) }}>{c.collector} </span>
         <V c={MUTED}>C</V>
       </T>
       <T x={62} y={51} size={3.4} weight={600} anchor="start" o={enter(t, b.pins + 0.9)}>
-        <span style={{ opacity: enter(t, b.emit) }}>发射极 </span>
+        <span style={{ opacity: enter(t, b.emit) }}>{c.emitter} </span>
         <V c={MUTED}>E</V>
       </T>
       <T x={23} y={42} size={2.8} color={VOLT} o={enter(t, b.ctrl, 0.4)}>
-        控制端
+        {c.controlEnd}
       </T>
     </>
   )
@@ -145,15 +240,16 @@ function Pins({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── a trickle in, a flood through ────────────────────────────────────────────
 
 function Small({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const sym = enter(t, b.small - 0.2, 0.6)
   const ph1 = still ? 0 : Math.max(0, t - b.small) * 5
   const ph2 = still ? 0 : Math.max(0, t - b.small) * 15
   const flowBase = enter(t, b.small + 0.2, 0.5)
   const flowCol = enter(t, b.ic - 0.1, 0.5)
   const rows: { y: number; label: React.ReactNode; value: string; color?: string; at: number }[] = [
-    { y: 17, label: <>基极电流 <V c={AMP}>I</V><Sb>B</Sb></>, value: "0.1 mA", color: AMP, at: b.e1 },
-    { y: 29, label: <>集电极电流 <V c={AMP}>I</V><Sb>C</Sb></>, value: "20 mA", color: AMP, at: b.e2 },
-    { y: 42, label: "放大", value: "200 倍", at: b.e3 },
+    { y: 17, label: <>{c.baseI} <V c={AMP}>I</V><Sb>B</Sb></>, value: "0.1 mA", color: AMP, at: b.e1 },
+    { y: 29, label: <>{c.colI} <V c={AMP}>I</V><Sb>C</Sb></>, value: "20 mA", color: AMP, at: b.e2 },
+    { y: 42, label: c.amplify, value: c.times200, at: b.e3 },
   ]
   return (
     <>
@@ -172,10 +268,10 @@ function Small({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         </g>
       </Svg>
       <T x={9} y={24.5} size={2.8} weight={600} color={AMP} o={enter(t, b.ib)}>
-        小电流
+        {c.smallI}
       </T>
       <T x={45} y={9} size={2.8} weight={600} anchor="start" color={AMP} o={enter(t, b.many)} dy={rise(b.many, 1)}>
-        大电流
+        {c.bigI}
       </T>
       {rows.map((r) => (
         <React.Fragment key={r.y}>
@@ -248,6 +344,7 @@ function SwitchCircuit({
 }
 
 function SwitchScene({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const p = enter(t, b.circuit, 0.9)
   // 0 = cutoff, 1 = active, 2 = saturated
   const lampAt = (s: number) => (s < b.lin ? 0 : s < b.satw ? glide(s, b.lin, 0, 0.4, 0.8) : glide(s, b.satw, 0.4, 1, 0.8))
@@ -261,8 +358,8 @@ function SwitchScene({ t, b, still, rise }: StageProps & { rise: (at: number, d?
   }
   const heat = span(t, b.heat, b.satw - 0.1, 0.4, 0.4)
   const state = t < b.lin - 0.1 ? 0 : t < b.satw - 0.1 ? 1 : 2
-  const names = ["截止", "放大", "饱和"]
-  const likes = ["像断开的开关", "像拧到一半的阀门", "像闭合的开关"]
+  const names = c.names
+  const likes = c.likes
   const shown = [enter(t, b.cut, 0.4), enter(t, b.lin, 0.4), enter(t, b.satw, 0.4)]
   const chips = enter(t, b.three, 0.5)
   return (
@@ -274,10 +371,10 @@ function SwitchScene({ t, b, still, rise }: StageProps & { rise: (at: number, d?
         <M>12 V</M>
       </T>
       <T x={5} y={41} size={2.4} anchor="start" color={MUTED} o={p}>
-        引脚
+        {c.pin}
       </T>
       <T x={40} y={13} size={2.6} anchor="end" color={MUTED} o={enter(t, b.lamp, 0.4)}>
-        灯
+        {c.lamp}
       </T>
       {/* the three states */}
       {names.map((n, i) => (
@@ -294,14 +391,14 @@ function SwitchScene({ t, b, still, rise }: StageProps & { rise: (at: number, d?
         </T>
       ))}
       <T x={76} y={34} size={2.5} color={MUTED} o={shown[0]}>
-        管子两端 <V c={VOLT}>V</V>
+        {c.acrossQ} <V c={VOLT}>V</V>
         <Sb>CE</Sb>
       </T>
       <T x={76} y={42} size={6} weight={600} color={VOLT} o={shown[0]} className="tabular">
         <M>{vce >= 10 ? Math.round(vce) : vce >= 1 ? vce.toFixed(1) : vce.toFixed(1)} V</M>
       </T>
       <T x={76} y={49.5} size={2.6} color={HEAT} o={heat}>
-        管子自己在发热
+        {c.heating}
       </T>
     </>
   )
@@ -310,20 +407,21 @@ function SwitchScene({ t, b, still, rise }: StageProps & { rise: (at: number, d?
 // ── deep saturation ──────────────────────────────────────────────────────────
 
 function Deep({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const ic = enter(t, b.deep + 0.3, 0.8)
   const ibLabel = enter(t, b.deepw + 1.3, 0.5)
   const ib = enter(t, b.deepw + 1.6, 0.7)
   return (
     <>
       <T x={50} y={11} size={2.6} o={enter(t, b.deep, 0.4)} className="rounded-full border border-input px-[0.9em] py-[0.45em] text-muted-foreground" dy={rise(b.deep, 1)}>
-        当开关用：深度饱和
+        {c.deepBadge}
       </T>
       <T x={14} y={23} size={3} anchor="start" color={MUTED} o={enter(t, b.deep + 0.3)}>
-        负载电流 <V c={AMP}>I</V>
+        {c.loadI} <V c={AMP}>I</V>
         <Sb>C</Sb>
       </T>
       <T x={14} y={37} size={3} anchor="start" color={MUTED} o={ibLabel}>
-        基极电流 <V c={AMP}>I</V>
+        {c.baseI} <V c={AMP}>I</V>
         <Sb>B</Sb>
       </T>
       <Svg>
@@ -345,6 +443,7 @@ function Deep({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number,
 // ── the worked base resistor ─────────────────────────────────────────────────
 
 function BaseResistor({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const p = enter(t, b.rb - 0.2, 0.9)
   const ph = still ? 0 : Math.max(0, t - b.r2) * 16
   const on = enter(t, b.r2, 0.5)
@@ -375,7 +474,7 @@ function BaseResistor({ t, b, still, rise }: StageProps & { rise: (at: number, d
         <M>= 260 Ω</M>
       </T>
       <T x={80} y={48} size={6} weight={600} o={enter(t, b.r3, 0.4)} scale={still ? 1 : lerp(1.15, 1, enter(t, b.r3, 0.5))} className="tabular">
-        <M>取 270 Ω</M>
+        <M>{c.pick270}</M>
       </T>
     </>
   )
@@ -384,6 +483,7 @@ function BaseResistor({ t, b, still, rise }: StageProps & { rise: (at: number, d
 // ── try it ───────────────────────────────────────────────────────────────────
 
 function Outro({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const p = enter(t, b.outro - 0.2, 0.6)
   const k = still ? 0.6 : 0.5 + 0.5 * Math.sin(Math.max(0, t - b.drag) * 1.5 - Math.PI / 2)
   const lamp = easeInOut((k - 0.15) / 0.7)
@@ -404,13 +504,13 @@ function Outro({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         </g>
       </Svg>
       <T x={24} y={22} size={6} weight={600} dy={rise(b.outro)} o={enter(t, b.outro - 0.1, 0.5)}>
-        动手试试
+        {c.tryIt}
       </T>
       <T x={24} y={31} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-        拖动下面的引脚电压
+        {c.dragPinV}
       </T>
       <T x={76} y={46} size={2.6} color={MUTED} o={enter(t, b.drag + 0.2)}>
-        引脚电压 <M>0 – 3.3 V</M>
+        {c.pinV} <M>0 – 3.3 V</M>
       </T>
     </>
   )
@@ -425,5 +525,6 @@ export const film: FilmDef = {
 }
 
 export default function BjtFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

@@ -1,10 +1,121 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Bjt, Crystal, Diode } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, clamp01, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, clamp01, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Cross, FG, GOOD, Hl, MUTED, POWER, SECOND, VOLT, riseAt } from "../../schematics/shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "拆一块 ESP32-DevKitC",
+    usb: "USB 转串口",
+    auto: "自动下载",
+    btn: "EN / BOOT 按键",
+    pwr: "电源",
+    module: "模组",
+    moduleInside: "模组：ESP32 在里面",
+    each: "一块一块拆",
+    guess: "先猜一猜",
+    step: "再按「下一步」",
+    insideTitle: "模组里面",
+    chip: "芯片",
+    xtal: "晶振 40 MHz",
+    ant: "天线",
+    edge: "板边",
+    approx6mm: "约 6 mm",
+    noCopper: "天线下面不能有铜",
+    ruleTitle: "下载模式：看 IO0",
+    leaveReset: "离开复位的那一刻",
+    readLow: "读到低 → 下载模式",
+    autoTitle: "自动下载：两只三极管",
+    firstLow: "① 先拉低",
+    secondLow: "② 再拉低",
+    bothLowSafe: "两根一起低：都不导通，不会误复位",
+    rcTitle: "EN 慢慢升起来",
+    approx28ms: "约 2.8 ms",
+    io0AlreadyLow: "IO0 已经是低",
+    capTooSmall: "电容太小：EN 抢在 IO0 前面，连不上",
+    strapTitle: "开机那一刻被读的脚",
+    pulledHigh: "被拉高",
+    flash18v: "→ flash 只有 1.8 V",
+    boardDead: "板子起不来，也下载不进程序",
+    powerTitle: "电源：5 V 变 3.3 V",
+    schottky: "肖特基",
+    schottkyNote: "压降小，挡住倒灌",
+    ldo: "线性稳压",
+  },
+  ja: {
+    title: "ESP32-DevKitC を分解する",
+    usb: "USB-シリアル変換",
+    auto: "自動書き込み",
+    btn: "EN / BOOT ボタン",
+    pwr: "電源",
+    module: "モジュール",
+    moduleInside: "モジュール：中に ESP32",
+    each: "ブロックごとに分解",
+    guess: "まず予想しよう",
+    step: "それから「次へ」",
+    insideTitle: "モジュールの中身",
+    chip: "チップ",
+    xtal: "水晶振動子 40 MHz",
+    ant: "アンテナ",
+    edge: "基板の端",
+    approx6mm: "約 6 mm",
+    noCopper: "アンテナの下に銅箔禁止",
+    ruleTitle: "書き込みモード：IO0 を監視",
+    leaveReset: "リセット解除の瞬間",
+    readLow: "Low を読む → 書き込みモード",
+    autoTitle: "自動書き込み：トランジスタ 2 個",
+    firstLow: "① 先に Low へ",
+    secondLow: "② 次に Low へ",
+    bothLowSafe: "両方 Low：どちらも非導通、誤リセットなし",
+    rcTitle: "EN がゆっくり立ち上がる",
+    approx28ms: "約 2.8 ms",
+    io0AlreadyLow: "IO0 はすでに Low",
+    capTooSmall: "コンデンサが小さすぎる：EN が IO0 より先に上がり接続不可",
+    strapTitle: "起動の瞬間に読まれるピン",
+    pulledHigh: "High にプルアップ",
+    flash18v: "→ flash が 1.8 V になる",
+    boardDead: "ボードが起動せず、書き込みもできない",
+    powerTitle: "電源：5 V から 3.3 V へ",
+    schottky: "ショットキー",
+    schottkyNote: "降下が小さく逆流を防ぐ",
+    ldo: "リニアレギュレータ",
+  },
+}
+
+const CAPTIONS_JA = [
+  "このレッスンでは、Espressif 公式の ESP32 開発ボードを分解します。",
+  "上の金属シールドが付いたモジュールこそが、ESP32 の本体です。",
+  "ベースボード側にあるのは USB-シリアル変換、自動書き込み回路、2 つのボタン、そして電源だけです。",
+  "モジュールの中にはチップ、水晶振動子、flash、アンテナが入っています。",
+  "アンテナ部分は基板の端から突き出ており、その下に銅箔を置いてはいけません。",
+  "プログラムを書き込むとき、チップはリセットから抜ける瞬間に IO0 が Low であることを見る必要があります。",
+  "PC は DTR と RTS の 2 本の線を使い、交差接続された 2 つのトランジスタを通して、先に EN を、次に IO0 を Low に引きます。",
+  "2 本とも同時に Low に引かれたときは、どちらのトランジスタも導通せず、ボードが誤ってリセットされることはありません。",
+  "EN に付いた抵抗とコンデンサが電圧を約 2.8 ms かけてゆっくり立ち上げ、IO0 が下がる時間を稼ぎます。",
+  "コンデンサが小さすぎると、接続できなくなります。",
+  "起動の瞬間に読み取られるピンは IO0 だけではありません。",
+  "IO12 が High にプルアップされていると、flash の電圧が合わなくなり、ボードが起動しません。",
+  "電源はシンプルです。USB の 5 V がショットキーダイオードを通り、AMS1117 で 3.3 V に降圧されます。",
+  "それでは、ブロックごとに順番に読み解いていきましょう。",
+  "各ブロックで、まず予想してから「次へ」を押してください。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "このレッスンでは、Espressif 公式の ESP32 開発ボードを分解します。上の金属シールドが付いたモジュールこそが、ESP32 の本体です。",
+  blocks: "ベースボード側にあるのは USB-シリアル変換、自動書き込み回路、2 つのボタン、そして電源だけです。",
+  inside: "モジュールの中にはチップ、水晶振動子、flash、アンテナが入っています。アンテナ部分は基板の端から突き出ており、その下に銅箔を置いてはいけません。",
+  rule: "プログラムを書き込むとき、チップはリセットから抜ける瞬間に IO0 が Low であることを見る必要があります。",
+  auto: "PC は DTR と RTS の 2 本の線を使い、交差接続された 2 つのトランジスタを通して、先に EN を、次に IO0 を Low に引きます。",
+  both: "2 本とも同時に Low に引かれたときは、どちらのトランジスタも導通せず、ボードが誤ってリセットされることはありません。",
+  rc: "EN に付いた抵抗とコンデンサが電圧を約 2.8 ミリ秒かけてゆっくり立ち上げ、IO0 が下がる時間を稼ぎます。コンデンサが小さすぎると、接続できなくなります。",
+  strap: "起動の瞬間に読み取られるピンは IO0 だけではありません。IO12 が High にプルアップされていると、flash の電圧が合わなくなり、ボードが起動しません。",
+  power: "電源はシンプルです。USB の 5 V がショットキーダイオードを通り、AMS1117 で 3.3 V に降圧されます。",
+  outro: "それでは、ブロックごとに順番に読み解いていきましょう。各ブロックで、まず予想してから「次へ」を押してください。",
+}
 
 /*
  * 拆一块 ESP32-DevKitC, ~84 s. Scenes, each keyed to its line:
@@ -64,28 +175,30 @@ function Board({ o, lit = {} }: { o: number; lit?: Partial<Record<Block, number>
 }
 
 function BlockNames({ at }: { at: (block: Block) => number }) {
+  const c = useCopy(COPY)
   return (
     <>
       <T x={15.5} y={30} size={2.6} anchor="end" color={AMP} o={at("usb")}>
-        USB 转串口
+        {c.usb}
       </T>
       <T x={33.8} y={47.5} size={2.6} color={SECOND} o={at("auto")}>
-        自动下载
+        {c.auto}
       </T>
       <T x={26.5} y={12} size={2.6} color={THIRD} o={at("btn")}>
-        EN / BOOT 按键
+        {c.btn}
       </T>
       <T x={42.25} y={12} size={2.6} color={VOLT} o={at("pwr")}>
-        电源
+        {c.pwr}
       </T>
       <T x={65.75} y={47.5} size={2.6} color={GOOD} o={at("module")}>
-        模组
+        {c.module}
       </T>
     </>
   )
 }
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => riseAt(t, at, still, d)
   const title = span(t, 0.25, b.blocks - 0.45)
   const board = span(t, b.board - 0.2, b.inside - 0.45)
@@ -103,7 +216,7 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={7.5} size={5.2} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          拆一块 ESP32-DevKitC
+          {c.title}
         </T>
       </Scene>
 
@@ -112,7 +225,7 @@ function Stage({ t, b, still }: StageProps) {
           <Board o={1} lit={{ module: enter(t, b.module), usb: enter(t, b.bUsb) * named, auto: enter(t, b.bAuto) * named, btn: enter(t, b.bBtn) * named, pwr: enter(t, b.bPwr) * named }} />
         </Svg>
         <T x={65.75} y={47.5} size={2.6} color={GOOD} o={enter(t, b.module)} dy={rise(b.module, 1)}>
-          模组：ESP32 在里面
+          {c.moduleInside}
         </T>
       </Scene>
       <Scene o={named}>
@@ -149,13 +262,13 @@ function Stage({ t, b, still }: StageProps) {
         </Svg>
         <BlockNames at={() => 1} />
         <T x={89} y={24} size={2.8} weight={600} o={enter(t, b.each)} dy={rise(b.each, 1)}>
-          一块一块拆
+          {c.each}
         </T>
         <T x={89} y={31} size={2.4} color={MUTED} o={enter(t, b.guess)}>
-          先猜一猜
+          {c.guess}
         </T>
         <T x={89} y={36.5} size={2.4} color={MUTED} o={enter(t, b.step)}>
-          再按「下一步」
+          {c.step}
         </T>
       </Scene>
     </>
@@ -164,6 +277,7 @@ function Stage({ t, b, still }: StageProps) {
 
 /** The module opened up: chip, crystal and flash under the shield, the antenna band past the board edge. */
 function Inside({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const chip = enter(t, b.chip)
   const xtal = enter(t, b.xtal)
   const flash = enter(t, b.flash)
@@ -173,7 +287,7 @@ function Inside({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        模组里面
+        {c.insideTitle}
       </T>
       <Svg>
         <g opacity={enter(t, b.inside, 0.6)}>
@@ -204,10 +318,10 @@ function Inside({ t, b }: StageProps) {
         ESP32
       </T>
       <T x={36} y={20.5} size={2.2} color={MUTED} o={chip}>
-        芯片
+        {c.chip}
       </T>
       <T x={43} y={41} size={2.2} anchor="start" color={MUTED} o={xtal}>
-        晶振 40 MHz
+        {c.xtal}
       </T>
       <T x={54} y={29} size={2.4} weight={600} o={flash}>
         flash
@@ -216,16 +330,16 @@ function Inside({ t, b }: StageProps) {
         4 MB
       </T>
       <T x={72} y={50} size={2.4} color={VOLT} o={ant}>
-        天线
+        {c.ant}
       </T>
       <T x={64.5} y={52} size={2.2} anchor="end" color={MUTED} o={edge}>
-        板边
+        {c.edge}
       </T>
       <T x={72} y={8} size={2.2} color={GOOD} o={edge}>
-        约 6 mm
+        {c.approx6mm}
       </T>
       <T x={44} y={52} size={2.4} color={GOOD} o={copper}>
-        天线下面不能有铜
+        {c.noCopper}
       </T>
     </>
   )
@@ -233,6 +347,7 @@ function Inside({ t, b }: StageProps) {
 
 /** The rule: when EN rises, the chip reads IO0; low means download mode. */
 function Rule({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   // EN draws up to its rising edge (40% of the path) by the time "离开复位" is said, then on to the end
   const pEn = t < b.leave ? 0.405 * clamp01((t - b.rule - 0.2) / (b.leave - b.rule - 0.2)) : 0.405 + 0.595 * clamp01((t - b.leave) / 0.8)
   const leave = enter(t, b.leave)
@@ -241,7 +356,7 @@ function Rule({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        下载模式：看 IO0
+        {c.ruleTitle}
       </T>
       <Svg>
         <Draw d="M20 25H50V15H84" p={pEn} stroke={VOLT} strokeWidth={0.45} />
@@ -256,10 +371,10 @@ function Rule({ t, b }: StageProps) {
         IO0
       </T>
       <T x={51.5} y={48.5} size={2.2} anchor="start" color={MUTED} o={leave}>
-        离开复位的那一刻
+        {c.leaveReset}
       </T>
       <T x={67} y={37} size={2.4} color={GOOD} o={low}>
-        读到低 → 下载模式
+        {c.readLow}
       </T>
     </>
   )
@@ -267,6 +382,7 @@ function Rule({ t, b }: StageProps) {
 
 /** Q1 and Q2 cross-coupled: EN pulled low first, then IO0; both lines low does nothing. */
 function Auto({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const lines = enter(t, b.dtr, 0.6)
   const q = enter(t, b.q)
   const en = enter(t, b.en)
@@ -278,7 +394,7 @@ function Auto({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        自动下载：两只三极管
+        {c.autoTitle}
       </T>
       <Svg>
         <Draw d="M21 18H45.2" p={lines} stroke={SECOND} />
@@ -326,13 +442,13 @@ function Auto({ t, b }: StageProps) {
         IO0
       </T>
       <T x={77.5} y={14.5} size={2.2} anchor="start" color={VOLT} o={en * steps}>
-        ① 先拉低
+        {c.firstLow}
       </T>
       <T x={77.5} y={50.5} size={2.2} anchor="start" color={trace.fourth} o={io * steps}>
-        ② 再拉低
+        {c.secondLow}
       </T>
       <T x={44} y={52} size={2.4} color={MUTED} o={safe}>
-        两根一起低：都不导通，不会误复位
+        {c.bothLowSafe}
       </T>
     </>
   )
@@ -351,6 +467,7 @@ const CROSS_FAST = 22 + 2 * Math.log(4)
 
 /** EN climbing along R11 × C; the 75% line; IO0 already low when it gets there. Then a capacitor too small. */
 function Rc({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const curve = enter(t, b.rcPart, 2.2)
   const ms = enter(t, b.ms)
   const room = enter(t, b.room)
@@ -358,7 +475,7 @@ function Rc({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        EN 慢慢升起来
+        {c.rcTitle}
       </T>
       <Svg>
         <g opacity={enter(t, b.rc, 0.5)}>
@@ -385,13 +502,13 @@ function Rc({ t, b }: StageProps) {
         10 kΩ × 0.2 μF
       </T>
       <T x={CROSS_SLOW} y={10.3} size={2.2} color={GOOD} o={ms}>
-        约 2.8 ms
+        {c.approx28ms}
       </T>
       <T x={37.5} y={49.5} size={2.2} anchor="start" color={GOOD} o={room * (1 - small)}>
-        IO0 已经是低
+        {c.io0AlreadyLow}
       </T>
       <T x={50} y={52} size={2.4} color={POWER} o={enter(t, b.small + 0.4)}>
-        电容太小：EN 抢在 IO0 前面，连不上
+        {c.capTooSmall}
       </T>
     </>
   )
@@ -399,6 +516,7 @@ function Rc({ t, b }: StageProps) {
 
 /** The pins the chip reads as it leaves reset; IO12 pulled high leaves the flash at 1.8 V. */
 function Strap({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const more = enter(t, b.more)
   const io12 = enter(t, b.io12)
   const volt = enter(t, b.volt)
@@ -412,7 +530,7 @@ function Strap({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        开机那一刻被读的脚
+        {c.strapTitle}
       </T>
       <Svg>
         <rect x={22} y={13} width={14} height={34} rx={0.8} stroke={FG} opacity={enter(t, b.strap, 0.5)} />
@@ -421,7 +539,7 @@ function Strap({ t, b }: StageProps) {
         ))}
       </Svg>
       <T x={29} y={30} size={2.4} o={enter(t, b.strap, 0.5)}>
-        模组
+        {c.module}
       </T>
       {rows.map(([name, y, o]) => (
         <T key={name} x={45.5} y={y} size={2.4} anchor="start" color={name === "IO12" && io12 > 0.5 ? VOLT : undefined} o={o}>
@@ -429,13 +547,13 @@ function Strap({ t, b }: StageProps) {
         </T>
       ))}
       <T x={56} y={34} size={2.4} anchor="start" color={VOLT} o={io12}>
-        被拉高
+        {c.pulledHigh}
       </T>
       <T x={65} y={34} size={2.4} anchor="start" o={volt}>
-        → flash 只有 1.8 V
+        {c.flash18v}
       </T>
       <T x={50} y={52} size={2.4} color={POWER} o={dead}>
-        板子起不来，也下载不进程序
+        {c.boardDead}
       </T>
     </>
   )
@@ -443,6 +561,7 @@ function Strap({ t, b }: StageProps) {
 
 /** USB 5 V → D3 (Schottky) → AMS1117 → 3.3 V. */
 function Power({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const base = 0.3 * enter(t, b.power + 0.3, 0.6)
   const v5 = Math.max(base, enter(t, b.v5))
   const d3 = Math.max(base, enter(t, b.schottky))
@@ -451,7 +570,7 @@ function Power({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        电源：5 V 变 3.3 V
+        {c.powerTitle}
       </T>
       <Svg>
         <g opacity={v5}>
@@ -481,16 +600,16 @@ function Power({ t, b }: StageProps) {
         D3
       </T>
       <T x={37} y={34.5} size={2.2} color={MUTED} o={d3}>
-        肖特基
+        {c.schottky}
       </T>
       <T x={37} y={38.5} size={2} color={MUTED} o={enter(t, b.schottky + 0.8)}>
-        压降小，挡住倒灌
+        {c.schottkyNote}
       </T>
       <T x={59} y={28} size={2} weight={600} o={ldo}>
         AMS1117
       </T>
       <T x={59} y={36.5} size={2.2} color={MUTED} o={enter(t, b.ldo + 0.5)}>
-        线性稳压
+        {c.ldo}
       </T>
       <T x={81} y={28} size={3} anchor="start" weight={600} color={VOLT} o={v33}>
         3.3 V
@@ -508,5 +627,6 @@ export const film: FilmDef = {
 }
 
 export default function Esp32DevKitCFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

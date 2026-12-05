@@ -109,6 +109,33 @@ const COPY = {
     energy: "Energy delivered",
     energySub: "average voltage × capacity",
   },
+  ja: {
+    duration: DURATION.ja,
+    dead: (i: string, r: string, sag: string, cutoff: string) =>
+      `${i} が ${r} の内部抵抗を流れるだけで ${sag} の電圧降下が起きます。負荷をつないだ瞬間に端子電圧が終止電圧 ${cutoff} V を下回るため、保護基板が即座に遮断して電力をまったく取り出せません。`,
+    early: (sag: string, share: string) =>
+      `内部抵抗による ${sag} の電圧降下で端子電圧が早く終止線に達し、公称容量の ${share} しか取り出せませんでした。残りの電気は電池内にありますが、この大きな電流では引き出せません。`,
+    fast: (c: string, heat: string) => `${c}C 放電は高容量セルで一般的な 1C–2C の上限を超えており、高出力（パワー）セルが必要です。内部抵抗で ${heat} 発熱し、電池がかなり熱くなります。`,
+    normal: (sag: string, heat: string, cutoff: string, share: string) =>
+      `負荷をつなぐと端子電圧は無負荷時より全体的に ${sag} 低くなります（内部抵抗の発熱は ${heat}）。${cutoff} V で終止するまでに公称容量の ${share} を取り出せました。`,
+    title: "リチウム電池の放電曲線",
+    hint: "負荷電流や内部抵抗を大きくして、端子電圧の曲線がどう下に沈み込み、どこで 3.0 V の終止線に早くぶつかるか見てみましょう。",
+    xLabel: "取り出した容量 (mAh)",
+    yLabel: "電圧 (V)",
+    open: "無負荷電圧（開回路）",
+    loaded: "負荷時の端子電圧",
+    cutoff: (v: string) => `終止電圧 ${v} V`,
+    current: "負荷電流",
+    currentValue: (i: string, c: string) => `${i}（${c}C）`,
+    capacity: "電池容量",
+    r: "内部抵抗",
+    runtime: "連続稼働時間",
+    delivered: "取り出せた容量",
+    share: (p: string) => `公称容量の ${p}`,
+    average: "平均電圧",
+    energy: "取り出せたエネルギー",
+    energySub: "平均電圧 × 容量",
+  },
 }
 
 /** A lithium-ion cell discharging into a constant-current load: terminal voltage against capacity drawn. */

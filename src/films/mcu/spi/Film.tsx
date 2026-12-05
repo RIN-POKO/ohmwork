@@ -1,10 +1,87 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, T, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, T, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { Box, LINE, MUTED, Outro, along, head, stepPath } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "SPI 总线",
+    outroHint: "点一下时钟，看两个寄存器怎么换字节",
+    fastSync: "高速的同步通信",
+    master: "主机",
+    slave: "从机",
+    wireLabels: { sck: "SCK 时钟", mosi: "MOSI 发出", miso: "MISO 收回", cs: "CS 片选" } as Record<string, string>,
+    slaveN: (n: number) => `从机 ${n}`,
+    sharedThree: "三根线共用",
+    csState: (n: number, low: boolean) => `CS${n}${low ? " 低" : " 高"}`,
+    clockCount: (n: number) => `时钟 ${n} / 8`,
+    swapDone: "交换完成：各拿到对方的字节",
+    sendByte: "发出一个字节",
+    recvByte: "同时收回一个字节",
+    dummy: " 占位 → 换回 ",
+    wantData: "想读的数据",
+    modeN: (m: number) => `模式 ${m}`,
+    modeNotes: ["空闲低，上升沿采样", "空闲低，下降沿采样", "空闲高，下降沿采样", "空闲高，上升沿采样"],
+    tensMhz: "几十 MHz",
+    noAddr: "没有地址",
+    noAck: "没有应答",
+    pushPull: "推挽输出，边沿陡",
+  },
+  ja: {
+    title: "SPI バス",
+    outroHint: "クロックを押して、2つのレジスタがバイトを交換する様子を見よう",
+    fastSync: "高速な同期通信",
+    master: "マスター",
+    slave: "スレーブ",
+    wireLabels: { sck: "SCK クロック", mosi: "MOSI 送信", miso: "MISO 受信", cs: "CS 選択" } as Record<string, string>,
+    slaveN: (n: number) => `スレーブ ${n}`,
+    sharedThree: "3本を共有",
+    csState: (n: number, low: boolean) => `CS${n}${low ? " Low" : " High"}`,
+    clockCount: (n: number) => `クロック ${n} / 8`,
+    swapDone: "交換完了：互いに相手のバイトを受信",
+    sendByte: "1バイト送信",
+    recvByte: "同時に1バイト受信",
+    dummy: " ダミー → 代わりに受け取る ",
+    wantData: "読みたいデータ",
+    modeN: (m: number) => `モード ${m}`,
+    modeNotes: ["アイドル Low、立ち上がり", "アイドル Low、立ち下がり", "アイドル High、立ち下がり", "アイドル High、立ち上がり"],
+    tensMhz: "数十 MHz",
+    noAddr: "アドレスなし",
+    noAck: "ACK なし",
+    pushPull: "プッシュプルで急峻",
+  },
+}
+
+const CAPTIONS_JA = [
+  "I²C は配線を節約できますが低速です。",
+  "速度が必要なら SPI を使います。",
+  "4本の線を使います：クロック SCK、送信データ MOSI、受信データ MISO、そしてチップセレクト CS です。",
+  "スレーブごとに専用の CS 線があり、Low に引いた相手と通信します。",
+  "マスターとスレーブはそれぞれシフトレジスタを持ち、輪のようにつながっています。",
+  "クロックが1回入るたびに、双方が1ビット送り出しながら同時に1ビット受け取ります。",
+  "8クロック後、マスターとスレーブは1バイトをまるごと交換します。",
+  "そのため読み込みだけの動作はなく、読みたいときも1バイト送り出す必要があります。",
+  "クロックのアイドル状態が High か Low か、どちらのエッジでサンプリングするかで4つのモードが決まります。",
+  "アドレスも応答もありませんが、プッシュプル出力で高速なため数十 MHz まで出せます。",
+  "下の実験でクロックを動かし、2つのレジスタがバイトを交換する様子を見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "I²C は配線を節約できますが低速です。速度が必要なら SPI を使います。",
+  wires: "4本の線を使います：クロック、送信データ、受信データ、そしてチップセレクトです。",
+  sel: "スレーブごとに専用の CS 線があり、Low に引いた相手と通信します。",
+  shift: "マスターとスレーブはそれぞれシフトレジスタを持ち、輪のようにつながっています。",
+  swap: "クロックが1回入るたびに、双方が1ビット送り出しながら同時に1ビット受け取ります。",
+  eight: "8クロック後、マスターとスレーブは1バイトをまるごと交換します。",
+  read: "そのため読み込みだけの動作はなく、読みたいときも1バイト送り出す必要があります。",
+  mode: "クロックのアイドル状態が High か Low か、どちらのエッジでサンプリングするかで4つのモードが決まります。",
+  speed: "アドレスも応答もありませんが、プッシュプル出力で高速なため数十 MHz まで出せます。",
+  outro: "下の実験でクロックを動かし、2つのレジスタがバイトを交換する様子を見てみましょう。",
+}
 
 const VOLT = trace.voltage
 const AMP = trace.current
@@ -22,6 +99,7 @@ const CS = trace.third
  *   → speed bars; no address, no ACK → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -53,7 +131,7 @@ function Stage({ t, b, still }: StageProps) {
       <Scene o={speed}>
         <Speed t={t} b={b} />
       </Scene>
-      <Outro t={t} b={b} still={still} hint="点一下时钟，看两个寄存器怎么换字节" tryAt={b.tryit} />
+      <Outro t={t} b={b} still={still} hint={c.outroHint} tryAt={b.tryit} />
     </>
   )
 }
@@ -61,13 +139,14 @@ function Stage({ t, b, still }: StageProps) {
 // ── master and slave, four wires ─────────────────────────────────────────────
 
 const WIRES = [
-  { key: "sck", y: 24, color: CLK, label: "SCK 时钟", dir: 1 },
-  { key: "mosi", y: 30, color: VOLT, label: "MOSI 发出", dir: 1 },
-  { key: "miso", y: 36, color: AMP, label: "MISO 收回", dir: -1 },
-  { key: "cs", y: 42, color: CS, label: "CS 片选", dir: 1 },
+  { key: "sck", y: 24, color: CLK, dir: 1 },
+  { key: "mosi", y: 30, color: VOLT, dir: 1 },
+  { key: "miso", y: 36, color: AMP, dir: -1 },
+  { key: "cs", y: 42, color: CS, dir: 1 },
 ] as const
 
 function Link({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const boxes = enter(t, b.intro + 1.0, 0.6)
   return (
     <>
@@ -95,20 +174,20 @@ function Link({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numbe
         })}
       </Svg>
       <T x={50} y={9} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        SPI 总线
+        {c.title}
       </T>
       <T x={50} y={15} size={2.8} color={MUTED} o={enter(t, b.fast, 0.5)} dy={rise(b.fast, 1)}>
-        高速的同步通信
+        {c.fastSync}
       </T>
       <T x={18} y={33.5} size={3.2} weight={600} o={boxes}>
-        主机
+        {c.master}
       </T>
       <T x={82} y={33.5} size={3.2} weight={600} o={boxes}>
-        从机
+        {c.slave}
       </T>
       {WIRES.map((w) => (
         <T key={w.key} x={50} y={w.y - 2.4} size={2.3} weight={600} color={w.color} o={enter(t, b[w.key] + 0.1, 0.4)}>
-          {w.label}
+          {c.wireLabels[w.key]}
         </T>
       ))}
     </>
@@ -118,6 +197,7 @@ function Link({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numbe
 // ── chip select ──────────────────────────────────────────────────────────────
 
 function Select({ t, b }: Pick<StageProps, "t" | "b" | "still">) {
+  const c2 = useCopy(COPY)
   const SC = [22, 50, 78]
   const base = enter(t, b.sel, 0.5)
   const cs = (i: number) => enter(t, b.selW + i * 0.25, 0.5)
@@ -150,20 +230,20 @@ function Select({ t, b }: Pick<StageProps, "t" | "b" | "still">) {
           })}
       </Svg>
       <T x={20} y={11.5} size={2.8} weight={600} anchor="start" o={base}>
-        主机
+        {c2.master}
       </T>
       {SC.map((c, i) => (
         <T key={c} x={c} y={43} size={2.8} weight={lowOf(i) > 0.5 ? 600 : 400} color={lowOf(i) > 0.5 ? undefined : MUTED} o={base}>
-          {`从机 ${i + 1}`}
+          {c2.slaveN(i + 1)}
         </T>
       ))}
       {/* sits between the trunk and the first select wire, so no line runs through it */}
       <T x={20} y={21.5} size={2.3} color={MUTED} o={base}>
-        三根线共用
+        {c2.sharedThree}
       </T>
       {SC.map((c, i) => (
         <T key={c} x={c + 7.5} y={31} size={2.3} anchor="start" weight={600} color={lowOf(i) > 0.5 ? CS : MUTED} o={cs(i)}>
-          {`CS${i + 1}${lowOf(i) > 0.5 ? " 低" : " 高"}`}
+          {c2.csState(i + 1, lowOf(i) > 0.5)}
         </T>
       ))}
       <T x={50} y={52} size={2.6} color={CS} weight={600} o={low * 0.0} >
@@ -198,6 +278,7 @@ function pos(origin: "m" | "s", j: number, kf: number): [number, number] {
 }
 
 function Shift({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const t0 = b.tick + 0.2
   const t1 = b.eightW + 0.5
   const sp = (t1 - t0) / 8
@@ -229,10 +310,10 @@ function Shift({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={MX + 4 * CW} y={15} size={3} weight={600} o={mstO}>
-        主机
+        {c.master}
       </T>
       <T x={SX + 4 * CW} y={15} size={3} weight={600} o={regs}>
-        从机
+        {c.slave}
       </T>
       <T x={50} y={RY - 4.8} size={2.2} color={VOLT} o={ring}>
         MOSI
@@ -257,7 +338,7 @@ function Shift({ t, b }: Pick<StageProps, "t" | "b">) {
         )
       })}
       <T x={50} y={RY + 12} size={3} weight={600} color={CLK} o={clk} className="tabular">
-        {`时钟 ${n} / 8`}
+        {c.clockCount(n)}
       </T>
       <T x={MX + 4 * CW} y={RY + 8} size={2.4} color={MUTED} o={mstO * (1 - done)} className="tabular">
         0xA5
@@ -272,7 +353,7 @@ function Shift({ t, b }: Pick<StageProps, "t" | "b">) {
         0xA5
       </T>
       <T x={50} y={49} size={3} weight={600} color={GOOD} o={done}>
-        交换完成：各拿到对方的字节
+        {c.swapDone}
       </T>
     </>
   )
@@ -281,6 +362,7 @@ function Shift({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── reading = sending a dummy byte ───────────────────────────────────────────
 
 function Read({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const o = enter(t, b.read, 0.5)
   const arrows = enter(t, b.noread - 0.2, 0.5)
   const dum = enter(t, b.dummy - 0.1, 0.4)
@@ -303,22 +385,22 @@ function Read({ t, b }: Pick<StageProps, "t" | "b">) {
         {arrows > 0.99 && run(35, -1).map((d) => <circle key={`b${d.i}`} cx={d.x} cy={d.yy} r={0.6} fill={AMP} stroke="none" />)}
       </Svg>
       <T x={19} y={30} size={3.2} weight={600} o={o}>
-        主机
+        {c.master}
       </T>
       <T x={81} y={30} size={3.2} weight={600} o={o}>
-        从机
+        {c.slave}
       </T>
       <T x={50} y={21} size={2.5} color={VOLT} o={arrows}>
-        发出一个字节
+        {c.sendByte}
       </T>
       <T x={50} y={39.5} size={2.5} color={AMP} o={arrows}>
-        同时收回一个字节
+        {c.recvByte}
       </T>
       <T x={50} y={49} size={3} o={dum}>
         <span className="tabular">
           <span style={{ color: VOLT, fontWeight: 600 }}>0x00</span>
-          <span style={{ color: MUTED }}> 占位 → 换回 </span>
-          <span style={{ color: AMP, fontWeight: 600 }}>想读的数据</span>
+          <span style={{ color: MUTED }}>{c.dummy}</span>
+          <span style={{ color: AMP, fontWeight: 600 }}>{c.wantData}</span>
         </span>
       </T>
     </>
@@ -327,9 +409,8 @@ function Read({ t, b }: Pick<StageProps, "t" | "b">) {
 
 // ── the four modes ───────────────────────────────────────────────────────────
 
-const NOTE = ["空闲低，上升沿采样", "空闲低，下降沿采样", "空闲高，下降沿采样", "空闲高，上升沿采样"]
-
 function Modes({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const cells = [0, 1, 2, 3].map((m) => {
     const col = m % 2 === 0 ? 0 : 1
     const row = m < 2 ? 0 : 1
@@ -371,10 +452,10 @@ function Modes({ t, b }: Pick<StageProps, "t" | "b">) {
       {cells.map(({ m, gx, gy, appear }) => (
         <React.Fragment key={m}>
           <T x={gx + 2} y={gy + 3} size={2.4} weight={600} anchor="start" o={appear}>
-            {`模式 ${m}`}
+            {c.modeN(m)}
           </T>
           <T x={gx + 19} y={gy + 17.5} size={2.1} color={MUTED} o={appear * enter(t, m % 2 === 0 ? b.mode + 0.9 : b.four, 0.5)}>
-            {NOTE[m]}
+            {c.modeNotes[m]}
           </T>
         </React.Fragment>
       ))}
@@ -388,6 +469,7 @@ function Modes({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── speed ────────────────────────────────────────────────────────────────────
 
 function Speed({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const o = enter(t, b.speed, 0.5)
   const fast = easeInOut((t - (b.speed + 0.8)) / Math.max(1.5, b.mhz + 0.8 - (b.speed + 0.8)))
   const slow = easeInOut((t - (b.speed + 0.2)) / 0.6)
@@ -415,13 +497,13 @@ function Speed({ t, b }: Pick<StageProps, "t" | "b">) {
         400 kHz
       </T>
       <T x={89} y={25.5} size={2.8} anchor="end" color={VOLT} weight={600} o={enter(t, b.mhz, 0.4)} className="tabular">
-        几十 MHz
+        {c.tensMhz}
       </T>
       <T x={50} y={44} size={2.8} color={MUTED} o={none}>
         <span className="inline-flex gap-[1.6em]">
-          <span>没有地址</span>
-          <span>没有应答</span>
-          <span>推挽输出，边沿陡</span>
+          <span>{c.noAddr}</span>
+          <span>{c.noAck}</span>
+          <span>{c.pushPull}</span>
         </span>
       </T>
     </>
@@ -437,5 +519,6 @@ export const film: FilmDef = {
 }
 
 export default function SpiFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

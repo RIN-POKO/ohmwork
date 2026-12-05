@@ -1,9 +1,124 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, HEAT, LINE, MUTED, Outro, VOLT, Box, HArrow, curve, rnd, riseFn, sceneO } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "传感器与信号调理",
+    physTitle: "温度 · 光 · 重量",
+    physSub: "世界上的物理量",
+    mcu: "单片机",
+    mcuSub: "只认电压和数字",
+    outroHint: "拖动实验台里的放大倍数和平均次数",
+    chainNames: ["传感器", "信号调理", "模数转换器", "单片机"],
+    chainNotes: ["又小又吵", "放大、滤波", "变成数字", "读进来"],
+    outTitle: "传感器交给你的信号",
+    outCards: [
+      { name: "模拟量", ex: "热敏电阻 · LM35" },
+      { name: "数字量", ex: "DS18B20 · BME280" },
+      { name: "开关量", ex: "霍尔开关 · 人体感应" },
+    ],
+    hiLo: "高 / 低",
+    resolution: "分辨率",
+    resSub: "读数有多细",
+    accuracy: "精度",
+    accSub: "读数有多准",
+    readingVal: "读数 25.3 °C",
+    trueBand: "真实值可能在这一段",
+    adcRange: "转换器的量程",
+    gainLabel: "放大 ",
+    ampSmall: "信号太小，只用了量程的一小截",
+    ampGood: "放大到正好占满量程",
+    ampClip: "读数顶在最大值，波形被削平",
+    saturated: "饱和",
+    sensorRead: "传感器读数",
+    trueTemp: "真实温度",
+    iceWater: "冰水 ",
+    boilWater: "沸水 ",
+    reads: "读 ",
+    idealLine: "理想：读数 = 真实",
+    twoPointLine: "两点定一条线",
+    sameTemp: "同一个温度，连读几次",
+    eachDot: "每个点是一次读数，总在跳",
+    meanVal: "平均值",
+    noise: "噪声",
+    avgCount: "平均次数 ",
+    noiseDiv: "，噪声 ÷ √",
+  },
+  ja: {
+    title: "センサーとシグナルコンディショニング",
+    physTitle: "温度 · 光 · 重さ",
+    physSub: "物理の世界の量",
+    mcu: "マイコン",
+    mcuSub: "電圧と数値しか読めない",
+    outroHint: "下のラボで増幅率と平均回数を動かしてみよう",
+    chainNames: ["センサー", "信号調整", "A/D 変換器", "マイコン"],
+    chainNotes: ["小さくノイジー", "増幅・フィルタ", "数値に変換", "読み取る"],
+    outTitle: "センサーが出力する信号",
+    outCards: [
+      { name: "アナログ量", ex: "サーミスタ · LM35" },
+      { name: "デジタル量", ex: "DS18B20 · BME280" },
+      { name: "スイッチ出力", ex: "ホールスイッチ · 人感" },
+    ],
+    hiLo: "High / Low",
+    resolution: "分解能",
+    resSub: "目盛りの細かさ",
+    accuracy: "精度",
+    accSub: "値の正確さ",
+    readingVal: "読み取り 25.3 °C",
+    trueBand: "真の値はこの範囲にある",
+    adcRange: "ADC の測定範囲",
+    gainLabel: "増幅 ",
+    ampSmall: "信号が小さく、レンジの一部しか使えていない",
+    ampGood: "レンジいっぱいにちょうど収まるよう増幅",
+    ampClip: "読み取り値が上限に張り付き、波形が潰れる",
+    saturated: "飽和",
+    sensorRead: "センサー読み取り値",
+    trueTemp: "真の温度",
+    iceWater: "氷水 ",
+    boilWater: "沸騰水 ",
+    reads: "表示 ",
+    idealLine: "理想：読み取り ＝ 真値",
+    twoPointLine: "2点で直線を決める",
+    sameTemp: "同じ温度を連続で何回か測る",
+    eachDot: "各点が1回の測定値で、ふらついている",
+    meanVal: "平均値",
+    noise: "ノイズ",
+    avgCount: "平均回数 ",
+    noiseDiv: "、ノイズ ÷ √",
+  },
+}
+
+const CAPTIONS_JA = [
+  "マイコンが認識できるのは電圧と数値だけで、温度や光、重さはそのままでは電圧ではありません。",
+  "センサーがそれらを電気信号に変え、整えてから ADC（A/D 変換器）へ送って読み取ります。",
+  "出力はアナログ量、デジタル量、High/Low だけのスイッチ出力の3種類です。",
+  "分解能は読み取り値がどれだけ細かいか、精度はどれだけ正確かを表します。",
+  "0.0625 °C 刻みで読めても、実際の温度とは 0.5 °C ずれていることがあります。",
+  "信号が小さすぎるときは先に増幅して、ADC の測定範囲を最大限に使います。",
+  "ただし増幅しすぎると読み取り値が最大値に張り付きます。これを飽和と呼びます。",
+  "読み取り値にズレがあるときは、氷水 0 °C と沸騰水 100 °C の2つの既知の点で校正します。",
+  "読み取り値がふらつくときは、",
+  "複数回測って平均を取ると、ノイズが回数の平方根に反比例して減ります。",
+  "下の実験で増幅率を変えて、読み取り値がどう細かくなるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "マイコンが認識できるのは電圧と数値だけで、温度や光、重さはそのままでは電圧ではありません。",
+  chain: "センサーがそれらを電気信号に変え、整えてから ADC へ送って読み取ります。",
+  out: "出力はアナログ量、デジタル量、High/Low だけのスイッチ出力の3種類です。",
+  res: "分解能は読み取り値がどれだけ細かいか、精度はどれだけ正確かを表します。",
+  ex: "0.0625 度刻みで読めても、実際の温度とは 0.5 度ずれていることがあります。",
+  amp: "信号が小さすぎるときは先に増幅して、ADC の測定範囲を最大限に使います。",
+  sat: "ただし増幅しすぎると読み取り値が最大値に張り付きます。これを飽和と呼びます。",
+  cal: "読み取り値にズレがあるときは、氷水 0 度と沸騰水 100 度の2つの既知の点で校正します。",
+  avg: "読み取り値がふらつくときは複数回測って平均を取ると、ノイズが回数の平方根に反比例して減ります。",
+  outro: "下の実験で増幅率を変えて、読み取り値がどう細かくなるか見てみましょう。",
+}
 
 /*
  * 传感器与信号调理, ~59 s. Scenes, each keyed to the words that introduce it:
@@ -14,6 +129,7 @@ import audio from "./audio.mp3"
  *   → two-point calibration → noise shrinking with averaging → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseFn(t, still)
   const title = span(t, 0.25, b.chain - 0.15, 0.4, 0.3)
   const chain = sceneO(t, b.chain, b.out)
@@ -28,7 +144,7 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={11} size={7.2} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          传感器与信号调理
+          {c.title}
         </T>
         <Svg>
           <Box x={8} y={22} w={34} h={20} o={enter(t, b.phys - 0.2, 0.5)} />
@@ -36,16 +152,16 @@ function Stage({ t, b, still }: StageProps) {
           <HArrow x0={44} x1={56} y={32} p={enter(t, b.phys + 0.8, 0.6)} color={MUTED} />
         </Svg>
         <T x={25} y={29} size={3.2} weight={600} o={enter(t, b.phys, 0.5)} dy={rise(b.phys, 1)}>
-          温度 · 光 · 重量
+          {c.physTitle}
         </T>
         <T x={25} y={36} size={2.4} color={MUTED} o={enter(t, b.phys + 0.4, 0.5)}>
-          世界上的物理量
+          {c.physSub}
         </T>
         <T x={75} y={29} size={3.2} weight={600} o={enter(t, b.mcu + 0.4, 0.5)} dy={rise(b.mcu + 0.4, 1)}>
-          单片机
+          {c.mcu}
         </T>
         <T x={75} y={36} size={2.4} color={MUTED} o={enter(t, b.mcu + 0.8, 0.5)}>
-          只认电压和数字
+          {c.mcuSub}
         </T>
         <T x={50} y={27.5} size={3} color={MUTED} o={enter(t, b.phys + 1.2, 0.5)}>
           ?
@@ -71,7 +187,7 @@ function Stage({ t, b, still }: StageProps) {
         <Average t={t} b={b} />
       </Scene>
       <Scene o={outro}>
-        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint="拖动实验台里的放大倍数和平均次数" />
+        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint={c.outroHint} />
       </Scene>
     </>
   )
@@ -80,9 +196,10 @@ function Stage({ t, b, still }: StageProps) {
 // ── the signal chain ─────────────────────────────────────────────────────────
 
 function Chain({ t, b, still }: StageProps) {
-  const names = ["传感器", "信号调理", "模数转换器", "单片机"]
+  const c = useCopy(COPY)
+  const names = c.chainNames
   const at = [b.sens, b.cond, b.adc, b.adc + 1.1]
-  const notes = ["又小又吵", "放大、滤波", "变成数字", "读进来"]
+  const notes = c.chainNotes
   const ph = still ? 0 : t * 2
   const X = (i: number) => 4.25 + i * 24.5
   const cy = 38
@@ -140,16 +257,17 @@ function Chain({ t, b, still }: StageProps) {
 // ── three kinds of output ────────────────────────────────────────────────────
 
 function Outputs({ t, b, still }: StageProps) {
+  const c2 = useCopy(COPY)
   const cards = [
-    { x: 21, name: "模拟量", ex: "热敏电阻 · LM35", at: b.ana },
-    { x: 50, name: "数字量", ex: "DS18B20 · BME280", at: b.dig },
-    { x: 79, name: "开关量", ex: "霍尔开关 · 人体感应", at: b.sw },
+    { x: 21, name: c2.outCards[0].name, ex: c2.outCards[0].ex, at: b.ana },
+    { x: 50, name: c2.outCards[1].name, ex: c2.outCards[1].ex, at: b.dig },
+    { x: 79, name: c2.outCards[2].name, ex: c2.outCards[2].ex, at: b.sw },
   ]
   const ph = still ? 0 : t * 1.5
   return (
     <>
       <T x={50} y={9} size={4} weight={600} o={enter(t, b.out, 0.5)} dy={riseFn(t, still)(b.out)}>
-        传感器交给你的信号
+        {c2.outTitle}
       </T>
       <Svg>
         {cards.map((c) => (
@@ -179,7 +297,7 @@ function Outputs({ t, b, still }: StageProps) {
         </T>
       ))}
       <T x={79} y={39} size={2.4} color={MUTED} o={enter(t, cards[2].at + 0.5)}>
-        高 / 低
+        {c2.hiLo}
       </T>
     </>
   )
@@ -188,6 +306,7 @@ function Outputs({ t, b, still }: StageProps) {
 // ── resolution vs accuracy ───────────────────────────────────────────────────
 
 function Accuracy({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const ticks = enter(t, b.fine, 0.9)
   const band = enter(t, b.off - 1.3, 0.7)
   const x0 = 12
@@ -199,8 +318,8 @@ function Accuracy({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={12} y={9} size={3.2} weight={600} anchor="start" o={enter(t, b.res, 0.45)}>
-        分辨率
-        <span style={{ marginLeft: "0.7em", fontSize: "0.72em", fontWeight: 400, color: MUTED }}>读数有多细</span>
+        {c.resolution}
+        <span style={{ marginLeft: "0.7em", fontSize: "0.72em", fontWeight: 400, color: MUTED }}>{c.resSub}</span>
       </T>
       <Svg>
         <Draw d={d} p={ticks} strokeWidth={0.2} stroke={MUTED} />
@@ -217,17 +336,17 @@ function Accuracy({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>0.0625 °C</M>
       </T>
       <T x={12} y={37} size={3.2} weight={600} anchor="start" o={enter(t, b.acc - 0.2, 0.45)}>
-        精度
-        <span style={{ marginLeft: "0.7em", fontSize: "0.72em", fontWeight: 400, color: MUTED }}>读数有多准</span>
+        {c.accuracy}
+        <span style={{ marginLeft: "0.7em", fontSize: "0.72em", fontWeight: 400, color: MUTED }}>{c.accSub}</span>
       </T>
       <T x={50} y={49} size={2.4} color={AMP} o={enter(t, b.acc + 0.5)} className="tabular">
-        <M>读数 25.3 °C</M>
+        <M>{c.readingVal}</M>
       </T>
       <T x={lerp(50, 60, band) + 2} y={43} size={2.8} weight={600} anchor="start" color={VOLT} o={band} className="tabular">
         <M>±0.5 °C</M>
       </T>
       <T x={24} y={49} size={2.4} color={MUTED} o={band} anchor="middle">
-        真实值可能在这一段
+        {c.trueBand}
       </T>
     </>
   )
@@ -236,6 +355,7 @@ function Accuracy({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── amplify, then clip ──────────────────────────────────────────────────────
 
 function Amplify({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const FX = 14
   const FW = 76
   const top = 14
@@ -275,23 +395,23 @@ function Amplify({ t, b, still }: StageProps) {
         <M>0 V</M>
       </T>
       <T x={FX + FW} y={top - 3.4} size={2.4} anchor="end" color={MUTED} o={enter(t, b.full - 0.1)}>
-        转换器的量程
+        {c.adcRange}
       </T>
       <T x={FX} y={top - 3.4} size={3} anchor="start" weight={600} o={enter(t, b.big - 0.2, 0.5)} className="tabular">
-        <span style={{ fontWeight: 400, color: MUTED }}>放大 </span>
+        <span style={{ fontWeight: 400, color: MUTED }}>{c.gainLabel}</span>
         <M c={t > b.over ? HEAT : VOLT}>×{Math.round(gain)}</M>
       </T>
       <T x={50} y={50} size={3} color={MUTED} o={span(t, b.small - 0.1, b.big + 0.3, 0.4, 0.3)}>
-        信号太小，只用了量程的一小截
+        {c.ampSmall}
       </T>
       <T x={50} y={50} size={3} color={MUTED} o={span(t, b.big + 1.1, b.over - 0.1, 0.4, 0.3)}>
-        放大到正好占满量程
+        {c.ampGood}
       </T>
       <T x={50} y={50} size={3} color={HEAT} o={enter(t, b.over + 1.0, 0.45)}>
-        读数顶在最大值，波形被削平
+        {c.ampClip}
       </T>
       <T x={50} y={top - 3.4} size={3.4} weight={600} color={HEAT} o={satO} scale={1 + 0.15 * (1 - enter(t, b.satw - 0.2, 0.5))}>
-        饱和
+        {c.saturated}
       </T>
     </>
   )
@@ -300,6 +420,7 @@ function Amplify({ t, b, still }: StageProps) {
 // ── two-point calibration ───────────────────────────────────────────────────
 
 function Calibrate({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const gx = (r: number) => 24 + r * 0.5
   const gy = (v: number) => 44 - v * 0.34
   const axes = enter(t, b.cal, 0.6)
@@ -320,28 +441,28 @@ function Calibrate({ t, b }: Pick<StageProps, "t" | "b">) {
         <circle cx={gx(BOIL)} cy={gy(100)} r={1} fill={AMP} stroke="none" opacity={boil} />
       </Svg>
       <T x={78} y={47.5} size={2.4} anchor="end" color={MUTED} o={axes}>
-        传感器读数
+        {c.sensorRead}
       </T>
       <T x={22} y={8} size={2.4} anchor="end" color={MUTED} o={axes}>
-        真实温度
+        {c.trueTemp}
       </T>
       <T x={gx(ICE) + 9} y={gy(0) - 2.2} size={2.6} anchor="start" weight={600} o={ice} className="tabular">
-        冰水 <M>0 °C</M>
+        {c.iceWater}<M>0 °C</M>
         <span style={{ marginLeft: "0.7em", fontWeight: 400, color: MUTED }}>
-          读 <M>4.0</M>
+          {c.reads}<M>4.0</M>
         </span>
       </T>
       <T x={gx(BOIL) + 1} y={5.5} size={2.6} anchor="end" weight={600} o={boil} className="tabular">
-        沸水 <M>100 °C</M>
+        {c.boilWater}<M>100 °C</M>
         <span style={{ marginLeft: "0.7em", fontWeight: 400, color: MUTED }}>
-          读 <M>94.0</M>
+          {c.reads}<M>94.0</M>
         </span>
       </T>
       <T x={84} y={14} size={2.4} color={MUTED} o={enter(t, b.cal + 1.2)} anchor="middle">
-        理想：读数 = 真实
+        {c.idealLine}
       </T>
       <T x={88} y={26} size={2.6} color={VOLT} o={enter(t, b.boil + 1.0)} anchor="middle">
-        两点定一条线
+        {c.twoPointLine}
       </T>
     </>
   )
@@ -350,6 +471,7 @@ function Calibrate({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── averaging ───────────────────────────────────────────────────────────────
 
 function Average({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const FX = 8
   const FW = 54
   const level = 28
@@ -366,7 +488,7 @@ function Average({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={FX} y={9} size={3.2} weight={600} anchor="start" o={enter(t, b.avg, 0.45)}>
-        同一个温度，连读几次
+        {c.sameTemp}
       </T>
       <Svg>
         <Box x={FX} y={14} w={FW} h={32} rx={0.8} o={enter(t, b.avg, 0.5)} />
@@ -379,14 +501,14 @@ function Average({ t, b }: Pick<StageProps, "t" | "b">) {
         })}
       </Svg>
       <T x={FX + FW / 2} y={50} size={2.4} color={MUTED} o={enter(t, b.jump + 0.8)}>
-        每个点是一次读数，总在跳
+        {c.eachDot}
       </T>
       <T x={FX + FW - 1.5} y={level - 6.5} size={2.4} anchor="end" color={AMP} weight={600} o={meanP}>
-        平均值
+        {c.meanVal}
       </T>
 
       <T x={78} y={9} size={3.2} weight={600} o={enter(t, b.root - 1.2, 0.45)}>
-        噪声
+        {c.noise}
       </T>
       <Svg>
         <path d={`M69 ${14 + BH + 4} H90`} stroke={LINE} strokeWidth={0.2} opacity={enter(t, b.root - 1.2)} />
@@ -402,7 +524,7 @@ function Average({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={79.5} y={51.5} size={2.4} color={MUTED} o={enter(t, b.root + 0.2)}>
-        平均次数 <V>N</V>，噪声 ÷ √<V>N</V>
+        {c.avgCount}<V>N</V>{c.noiseDiv}<V>N</V>
       </T>
     </>
   )
@@ -417,5 +539,6 @@ export const film: FilmDef = {
 }
 
 export default function SensorBasicsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

@@ -45,6 +45,23 @@ const COPY = {
     note: (f: string, l: string, n: string) =>
       `At ${f} the wavelength is ${l}, so ${n} waves fit in one metre. The higher the frequency, the more tightly the waves pack; but however high it goes, the crests move forward at the same speed, the speed of light. The animation is slowed down about a billion times.`,
   },
+  ja: {
+    title: "電磁波のすがた",
+    hint: "周波数を動かして、1メートルの中に波がいくつ入るか見てみましょう。電界と磁界は同じタイミングで上下し、向きは互いに直交しています。",
+    position: "位置 (m)",
+    eAxis: "電界 E",
+    bAxis: "磁界 B",
+    e: "電界 E（縦方向）",
+    b: "磁界 B（横方向）",
+    freq: "周波数 f",
+    lambda: "波長 λ = c / f",
+    perMetre: "1 m あたりの波の数",
+    waves: (n: string) => `${n} 個`,
+    speed: "進む速さ",
+    speedSub: "周波数によらず一定",
+    note: (f: string, l: string, n: string) =>
+      `${f} の波長は ${l} で、1メートルの中に ${n} 個の波が並びます。周波数が高いほど波は密に詰まりますが、どれだけ高くなっても波の山が前へ進む速さは同じ（光速）です。アニメーションは約10億分の1にスロー再生しています。`,
+  },
 }
 
 /** A plane wave crossing one metre of space: the electric and magnetic fields, in step and at right angles. */

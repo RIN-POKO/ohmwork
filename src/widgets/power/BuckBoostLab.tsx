@@ -223,6 +223,64 @@ const COPY = {
     ccmSub: "inductor current always above 0",
     dcmSub: "falls to 0 every period",
   },
+  ja: {
+    caption: {
+      buckOn: "スイッチ オン：入力からインダクタへ充電し、電流が上昇",
+      boostOn: "スイッチ オン：インダクタが入力の両端につながり、エネルギーを蓄積",
+      buckOff: "スイッチ オフ：インダクタがダイオード経由で還流し、電流が下降",
+      boostOff: "スイッチ オフ：インダクタがエネルギーを出力へ押し出す",
+      idle: "インダクタ電流が 0 に到達：コンデンサだけが負荷に給電",
+    },
+    dcm: (formula: React.ReactNode, vout: string, runaway: boolean) => (
+      <>
+        負荷電流が小さすぎるため、インダクタ電流が毎周期 0 まで落ちて不連続モードに入っています。出力は{" "}
+        {formula} ではなく {vout} まで上昇します。
+        {runaway ? "帰還制御のない Boost 回路は軽負荷時に出力が際限なく上昇し、スイッチ素子やコンデンサを破壊します。" : "実際のICは帰還制御で自動的にデューティ比を下げて出力を安定させます。"}
+      </>
+    ),
+    highBoost: (times: string, iAvg: string, iOut: string) =>
+      `${times} 倍への昇圧です。式には損失が含まれていませんが、実際の回路では 4 倍を超えると効率が大きく低下し、インダクタ電流 ${iAvg} が負荷電流 ${iOut} よりはるかに大きくなります。`,
+    bigRipple: (ratio: string) => `リップル電流が平均電流の ${ratio} と大きめです。ピーク電流が高く、出力リップルも大きくなります。インダクタを大きくするか、スイッチング周波数を上げてください。`,
+    tinyRipple: (ratio: string) => `リップルは平均電流のわずか ${ratio} で非常に滑らかですが、インダクタが大きすぎます。サイズ・コスト・応答速度の面で不利になります。`,
+    goodRipple: (ratio: string, peak: string) => `リップル電流は平均電流の ${ratio} で、標準的な 20%–40% の範囲に収まっています。インダクタの飽和電流はピーク値 ${peak} より大きいものを選んでください。`,
+    title: "Buck / Boost ラボ",
+    hint: "回路図ではスイッチの2つの状態をスロー再生しています。デューティ比で出力電圧の変化を、インダクタと周波数で電流リップルの変化を確認し、負荷電流をごく小さくしてみてください。",
+    circuitBuck: "Buck 降圧回路：スイッチ・還流ダイオード・インダクタ・出力コンデンサ・負荷",
+    circuitBoost: "Boost 升圧回路：インダクタ・GND側スイッチ・ダイオード・出力コンデンサ・負荷",
+    switch: "スイッチ",
+    switchShort: "S",
+    inductor: "インダクタ",
+    diode: "ダイオード",
+    input: "入力",
+    cap: "コンデンサ",
+    load: "負荷",
+    voltage: "電圧 (V)",
+    node: "スイッチノード SW",
+    output: "出力",
+    inputLine: "入力",
+    time: "時間 (μs)",
+    iLabel: "インダクタ電流 (A)",
+    iL: "インダクタ電流",
+    avg: "平均値",
+    circuit: "回路方式",
+    buck: "Buck 降圧",
+    boost: "Boost 昇圧",
+    duty: "デューティ比 D",
+    vin: "入力電圧",
+    l: "インダクタ L",
+    f: "スイッチング周波数 f",
+    iOut: "負荷電流",
+    vout: "出力電圧",
+    idealGives: (v: string) => `理想式では ${v}`,
+    ripple: "インダクタリップル電流 ΔI",
+    avgI: (i: string) => `平均電流 ${i}`,
+    peak: "インダクタピーク電流",
+    mode: "導通モード",
+    ccm: "連続",
+    dcmValue: "不連続",
+    ccmSub: "インダクタ電流が常に 0 より大きい",
+    dcmSub: "毎周期 0 まで落ちる",
+  },
 }
 
 /** Buck and boost converters: the two switch states, the switch-node square wave and the inductor's triangle current. */

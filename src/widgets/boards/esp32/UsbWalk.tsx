@@ -120,6 +120,58 @@ const COPY = {
       },
     ],
   },
+  ja: {
+    title: "USB-シリアル変換：1 個の CP2102N",
+    hint: "ESP32 は USB を話せません。「次へ」を押してパソコンの USB がどうやってシリアル信号になり、さらにどの 2 本の線が追加されるか見てみましょう。",
+    label:
+      "ESP32-DevKitC の USB-シリアル変換回路：Micro USB の D+・D− が CP2102N に直結され、3 本の線それぞれに ESD 保護ダイオードが付き、VBUS は 22.1 kΩ と 47.5 kΩ で分圧されて CP2102N の VBUS ピンに入り、CP2102N は 3.3 V で動いて TXD・RXD が 0 Ω 抵抗経由で ESP32 の RXD0・TXD0 につながり、DTR と RTS は自動書き込み回路へ向かう",
+    toD3: "→ D3",
+    rxd0: "→ RXD0",
+    txd0: "← TXD0",
+    auto: "→ 自動書き込み",
+    steps: [
+      {
+        name: "ブロック全体",
+        note: (
+          <>
+            ESP32 も 328P と同じく自分では USB を話せません。基板上の U1 CP2102N がパソコンの USB を<Concept to="mcu/uart">シリアル（UART）</Concept>へ翻訳しており、Uno の 16U2 と同じ役割です。市販の専用 IC なのでファームウェアを書き込む必要はありません。
+          </>
+        ),
+      },
+      {
+        name: "USB の入口",
+        note: (
+          <>
+            D+ と D− は直列抵抗なしで U1 に直接入ります。CP2102N が内部にその機能を持っているからです。3 本の線それぞれに ESD 保護ダイオード（D4・D5・D6、LESD5D5.0）が付いており、指の静電気を先に GND へ逃がします（<Concept to="components/switches-relays">保護部品</Concept>参照）。
+          </>
+        ),
+      },
+      {
+        name: "3.3 V で動作",
+        note: (
+          <>
+            U1 の VDD は USB の 5 V ではなく基板の 3.3 V につながっているため、ESP32 と信号レベルが揃ってシリアル線を直結できます。また USB ケーブルが挿さっているか知る必要があるため、R25（22.1 kΩ）と R26（47.5 kΩ）で VBUS の 5 V を約 3.4 V に<Concept to="basics/voltage-divider">分圧</Concept>し、自身の電源とほぼ同じ高さにして VBUS ピンへ入れています。
+          </>
+        ),
+      },
+      {
+        name: "2 本のシリアル線",
+        note: (
+          <>
+            U1 の TXD が R18 を通って ESP32 の RXD0（IO3）へ、RXD が R17 を通って TXD0（IO1）へつながります。どちらも 0 Ω で導線と同じですが、外せる場所として残してあります。ピンヘッダの TX・RX がこの 2 本で、Uno のような 1 kΩ が間に入っていないため、外付けシリアル機器をつなぐと U1 と直接ぶつかります。
+          </>
+        ),
+      },
+      {
+        name: "DTR と RTS",
+        note: (
+          <>
+            U1 には DTR と RTS という 2 本の制御線もあり、パソコン側のソフトからいつでも切り替えられます。これらは<strong>負論理（Active Low）</strong>で、ソフトで「有効（True）」にするとピンは 0 V になります。Uno では DTR だけを使いましたが、ここでは両方が次節の自動書き込み回路へつながります。
+          </>
+        ),
+      },
+    ],
+  },
 }
 
 const TAGS: string[][] = [[], ["usb", "esd", "chip"], ["supply", "vbus", "chip"], ["serial", "chip"], ["ctrl", "chip"]]

@@ -1,9 +1,115 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Box, Check, GOOD, MUTED, POWER, VOLT } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "布局、接地与 EMC",
+    heroSub: "电流总要回来",
+    tryIt: "动手试试",
+    dragHint: "拖动下面的频率，看回流电流怎么选路",
+    layoutA: "摆法 A：安安静静",
+    layoutB: "摆法 B：偶尔复位",
+    loopTitle: "电流只在回路里流",
+    chipA: "芯片 A",
+    chipB: "芯片 B",
+    sigOut: "信号电流，出去",
+    retBack: "回流，再回到芯片 A",
+    lowFreq: "低频：挑电阻最小的路，散开",
+    highFreq: "高频：挑电感最小的路，紧贴信号线",
+    slotted: "地平面被切断：只能绕路",
+    sigTrace: "信号线",
+    gndPlane: "地平面",
+    loopArea: "回路面积",
+    radiate: "向外辐射",
+    noiseIn: "外面的干扰也会进来",
+    capTitle: "电源脚旁的去耦电容",
+    pinVolt: "电源脚上的电压",
+    chip: "芯片",
+    traceInd: "走线电感 L",
+    rulesTitle: "去耦电容的摆法",
+    ruleClose: "紧贴电源脚",
+    ruleShort: "走线短而粗",
+    ruleVia: "地端就近打孔",
+    three: [
+      ["干扰源", "开关电源、时钟、电机"],
+      ["耦合路径", "公共地线、平行走线、空间"],
+      ["受害者", "小信号、ADC、复位脚"],
+    ],
+    emcTitle: "干扰的三个要素",
+    emcSolve: "去掉任何一个，干扰就解决了",
+    noNoise: "不再被干扰",
+  },
+  ja: {
+    title: "レイアウト、GND、EMC",
+    heroSub: "電流は必ず戻ってくる",
+    tryIt: "試してみよう",
+    dragHint: "下の周波数を動かして、リターン電流がどう道を選ぶか見てみましょう",
+    layoutA: "配置 A：安定して静か",
+    layoutB: "配置 B：ときどきリセット",
+    loopTitle: "電流は閉じたループの中だけを流れる",
+    chipA: "IC A",
+    chipB: "IC B",
+    sigOut: "往路の信号電流",
+    retBack: "復路、IC A へ戻る",
+    lowFreq: "低周波：抵抗最小の道を選び、広がる",
+    highFreq: "高周波：インダクタンス最小の道を選び、信号線に密着",
+    slotted: "GND プレーンが分断：迂回するしかない",
+    sigTrace: "信号線",
+    gndPlane: "GND プレーン",
+    loopArea: "ループ面積",
+    radiate: "外へ放射",
+    noiseIn: "外からのノイズも入る",
+    capTitle: "電源ピン脇のデカップリングコンデンサ",
+    pinVolt: "電源ピンの電圧",
+    chip: "IC",
+    traceInd: "配線インダクタンス L",
+    rulesTitle: "デカップリングコンデンサの配置",
+    ruleClose: "電源ピンに密着",
+    ruleShort: "短く太い配線",
+    ruleVia: "GND 端のすぐ近くでビア",
+    three: [
+      ["ノイズ源", "スイッチング電源・クロック・モーター"],
+      ["結合経路", "共通 GND・並走配線・空間"],
+      ["被害側", "微小信号・ADC・リセットピン"],
+    ],
+    emcTitle: "ノイズの 3 要素",
+    emcSolve: "1 つでも取り除けば解決する",
+    noNoise: "ノイズを受けない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "同じ回路図でも配置が違えば、静かに動くことも、ときどきリセットすることもあります。",
+  "原因は電流が戻ってくる道筋にあります。IC から出た電流は必ずどこを通ってか戻ります。",
+  "低周波ではリターン電流は抵抗最小の道を選び、GND プレーン全体に広がります。",
+  "周波数が高くなるとインダクタンス最小の道を選び、信号線のすぐ真下に張り付きます。",
+  "GND プレーンがスリットで切れていると迂回するしかなく、ループ面積が大きくなります。",
+  "面積が大きいほどアンテナのようになり、外へ放射し、外からのノイズも拾います。",
+  "IC が反転するとき一瞬で電流を引くため、コンデンサが遠いと配線インダクタンスが電圧を作ります。",
+  "10 mm で約 10 nH、100 mA の急変で電源ピンが 0.2 V 揺れます。",
+  "そのためコンデンサは電源ピンに密着させ、配線は短く太く、GND 側はすぐ近くでビアを打ちます。",
+  "ノイズには「ノイズ源」「結合経路」「被害側」の 3 要素があり、1 つ断てば解決します。",
+  "下の実験で周波数を動かし、リターン電流がどう道を選ぶか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "同じ回路図でも配置が違えば、静かに動くことも、ときどきリセットすることもあります。",
+  loop: "原因は電流が戻ってくる道筋にあります。IC から出た電流は必ずどこを通ってか戻ります。",
+  low: "低周波ではリターン電流は抵抗最小の道を選び、GND プレーン全体に広がります。",
+  high: "周波数が高くなるとインダクタンス最小の道を選び、信号線のすぐ真下に張り付きます。",
+  slotL: "GND プレーンがスリットで切れていると迂回するしかなく、ループ面積が大きくなります。",
+  antL: "面積が大きいほどアンテナのようになり、外へ放射し、外からのノイズも拾います。",
+  surgeL: "IC が反転するとき一瞬で電流を引くため、コンデンサが遠いと配線インダクタンスが電圧を作ります。",
+  num: "10 mm で約 10 nH、100 mA の急変で電源ピンが 0.2 V 揺れます。",
+  rules: "そのためコンデンサは電源ピンに密着させ、配線は短く太く、GND 側はすぐ近くでビアを打ちます。",
+  emc: "ノイズには「ノイズ源」「結合経路」「被害側」の 3 要素があり、1 つ断てば解決します。",
+  outro: "下の実験で周波数を動かし、リターン電流がどう道を選ぶか確かめてみましょう。",
+}
 
 /*
  * 布局、接地与 EMC, ~70 s.
@@ -22,6 +128,7 @@ const COPPER = VOLT
 const LINE = Object.fromEntries(timing.lines.map((l) => [l.id, l.start])) as Record<string, number>
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -39,10 +146,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title} dy={lift(b.loop - 0.45)}>
         <T x={50} y={11} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          布局、接地与 EMC
+          {c.title}
         </T>
         <T x={50} y={19} size={2.8} color={MUTED} o={enter(t, b.intro + 0.9)} dy={rise(b.intro + 0.9, 1)}>
-          电流总要回来
+          {c.heroSub}
         </T>
         <Teaser t={t} b={b} />
       </Scene>
@@ -69,10 +176,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面的频率，看回流电流怎么选路
+          {c.dragHint}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -105,6 +212,7 @@ function Dots({ pts, phase, o = 1, spacing = 3.2, color = AMP, r = 0.55 }: { pts
 // ── title: two ways to place the same parts ────────────────────────────────
 
 function Teaser({ t, b }: Pick<StageProps, "t" | "b">) {
+  const cp = useCopy(COPY)
   const a = enter(t, b.intro + 2.6, 0.7)
   const c = enter(t, b.intro + 4.0, 0.7)
   return (
@@ -123,10 +231,10 @@ function Teaser({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={27} y={40.5} size={2.4} color={MUTED} o={a}>
-        摆法 A：安安静静
+        {cp.layoutA}
       </T>
       <T x={76} y={50} size={2.4} color={POWER} o={c}>
-        摆法 B：偶尔复位
+        {cp.layoutB}
       </T>
     </>
   )
@@ -135,6 +243,7 @@ function Teaser({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── out and back ────────────────────────────────────────────────────────────
 
 function Loop({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const chips = enter(t, b.loop, 0.6)
   const out = enter(t, b.out - 0.2, 0.7)
   const back = enter(t, b.back - 0.2, 0.7)
@@ -144,7 +253,7 @@ function Loop({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={11} size={3} color={MUTED} o={enter(t, b.loop)}>
-        电流只在回路里流
+        {c.loopTitle}
       </T>
       <Svg>
         <Box x={8} y={16} w={18} h={28} o={chips} />
@@ -156,16 +265,16 @@ function Loop({ t, b, still }: StageProps) {
         <Dots pts={bot} phase={phase} o={back} />
       </Svg>
       <T x={17} y={30} size={2.8} weight={500} o={chips}>
-        芯片 A
+        {c.chipA}
       </T>
       <T x={83} y={30} size={2.8} weight={500} o={chips}>
-        芯片 B
+        {c.chipB}
       </T>
       <T x={50} y={18} size={2.6} weight={600} color={COPPER} o={out}>
-        信号电流，出去
+        {c.sigOut}
       </T>
       <T x={50} y={42} size={2.6} weight={600} color={AMP} o={back}>
-        回流，再回到芯片 A
+        {c.retBack}
       </T>
     </>
   )
@@ -178,6 +287,7 @@ const PY1 = 47
 const TY = 28
 
 function Plane({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const base = enter(t, b.low - 0.1, 0.6)
   const phase = still ? 0 : t * 10
   // how far the return current spreads: wide at low frequency, tight at high
@@ -195,13 +305,13 @@ function Plane({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={8.5} size={2.8} weight={600} color={lowOn > 0.5 ? undefined : MUTED} o={lowOn} anchor="middle">
-        低频：挑电阻最小的路，散开
+        {c.lowFreq}
       </T>
       <T x={50} y={8.5} size={2.8} weight={600} o={highOn}>
-        高频：挑电感最小的路，紧贴信号线
+        {c.highFreq}
       </T>
       <T x={50} y={8.5} size={2.8} weight={600} color={POWER} o={slotOn}>
-        地平面被切断：只能绕路
+        {c.slotted}
       </T>
       <Svg>
         <rect x={8} y={PY0} width={84} height={PY1 - PY0} rx={1} fill="var(--muted-foreground)" fillOpacity={0.1 * base} stroke="var(--border)" opacity={base} />
@@ -250,25 +360,25 @@ function Plane({ t, b, still }: StageProps) {
         })}
       </Svg>
       <T x={14} y={TY + 7.8} size={2.2} color={MUTED} o={base}>
-        芯片 A
+        {c.chipA}
       </T>
       <T x={86} y={TY + 7.8} size={2.2} color={MUTED} o={base}>
-        芯片 B
+        {c.chipB}
       </T>
       <T x={32} y={TY - 4.6} size={2.2} color={COPPER} o={base}>
-        信号线
+        {c.sigTrace}
       </T>
       <T x={86} y={PY1 - 2.4} size={2.2} color={MUTED} o={base}>
-        地平面
+        {c.gndPlane}
       </T>
       <T x={65} y={39} size={2.4} weight={600} color={POWER} anchor="start" o={area}>
-        回路面积
+        {c.loopArea}
       </T>
       <T x={65} y={43} size={2.2} color={POWER} anchor="start" o={enter(t, b.rad - 0.2)}>
-        向外辐射
+        {c.radiate}
       </T>
       <T x={28} y={50.2} size={2.2} color={MUTED} anchor="middle" o={enter(t, b.pick - 0.1)}>
-        外面的干扰也会进来
+        {c.noiseIn}
       </T>
     </>
   )
@@ -277,6 +387,7 @@ function Plane({ t, b, still }: StageProps) {
 // ── decoupling: far cap, droop ──────────────────────────────────────────────
 
 function Surge({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const cx = glide(t, b.far - 0.2, 30, 8, 0.8)
   const far = enter(t, b.far, 0.6)
   const chip = enter(t, LINE.surgeL + 0.1, 0.6)
@@ -286,10 +397,10 @@ function Surge({ t, b, still }: StageProps) {
   return (
     <>
       <T x={25} y={11} size={2.8} color={MUTED} o={enter(t, LINE.surgeL + 0.1)}>
-        电源脚旁的去耦电容
+        {c.capTitle}
       </T>
       <T x={78} y={11} size={2.8} color={MUTED} o={enter(t, b.spike - 0.3)}>
-        电源脚上的电压
+        {c.pinVolt}
       </T>
       <Svg>
         <Box x={36} y={22} w={14} h={16} o={chip} />
@@ -307,10 +418,10 @@ function Surge({ t, b, still }: StageProps) {
         <path d="M64 22 H92" stroke="var(--border)" strokeWidth={0.2} strokeDasharray="0.8 0.8" opacity={enter(t, b.spike - 0.3)} />
       </Svg>
       <T x={43} y={30} size={2.4} color={MUTED} o={chip}>
-        芯片
+        {c.chip}
       </T>
       <T x={(cx + 36) / 2} y={20.8} size={2.4} weight={600} color={POWER} o={far}>
-        走线电感 L
+        {c.traceInd}
       </T>
       <T x={62} y={22} size={2.2} color={MUTED} anchor="end" o={enter(t, b.spike - 0.3)} className="tabular">
         3.3 V
@@ -342,6 +453,7 @@ function Surge({ t, b, still }: StageProps) {
 // ── good placement ──────────────────────────────────────────────────────────
 
 function Rules({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const chip = enter(t, b.rules, 0.6)
   const cx = glide(t, b.close - 0.3, 14, 37, 0.7)
   const fat = enter(t, b.short - 0.1, 0.6)
@@ -350,7 +462,7 @@ function Rules({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={11} size={2.8} color={MUTED} o={enter(t, b.rules)}>
-        去耦电容的摆法
+        {c.rulesTitle}
       </T>
       <Svg>
         <Box x={44} y={19} w={18} h={20} o={chip} />
@@ -368,19 +480,19 @@ function Rules({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={53} y={29} size={2.4} color={MUTED} o={chip}>
-        芯片
+        {c.chip}
       </T>
       <T x={7} y={50.8} size={2.2} color={MUTED} anchor="start" o={chip}>
-        地平面
+        {c.gndPlane}
       </T>
       <T x={40.5} y={16.8} size={2.6} weight={600} color={GOOD} o={enter(t, b.close)}>
-        紧贴电源脚
+        {c.ruleClose}
       </T>
       <T x={20} y={19.5} size={2.6} weight={600} color={COPPER} o={enter(t, b.short)}>
-        走线短而粗
+        {c.ruleShort}
       </T>
       <T x={39.5} y={41.8} size={2.6} weight={600} anchor="start" color={AMP} o={enter(t, b.hole)}>
-        地端就近打孔
+        {c.ruleVia}
       </T>
     </>
   )
@@ -389,16 +501,17 @@ function Rules({ t, b, still }: StageProps) {
 // ── source, path, victim ────────────────────────────────────────────────────
 
 function Three({ t, b, still }: StageProps) {
+  const cp = useCopy(COPY)
   const items: [string, string, number, number, string][] = [
-    ["干扰源", "开关电源、时钟、电机", 18, b.src, POWER],
-    ["耦合路径", "公共地线、平行走线、空间", 50, b.cp, COPPER],
-    ["受害者", "小信号、ADC、复位脚", 82, b.vic, AMP],
+    [cp.three[0][0], cp.three[0][1], 18, b.src, POWER],
+    [cp.three[1][0], cp.three[1][1], 50, b.cp, COPPER],
+    [cp.three[2][0], cp.three[2][1], 82, b.vic, AMP],
   ]
   const cut = enter(t, b.cutit, 0.5)
   return (
     <>
       <T x={50} y={11} size={3} color={MUTED} o={enter(t, b.emc)}>
-        干扰的三个要素
+        {cp.emcTitle}
       </T>
       <Svg>
         {items.map(([, , x, at, c], i) => (
@@ -413,9 +526,9 @@ function Three({ t, b, still }: StageProps) {
         </g>
         <Check x={74.4} y={41.2} p={cut} r={1.5} />
       </Svg>
-      {items.map(([k, ex, x, at]) => (
+      {items.map(([k, ex, x, at], i) => (
         <React.Fragment key={k}>
-          <T x={x} y={26} size={3.2} weight={600} o={enter(t, at) * (k === "耦合路径" ? 1 - 0.5 * cut : 1)}>
+          <T x={x} y={26} size={3.2} weight={600} o={enter(t, at) * (i === 1 ? 1 - 0.5 * cut : 1)}>
             {k}
           </T>
           <T x={x} y={36.5} size={2.2} color={MUTED} o={enter(t, at + 0.3)}>
@@ -424,10 +537,10 @@ function Three({ t, b, still }: StageProps) {
         </React.Fragment>
       ))}
       <T x={50} y={47} size={3.4} weight={600} color={GOOD} o={cut} dy={still ? 0 : (1 - cut) * 1}>
-        去掉任何一个，干扰就解决了
+        {cp.emcSolve}
       </T>
       <T x={82} y={41} size={2.4} color={GOOD} o={cut}>
-        不再被干扰
+        {cp.noNoise}
       </T>
     </>
   )
@@ -442,5 +555,6 @@ export const film: FilmDef = {
 }
 
 export default function LayoutEmcFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

@@ -1,12 +1,108 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { Capacitor, Resistor } from "@/lab/schematic"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, BatteryV, FG, LINE, LoopFlow, MUTED, POWER, VOLT, integ, zig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const CHARGE = trace.second
+
+const COPY = {
+  zh: {
+    title: "电容器",
+    tryIt: "动手试试",
+    dragRc: "在下面的实验台改 R 和 C，看曲线被拉长、压短",
+    resistor: "电阻",
+    heat: "把电变成热",
+    capacitor: "电容",
+    store: "存起来",
+    release: "放出去",
+    conductor: "导体",
+    insulator: "绝缘层",
+    waterCharge: "水量 = 存下的电荷",
+    levelVolt: "水位 = 电压",
+    widthCap: "桶的粗细 = 电容量",
+    unitFarad: "电容量的单位：法拉（F）",
+    noJump: "电压不能突变",
+    supply: "电源",
+    capVolt: "电容的电压",
+    time: "时间",
+    ceramic: "陶瓷贴片",
+    smallCheap: "小、便宜",
+    noPolarity: "没有正负极",
+    electrolytic: "铝电解",
+    largeCap: "容量大",
+    stripeNeg: "色带对着负极",
+    reverseHot: "接反：发热、鼓包",
+    chip: "芯片",
+    farSupply: "电源在远处",
+    pinVolt: "电源脚的电压",
+    dipDeep: "芯片一用电，电压就塌一下",
+    dipShallow: "近处有小水缸，塌得浅",
+  },
+  ja: {
+    title: "コンデンサ",
+    tryIt: "試してみよう",
+    dragRc: "下のラボで R と C を変えて、曲線の伸び縮みを見てみよう",
+    resistor: "抵抗",
+    heat: "電気を熱に変える",
+    capacitor: "コンデンサ",
+    store: "蓄える",
+    release: "放出する",
+    conductor: "導体",
+    insulator: "絶縁体",
+    waterCharge: "水量 = 蓄えた電荷",
+    levelVolt: "水位 = 電圧",
+    widthCap: "バケツの太さ = 静電容量",
+    unitFarad: "静電容量の単位：ファラド（F）",
+    noJump: "電圧は急変しない",
+    supply: "電源",
+    capVolt: "コンデンサ電圧",
+    time: "時間",
+    ceramic: "積層セラミック",
+    smallCheap: "小型・安価",
+    noPolarity: "極性なし",
+    electrolytic: "アルミ電解",
+    largeCap: "大容量",
+    stripeNeg: "帯がある側がマイナス極",
+    reverseHot: "逆接続：発熱・膨張",
+    chip: "IC",
+    farSupply: "電源は遠くにある",
+    pinVolt: "電源ピンの電圧",
+    dipDeep: "IC が動くと電圧が落ち込む",
+    dipShallow: "近くにタンクがあれば落ち込みが浅い",
+  },
+}
+
+const CAPTIONS_JA = [
+  "抵抗は発熱するだけですが、コンデンサは電気を蓄えて再び放出できます。",
+  "2枚の導体の間に絶縁体を挟み、電圧を加えると正負の電荷が集まります。",
+  "蓄えられる電荷は電圧に比例し、その比例定数を静電容量、単位をファラドといいます。",
+  "水を注ぐとき水位がゆっくりしか上がらないように、コンデンサの電圧も急変しません。",
+  "抵抗を通して充電すると最初は速く、電源電圧に近づくにつれてゆっくりになります。",
+  "充放電の速さは時定数で決まり、抵抗と静電容量の積に等しくなります。",
+  "1時定数で 63% まで充電され、5時定数でほぼ満充電とみなします。",
+  "10 kΩ と 100 μF の組み合わせなら、時定数はちょうど 1 s です。",
+  "コンデンサには種類があり、電解コンデンサは大容量ですが極性があり逆接すると膨張します。",
+  "IC の電源ピン横には、手近から電力を補うため必ず 100 nF を置きます。",
+  "下のラボで抵抗と静電容量を変え、充電曲線がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "抵抗は発熱するだけですが、コンデンサは電気を蓄えて再び放出できます。",
+  plates: "2枚の導体の間に絶縁体を挟み、電圧を加えると正負の電荷が集まります。",
+  q: "蓄えられる電荷は電圧に比例し、その比例定数を静電容量、単位をファラドといいます。",
+  jump: "水を注ぐとき水位がゆっくりしか上がらないように、コンデンサの電圧も急変しません。",
+  rc: "抵抗を通して充電すると最初は速く、電源電圧に近づくにつれてゆっくりになります。",
+  tau: "充放電の速さは時定数で決まり、抵抗と静電容量の積に等しくなります。",
+  t63: "1時定数で 63% まで充電され、5時定数でほぼ満充電とみなします。",
+  ex: "10 kΩ と 100 μF の組み合わせなら、時定数はちょうど 1 s です。",
+  types: "コンデンサには種類があり、電解コンデンサは大容量ですが極性があり逆接すると膨張します。",
+  decouple: "IC の電源ピン横には、手近から電力を補うため必ず 100 nF を置きます。",
+  outro: "下のラボで抵抗と静電容量を変え、充電曲線がどう変わるか見てみましょう。",
+}
 
 /*
  * 电容器, ~61 s. Scenes, each keyed to the words that introduce it:
@@ -16,6 +112,7 @@ const CHARGE = trace.second
  *   → ceramic vs electrolytic (polarity, bulging) → a 100 nF beside the chip's supply pin → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -49,10 +146,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro - 0.3)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.try)} dy={rise(b.try, 1)}>
-          在下面的实验台改 R 和 C，看曲线被拉长、压短
+          {c.dragRc}
         </T>
         <Svg>
           <g opacity={enter(t, b.try + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -69,6 +166,7 @@ type Rise = (at: number, d?: number) => number
 // ── title: heat vs stored charge ─────────────────────────────────────────────
 
 function Title({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: Rise }) {
+  const cc = useCopy(COPY)
   const r = enter(t, b.res - 0.1, 0.5)
   const c = enter(t, b.store - 0.3, 0.5)
   const leaving = enter(t, b.out, 0.5)
@@ -76,7 +174,7 @@ function Title({ t, b, still, rise }: { t: number; b: Record<string, number>; st
   return (
     <>
       <T x={50} y={10} size={7.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        电容器
+        {cc.title}
       </T>
       <Svg>
         <g opacity={r}>
@@ -108,19 +206,19 @@ function Title({ t, b, still, rise }: { t: number; b: Record<string, number>; st
         <path d="M86.5 27 h5" opacity={leaving} strokeWidth={0.28} stroke={AMP} strokeDasharray="0.9 0.9" strokeDashoffset={run * 0.0} />
       </Svg>
       <T x={27} y={39} size={3} weight={600} o={r}>
-        电阻
+        {cc.resistor}
       </T>
       <T x={27} y={44} size={2.5} color={POWER} o={enter(t, b.res + 0.4, 0.5)}>
-        把电变成热
+        {cc.heat}
       </T>
       <T x={73} y={39} size={3} weight={600} o={c}>
-        电容
+        {cc.capacitor}
       </T>
       <T x={65} y={44} size={2.5} color={CHARGE} o={enter(t, b.store, 0.5)}>
-        存起来
+        {cc.store}
       </T>
       <T x={81} y={44} size={2.5} color={AMP} o={leaving}>
-        放出去
+        {cc.release}
       </T>
     </>
   )
@@ -129,6 +227,7 @@ function Title({ t, b, still, rise }: { t: number; b: Record<string, number>; st
 // ── two plates ───────────────────────────────────────────────────────────────
 
 function Plates({ t, b }: { t: number; b: Record<string, number> }) {
+  const c = useCopy(COPY)
   const n = 8
   const plate = enter(t, b.plates - 0.2, 0.6)
   const wires = enter(t, b.gap + 1.0, 0.7)
@@ -160,13 +259,13 @@ function Plates({ t, b }: { t: number; b: Record<string, number> }) {
         <Draw d={`M78 ${yB} V${yT} M76.6 ${yT + 1.8} L78 ${yT} L79.4 ${yT + 1.8}`} p={enter(t, b.charge, 0.6)} stroke={VOLT} strokeWidth={0.4} />
       </Svg>
       <T x={50} y={15} size={2.6} color={MUTED} o={enter(t, b.plates, 0.5)}>
-        导体
+        {c.conductor}
       </T>
       <T x={50} y={38.8} size={2.6} color={MUTED} o={enter(t, b.plates + 0.5, 0.5)}>
-        导体
+        {c.conductor}
       </T>
       <T x={50} y={27} size={2.6} o={enter(t, b.gap, 0.5)}>
-        绝缘层
+        {c.insulator}
       </T>
       <T x={82} y={27} size={3.6} font="var" color={VOLT} o={enter(t, b.charge, 0.5)} anchor="start">
         V
@@ -184,6 +283,7 @@ const HALF_TOP = 15
 const HALF_BOT = 11
 
 function Bucket({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   // 0.55 while the formula is explained, then drained a little and refilled slowly: the level can only climb
   const level = t < b.fill - 0.2 ? glide(t, b.qq, 0.15, 0.55, 0.9) : t < b.fill + 0.4 ? glide(t, b.fill - 0.2, 0.55, 0.2, 0.6) : glide(t, b.fill + 0.4, 0.2, 0.95, b.nojump - b.fill + 1.6)
   const yTop = BBOT - level * (BBOT - BTOP)
@@ -225,14 +325,14 @@ function Bucket({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ri
           </span>
         </span>
       </T>
-      <Legend y={27} at={b.qq} letter="Q" color={CHARGE} text="水量 = 存下的电荷" t={t} />
-      <Legend y={33.5} at={b.ratio} letter="V" color={VOLT} text="水位 = 电压" t={t} />
-      <Legend y={40} at={b.cap} letter="C" text="桶的粗细 = 电容量" t={t} />
+      <Legend y={27} at={b.qq} letter="Q" color={CHARGE} text={c.waterCharge} t={t} />
+      <Legend y={33.5} at={b.ratio} letter="V" color={VOLT} text={c.levelVolt} t={t} />
+      <Legend y={40} at={b.cap} letter="C" text={c.widthCap} t={t} />
       <T x={72} y={48} size={2.8} color={MUTED} o={span(t, b.farad - 0.1, b.fill + 0.5, 0.4, 0.3)}>
-        电容量的单位：法拉（F）
+        {c.unitFarad}
       </T>
       <T x={72} y={48} size={3} weight={600} color={VOLT} o={enter(t, b.nojump, 0.5)}>
-        电压不能突变
+        {c.noJump}
       </T>
     </>
   )
@@ -261,6 +361,7 @@ const GY1 = 14
 const TAU_W = 6.1 // stage units per τ
 
 function Rc({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: Rise }) {
+  const c = useCopy(COPY)
   const t0 = b.rcw + 0.2
   // time in units of τ: charges for 6 s of film time up to 5.5 τ
   const u = Math.max(0, Math.min(5.5, ((t - t0) / 6.4) * 5.5))
@@ -330,13 +431,13 @@ function Rc({ t, b, still, rise }: { t: number; b: Record<string, number>; still
         5 V
       </T>
       <T x={GX0 - 2} y={yv(1)} size={2.2} anchor="end" color={VOLT} o={axes}>
-        电源
+        {c.supply}
       </T>
       <T x={GX0} y={GY1 - 5} size={2.4} color={MUTED} o={axes}>
-        电容的电压
+        {c.capVolt}
       </T>
       <T x={GX1 + 2} y={GY0 - 2.4} size={2.2} anchor="end" color={MUTED} o={axes}>
-        时间
+        {c.time}
       </T>
       {[1, 2, 3, 4, 5].map((k) => (
         <T key={k} x={xu(k)} y={GY0 + 3} size={2.2} color={MUTED} o={marks} className="tabular">
@@ -374,6 +475,7 @@ function Rc({ t, b, still, rise }: { t: number; b: Record<string, number>; still
 // ── two kinds ────────────────────────────────────────────────────────────────
 
 function Types({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: Rise }) {
+  const c = useCopy(COPY)
   const a = enter(t, b.typesw - 0.1, 0.6)
   const e = enter(t, b.elec - 0.3, 0.6)
   const bulge = enter(t, b.rev, 1.2)
@@ -403,25 +505,25 @@ function Types({ t, b, still, rise }: { t: number; b: Record<string, number>; st
         </g>
       </Svg>
       <T x={27} y={9} size={3.2} weight={600} o={a} dy={rise(b.typesw - 0.1, 1)}>
-        陶瓷贴片
+        {c.ceramic}
       </T>
       <T x={27} y={34} size={2.6} color={MUTED} o={a}>
-        小、便宜
+        {c.smallCheap}
       </T>
       <T x={27} y={39} size={2.6} color={MUTED} o={a}>
-        没有正负极
+        {c.noPolarity}
       </T>
       <T x={ex} y={9} size={3.2} weight={600} o={e} dy={rise(b.elec - 0.3, 1)}>
-        铝电解
+        {c.electrolytic}
       </T>
       <T x={ex - 12} y={22} size={2.6} anchor="end" color={MUTED} o={e}>
-        容量大
+        {c.largeCap}
       </T>
       <T x={ex - 12} y={27} size={2.6} anchor="end" color={AMP} o={pol}>
-        色带对着负极
+        {c.stripeNeg}
       </T>
       <T x={ex} y={47.5} size={3} weight={600} color={POWER} o={enter(t, b.rev, 0.5)}>
-        接反：发热、鼓包
+        {c.reverseHot}
       </T>
     </>
   )
@@ -430,6 +532,7 @@ function Types({ t, b, still, rise }: { t: number; b: Record<string, number>; st
 // ── decoupling ───────────────────────────────────────────────────────────────
 
 function Decouple({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const chip = enter(t, b.decouple - 0.1, 0.6)
   const cap = enter(t, b.c100n - 0.3, 0.5)
   const near = enter(t, b.near - 0.2, 0.7)
@@ -469,22 +572,22 @@ function Decouple({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={69} y={20.5} size={3.2} weight={600} o={chip}>
-        芯片
+        {c.chip}
       </T>
       <T x={19} y={13.5} size={2.3} color={MUTED} o={chip}>
-        电源在远处
+        {c.farSupply}
       </T>
       <T x={41.5} y={23.2} size={2.4} anchor="end" weight={600} color={AMP} o={cap} className="tabular">
         100 nF
       </T>
       <T x={14} y={37.2} size={2.4} anchor="start" color={VOLT} o={plot}>
-        电源脚的电压
+        {c.pinVolt}
       </T>
       <T x={90} y={37.2} size={2.4} anchor="end" color={MUTED} o={plot * (1 - near)}>
-        芯片一用电，电压就塌一下
+        {c.dipDeep}
       </T>
       <T x={90} y={37.2} size={2.4} anchor="end" color={VOLT} o={near}>
-        近处有小水缸，塌得浅
+        {c.dipShallow}
       </T>
     </>
   )
@@ -499,5 +602,6 @@ export const film: FilmDef = {
 }
 
 export default function CapacitorsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

@@ -40,6 +40,22 @@ const COPY = {
     overflow: (low: string, n: number) => `: more than 15, the largest number 4 bits can hold. With nowhere to put the top carry, only the low 4 bits ${low} (${n}) are left. That's overflow.`,
     normal: ". Each bit is a full adder: it adds its own two bits and the carry from the bit below, gives the sum for this bit, and passes its carry to the bit above.",
   },
+  ja: {
+    adder: "1ビット全加算器：2つの XOR ゲートで和を求め、2つの AND ゲートと1つの OR ゲートで桁上がりを求めます",
+    cout: "桁上がり Cout",
+    sumS: "和 S",
+    bitAria: (name: string, i: number, weight: number, on: number) => `${name} のビット ${i}（重み ${weight}）、現在 ${on}（クリックで反転）`,
+    columnAria: (weight: number) => `重み ${weight} の桁の全加算器を表示`,
+    title: "4ビット2進数加算器",
+    hint: "A や B の任意のビットをクリックして反転し、桁上がりが下の桁から上の桁へ伝わる様子を見てみましょう。一番上の行の重みをクリックすると、その桁の全加算器を表示できます。",
+    weight: "重み",
+    carry: "桁上がり",
+    sum: "和",
+    caption: (weight: number, a: number, b: number, c: number, total: number, binary: string, s: number, out: number) =>
+      `重み ${weight} の桁：${a} + ${b} + 桁上がり ${c} = ${total}（2進数で ${binary}）なので、この桁は ${s} になり、上位へ ${out} を繰り上げます`,
+    overflow: (low: string, n: number) => `。これは 4ビットで表せる最大値 15 を超えています。最上位の桁上がりを置く場所がないため、下位 4ビットの ${low}（${n}）だけが残ります。これがオーバーフローです。`,
+    normal: "。各桁が全加算器になっており、自分の2つのビットと下位からの桁上がりを足してこの桁の和を出し、桁上がりを上位へ渡します。",
+  },
 }
 
 /** Columns of the sum as written on paper, left to right: the carry-out column, then bits 3…0. */

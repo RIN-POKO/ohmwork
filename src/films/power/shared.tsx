@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useCopy } from "@/i18n/react"
 import { Svg, T, easeInOut, enter, type StageProps } from "../kit"
 
 const MUTED = "var(--muted-foreground)"
@@ -14,11 +15,12 @@ export function StepChip({ x = 50, y = 7, o = 1, children }: { x?: number; y?: n
 
 /** The closing card: "动手试试", a hint and a bobbing arrow that points down at the lab. */
 export function Outro({ t, b, still, hint }: Pick<StageProps, "t" | "b" | "still"> & { hint: string }) {
+  const tryIt = useCopy({ zh: "动手试试", ja: "試してみよう" })
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   return (
     <>
       <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)} o={enter(t, b.outro - 0.1, 0.5)}>
-        动手试试
+        {tryIt}
       </T>
       <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
         {hint}

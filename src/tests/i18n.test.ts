@@ -7,6 +7,7 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { CHAPTERS, LESSONS, STAGES } from "@/curriculum/curriculum"
 import { CHAPTERS_EN, LESSONS_EN, STAGES_EN } from "@/curriculum/curriculum.en"
+import { CHAPTERS_JA, LESSONS_JA, STAGES_JA } from "@/curriculum/curriculum.ja"
 import { LOCALES, PUBLISHED, localeOf, stripLocale, withLocale } from "@/i18n/locale"
 import { SITE_TEXT } from "@/i18n/site"
 import { course } from "@/course"
@@ -20,8 +21,11 @@ describe("paths", () => {
     expect(localeOf("/learn/basics/ohms-law")).toBe("zh")
     expect(localeOf("/en")).toBe("en")
     expect(localeOf("/en/learn/basics/ohms-law")).toBe("en")
+    expect(localeOf("/ja")).toBe("ja")
+    expect(localeOf("/ja/learn/basics/ohms-law")).toBe("ja")
     // a Chinese page whose first segment merely starts with "en" stays Chinese
     expect(localeOf("/energy")).toBe("zh")
+    expect(localeOf("/java")).toBe("zh")
   })
 
   it("adds and strips the prefix, keeping queries and hashes", () => {
@@ -45,10 +49,18 @@ describe("catalogue", () => {
     expect(LESSONS.filter((l) => !LESSONS_EN[l.key]).map((l) => l.key)).toEqual([])
   })
 
+  it("has Japanese words for every stage, chapter and lesson", () => {
+    expect(STAGES.filter((s) => !STAGES_JA[s.id]).map((s) => s.id)).toEqual([])
+    expect(CHAPTERS.filter((c) => !CHAPTERS_JA[c.id]).map((c) => c.id)).toEqual([])
+    expect(LESSONS.filter((l) => !LESSONS_JA[l.key]).map((l) => l.key)).toEqual([])
+  })
+
   it("translates nothing that isn't in the course", () => {
     const keys = new Set(LESSONS.map((l) => l.key))
     expect(Object.keys(LESSONS_EN).filter((k) => !keys.has(k))).toEqual([])
     expect(Object.keys(CHAPTERS_EN).filter((k) => !CHAPTERS.some((c) => c.id === k))).toEqual([])
+    expect(Object.keys(LESSONS_JA).filter((k) => !keys.has(k))).toEqual([])
+    expect(Object.keys(CHAPTERS_JA).filter((k) => !CHAPTERS.some((c) => c.id === k))).toEqual([])
   })
 
   it("keeps Chinese out of the English catalogue and site words (the kit's English with this course's changes too)", () => {
@@ -59,11 +71,15 @@ describe("catalogue", () => {
 })
 
 describe("pages in every language", () => {
-  it("names the English pages, published or not, so /en works in development", () => {
+  it("names the English and Japanese pages, published or not, so /en and /ja work in development", () => {
     expect(pageMeta("/en")?.title).toMatch(/Ohmwork/)
     expect(pageMeta("/en/learn/basics/ohms-law")?.title).toBe("Ohm's law · Ohmwork")
     expect(pageMeta("/en/learn/basics/ohms-law")?.locale).toBe("en")
     expect(pageMeta("/en/learn/basics")?.card?.kicker).toBe("Stage 1 · Circuit basics")
+    expect(pageMeta("/ja")?.title).toMatch(/Ohmwork/)
+    expect(pageMeta("/ja/learn/basics/ohms-law")?.title).toBe("オームの法則 · Ohmwork")
+    expect(pageMeta("/ja/learn/basics/ohms-law")?.locale).toBe("ja")
+    expect(pageMeta("/ja/learn/basics")?.card?.kicker).toBe("第1ステージ · 回路の基礎")
   })
 
   it("builds only published languages", () => {
@@ -75,6 +91,10 @@ describe("pages in every language", () => {
     expect(en).toContain('<html lang="en">')
     expect(en).toContain('<meta property="og:locale" content="en_US" />')
     expect(en).toContain("<title>Ohm's law · Ohmwork</title>")
+    const ja = pageHtml(indexHtml, pageMeta("/ja/learn/basics/ohms-law"))
+    expect(ja).toContain('<html lang="ja">')
+    expect(ja).toContain('<meta property="og:locale" content="ja_JP" />')
+    expect(ja).toContain("<title>オームの法則 · Ohmwork</title>")
     const zh = pageHtml(indexHtml, pageMeta("/learn/basics/ohms-law"))
     expect(zh).toContain('<html lang="zh-CN">')
   })
@@ -84,6 +104,7 @@ describe("pages in every language", () => {
     const published = LOCALES.filter((l) => PUBLISHED[l])
     if (published.length > 1) {
       expect(html).toContain('hreflang="en" href="https://ohmwork.linjiejim.com/en/learn/basics/ohms-law"')
+      expect(html).toContain('hreflang="ja" href="https://ohmwork.linjiejim.com/ja/learn/basics/ohms-law"')
       expect(html).toContain('hreflang="x-default"')
     } else {
       expect(html).not.toContain("hreflang")

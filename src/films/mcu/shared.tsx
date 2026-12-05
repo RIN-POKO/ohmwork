@@ -1,3 +1,4 @@
+import { useCopy } from "@/i18n/react"
 import { Scene, Svg, T, easeInOut, enter, lerp, type StageProps } from "../kit"
 
 /* Helpers the mcu films share: waveform paths, polyline walking, boxes, arrows and the closing "try it" scene. */
@@ -81,14 +82,17 @@ export function zig(x0: number, x1: number, y: number, amp = 1.2, teeth = 6) {
   return d + `L${b} ${y}H${x1}`
 }
 
+const OUTRO_COPY = { zh: { title: "动手试试" }, ja: { title: "試してみよう" } }
+
 /** The last scene of every film: points at the lesson's first interactive widget. */
-export function Outro({ t, b, still, title = "动手试试", hint, tryAt }: StageProps & { title?: string; hint: string; tryAt: number }) {
+export function Outro({ t, b, still, title, hint, tryAt }: StageProps & { title?: string; hint: string; tryAt: number }) {
+  const c = useCopy(OUTRO_COPY)
   const o = enter(t, b.outro - 0.1, 0.5)
   const rise = (at: number, d = 1) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   return (
     <Scene o={o}>
       <T x={50} y={22} size={6} weight={600} dy={rise(b.outro, 1.6)}>
-        {title}
+        {title ?? c.title}
       </T>
       <T x={50} y={31} size={2.8} color={MUTED} o={enter(t, tryAt)} dy={rise(tryAt)}>
         {hint}

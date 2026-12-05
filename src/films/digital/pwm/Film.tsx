@@ -1,11 +1,103 @@
 import * as React from "react"
 import { glow, trace } from "@/lab/colors"
 import { Mosfet } from "@/lab/schematic"
+import { useCopy, useLocale } from "@/i18n/react"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Svg, Sym, T, V, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Svg, Sym, T, V, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { DownArrow, FG, HI, LINE, MUTED, keys, makeLift, makeRise } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "PWM 脉宽调制",
+    introSub: "只有全亮和全灭，半亮从哪来？",
+    tryIt: "动手试试",
+    trySub: "拖动占空比，看亮度和平均电压",
+    onOff: ["开", "关", "开", "关"],
+    looksHalf: "看上去，半亮",
+    onePeriod: "一个周期 ",
+    onTime: "开着 ",
+    dutyCycle: "占空比",
+    average: "平均",
+    avgVoltage: "平均电压",
+    high5V: "高电平 5 V",
+    effHeader: "12 V 电机降到半速，1 A",
+    resDrop: "电阻降压：变成热",
+    swEff: "开关：几乎不发热",
+    freqAxis: "频率 Hz",
+    dimmingFreq: "调光：几百 Hz 以上",
+    motorFreq: "电机：20 kHz 以上",
+    audible: "人耳听得到",
+    pulseWidth: "脉冲宽度",
+    every20ms: "每 20 ms 一个脉冲",
+    servoAngle: "舵机转角",
+    mcu: "单片机",
+    fewMa: "只有几毫安",
+    fewA: "要几安",
+    fetName: "场效应管",
+    fetRole: "MOSFET，当开关",
+    lowPass: "低通滤波",
+    output: "输出",
+  },
+  ja: {
+    title: "PWM パルス幅変調",
+    introSub: "全点灯と消灯しかないのに、半分の明るさはどう作る？",
+    tryIt: "試してみよう",
+    trySub: "デューティ比を動かして明るさと平均電圧の変化を見てみよう",
+    onOff: ["オン", "オフ", "オン", "オフ"],
+    looksHalf: "見かけ上、半分の明るさ",
+    onePeriod: "1 周期 ",
+    onTime: "オン時間 ",
+    dutyCycle: "デューティ比",
+    average: "平均",
+    avgVoltage: "平均電圧",
+    high5V: "High レベル 5 V",
+    effHeader: "12 V モーターを半速に、1 A",
+    resDrop: "抵抗で降圧：熱になる",
+    swEff: "スイッチ：ほぼ発熱しない",
+    freqAxis: "周波数 Hz",
+    dimmingFreq: "調光：数百 Hz 以上",
+    motorFreq: "モーター：20 kHz 以上",
+    audible: "人間の耳に聞こえる",
+    pulseWidth: "パルス幅",
+    every20ms: "20 ms ごとに 1 パルス",
+    servoAngle: "サーボ角",
+    mcu: "マイコン",
+    fewMa: "数 mA のみ",
+    fewA: "数 A 必要",
+    fetName: "電界効果トランジスタ",
+    fetRole: "MOSFET（スイッチ用）",
+    lowPass: "ローパスフィルタ",
+    output: "出力",
+  },
+}
+
+const CAPTIONS_JA = [
+  "マイコンのピンには High と Low の 2 状態しかありません。どうすれば LED を半分の明るさにできるでしょう？",
+  "答えは、ものすごい速さでオン、オフ、オン、オフと切り替えることです。",
+  "1 周期の中でオンになっている時間の割合を「デューティ比」と呼びます。",
+  "デューティ比が大きいほど平均電圧も高くなり、30% なら 1.5 V になります。",
+  "抵抗で電圧を下げると余分な電力が熱になりますが、スイッチはオンかオフだけなのでほとんど発熱しません。",
+  "周波数も適切に選ぶ必要があります。調光は数百 Hz 以上、モーターは耳に聞こえない 20 kHz 以上にします。",
+  "サーボモーターはパルスそのものの幅を見ており、1 ms で一端、2 ms で反対側の端へ回ります。",
+  "負荷電流が大きくてピンで直接駆動できないときは、MOSFET にスイッチを任せます。",
+  "後ろにローパスフィルタをつなぐとスイッチの揺れがならされ、残るのは平均電圧です。",
+  "下でデューティ比を動かして、明るさと平均電圧がどう変わるか試してみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "マイコンのピンには High と Low の 2 状態しかありません。どうすれば LED を半分の明るさにできるでしょう？",
+  fastL: "答えは、ものすごい速さでオン、オフ、オン、オフと切り替えることです。",
+  dutyL: "1 周期の中でオンになっている時間の割合を「デューティ比」と呼びます。",
+  avgL: "デューティ比が大きいほど平均電圧も高くなり、30% なら 1.5 V になります。",
+  eff: "抵抗で電圧を下げると余分な電力が熱になりますが、スイッチはオンかオフだけなのでほとんど発熱しません。",
+  freq: "周波数も適切に選ぶ必要があります。調光は数百 Hz 以上、モーターは耳に聞こえない 20 kHz 以上にします。",
+  servoL: "サーボモーターはパルスそのものの幅を見ており、1 ms で一端、2 ms で反対側の端へ回ります。",
+  drive: "負荷電流が大きくてピンで直接駆動できないときは、MOSFET にスイッチを任せます。",
+  rc: "後ろにローパスフィルタをつなぐとスイッチの揺れがならされ、残るのは平均電圧です。",
+  outro: "下でデューティ比を動かして、明るさと平均電圧がどう変わるか試してみましょう。",
+}
 
 /*
  * PWM 脉宽调制, ~65 s. Scenes, each keyed to the words that introduce it:
@@ -37,6 +129,7 @@ function Led({ x, y, r, v, o = 1 }: { x: number; y: number; r: number; v: number
 }
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = makeRise(t, still)
   const lift = makeLift(t, still)
   const sc = (a: number, z: number) => span(t, a - 0.3, z - 0.15, 0.3, 0.3)
@@ -50,7 +143,7 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={span(t, 0.25, b.fastL - 0.15, 0.4, 0.3)} dy={lift(b.fastL - 0.45)}>
         <T x={50} y={14} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          PWM 脉宽调制
+          {c.title}
         </T>
         <Svg>
           <Draw d={pwm(0.5, 4, 10.5, 12, 26, 36)} p={enter(t, 0.9, 1.4)} stroke={HI} strokeWidth={0.5} />
@@ -61,7 +154,7 @@ function Stage({ t, b, still }: StageProps) {
           <Led x={74} y={31} r={4.5} v={lv} o={enter(t, 1.9, 0.5)} />
         </Svg>
         <T x={50} y={46} size={3} color={MUTED} o={enter(t, b.intro + 3.4, 0.5)} dy={rise(b.intro + 3.4, 1)}>
-          只有全亮和全灭，半亮从哪来？
+          {c.introSub}
         </T>
       </Scene>
 
@@ -92,10 +185,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={enter(t, b.outro - 0.3, 0.4)}>
         <T x={50} y={22} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={31} size={2.8} color={MUTED} o={enter(t, b.drag, 0.5)} dy={rise(b.drag, 1)}>
-          拖动占空比，看亮度和平均电压
+          {c.trySub}
         </T>
         <Svg>
           <DownArrow t={t} at={b.drag + 0.3} still={still} y={37} />
@@ -108,6 +201,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── faster and faster ───────────────────────────────────────────────────────
 
 function Fast({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const a = b.fastL + 0.2
   const z = b.blink + 1.4
   const d = z - a
@@ -132,13 +226,13 @@ function Fast({ t, b }: Pick<StageProps, "t" | "b">) {
         <path d="M64 28 H69 M67.6 26.6 L69 28 L67.6 29.4" strokeWidth={0.35} opacity={on} />
         <Led x={80} y={28} r={5} v={v} o={on} />
       </Svg>
-      {["开", "关", "开", "关"].map((w, i) => (
+      {c.onOff.map((w, i) => (
         <T key={i} x={15 + i * 12} y={14} size={3.4} weight={600} color={i % 2 ? MUTED : HI} o={enter(t, b.blink + i * 0.28 - 0.1, 0.3) * (1 - 0.6 * mix)}>
           {w}
         </T>
       ))}
       <T x={80} y={42} size={2.8} color={MUTED} o={mix}>
-        看上去，半亮
+        {c.looksHalf}
       </T>
     </>
   )
@@ -147,6 +241,7 @@ function Fast({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── one period, duty cycle ──────────────────────────────────────────────────
 
 function Duty({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const P = 20
   const x0 = 10
   const d = 0.4
@@ -165,10 +260,10 @@ function Duty({ t, b }: Pick<StageProps, "t" | "b">) {
         <Draw d={`M${x0} 24 H${x0 + d * P}`} p={ton} stroke={HI} strokeWidth={1.1} />
       </Svg>
       <T x={x0 + P / 2} y={51} size={2.6} color={MUTED} o={per}>
-        一个周期 <V>T</V>
+        {c.onePeriod}<V>T</V>
       </T>
       <T x={x0 + (d * P) / 2} y={20} size={2.6} weight={600} color={HI} o={ton}>
-        开着 <V>t</V>
+        {c.onTime}<V>t</V>
         {sub("on")}
       </T>
       <T x={84} y={25} size={5} o={enter(t, b.duty, 0.5)}>
@@ -188,7 +283,7 @@ function Duty({ t, b }: Pick<StageProps, "t" | "b">) {
         </span>
       </T>
       <T x={84} y={38} size={2.8} color={MUTED} o={enter(t, b.duty + 0.5, 0.5)}>
-        占空比
+        {c.dutyCycle}
       </T>
     </>
   )
@@ -197,6 +292,7 @@ function Duty({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── duty cycle sets the average ─────────────────────────────────────────────
 
 function Avg({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const D = keys(t, [
     [b.avgL, 0.1],
     [b.bigger - 0.3, 0.1],
@@ -216,22 +312,22 @@ function Avg({ t, b }: Pick<StageProps, "t" | "b">) {
         <Led x={80} y={28} r={4.5} v={D} o={on} />
       </Svg>
       <T x={65} y={yAvg} size={2.4} anchor="start" color={MUTED} o={on}>
-        平均
+        {c.average}
       </T>
       <T x={80} y={11} size={2.6} color={MUTED} o={on}>
-        占空比
+        {c.dutyCycle}
       </T>
       <T x={80} y={17.5} size={5} weight={600} color={HI} o={on} className="tabular">
         {Math.round(D * 100)}%
       </T>
       <T x={80} y={39} size={2.6} color={MUTED} o={on}>
-        平均电压
+        {c.avgVoltage}
       </T>
       <T x={80} y={45.5} size={5} weight={600} o={on} className="tabular">
         {(D * 5).toFixed(1)} V
       </T>
       <T x={36} y={47} size={2.6} color={MUTED} o={on}>
-        高电平 5 V
+        {c.high5V}
       </T>
     </>
   )
@@ -240,12 +336,13 @@ function Avg({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── why a switch is efficient ───────────────────────────────────────────────
 
 function Eff({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const h1 = 30 * enter(t, b.res, 0.9)
   const h2 = Math.max(0.5, 30 * (0.05 / 6)) * enter(t, b.sw, 0.9)
   return (
     <>
       <T x={50} y={6.5} size={2.8} color={MUTED} o={enter(t, b.eff, 0.5)}>
-        12 V 电机降到半速，1 A
+        {c.effHeader}
       </T>
       <Svg>
         <path d="M12 44 H88" stroke={LINE} strokeWidth={0.3} opacity={enter(t, b.eff, 0.4)} />
@@ -259,10 +356,10 @@ function Eff({ t, b }: Pick<StageProps, "t" | "b">) {
         0.05 W
       </T>
       <T x={31} y={49.5} size={2.8} o={enter(t, b.res, 0.4)}>
-        电阻降压：变成热
+        {c.resDrop}
       </T>
       <T x={69} y={49.5} size={2.8} o={enter(t, b.eff + 1.0, 0.4)}>
-        开关：几乎不发热
+        {c.swEff}
       </T>
     </>
   )
@@ -273,6 +370,7 @@ function Eff({ t, b }: Pick<StageProps, "t" | "b">) {
 const fx = (f: number) => 10 + 20 * Math.log10(f / 10)
 
 function Freq({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const ear = enter(t, b.ear - 0.2, 0.6)
   const ax = enter(t, b.freq, 0.6)
   const arrow = (x0: number, y: number, p: number) => (
@@ -303,16 +401,16 @@ function Freq({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={90} y={49.5} size={2.2} anchor="end" color={MUTED} o={ax}>
-        频率 Hz
+        {c.freqAxis}
       </T>
       <T x={fx(300)} y={9.5} size={2.8} anchor="start" weight={600} color={HI} o={enter(t, b.led, 0.5)}>
-        调光：几百 Hz 以上
+        {c.dimmingFreq}
       </T>
       <T x={90} y={20.5} size={2.8} anchor="end" weight={600} color={HI} o={enter(t, b.motor, 0.5)}>
-        电机：20 kHz 以上
+        {c.motorFreq}
       </T>
       <T x={(fx(20) + fx(20000)) / 2} y={35.5} size={2.8} color={FG} o={ear}>
-        人耳听得到
+        {c.audible}
       </T>
     </>
   )
@@ -321,6 +419,7 @@ function Freq({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── servo: the width itself ─────────────────────────────────────────────────
 
 function Servo({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const w = keys(t, [
     [b.servoL + 0.3, 1.5],
     [b.ms1 - 0.3, 1.5],
@@ -348,16 +447,16 @@ function Servo({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={34} y={14} size={3} weight={600} o={on}>
-        脉冲宽度
+        {c.pulseWidth}
       </T>
       <T x={34} y={45} size={5.4} weight={600} color={HI} o={on} className="tabular">
         {w.toFixed(1)} ms
       </T>
       <T x={34} y={51} size={2.4} color={MUTED} o={on} className="tabular">
-        每 20 ms 一个脉冲
+        {c.every20ms}
       </T>
       <T x={px} y={51} size={2.4} color={MUTED} o={on}>
-        舵机转角
+        {c.servoAngle}
       </T>
     </>
   )
@@ -366,6 +465,7 @@ function Servo({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── MOSFET drives the motor ─────────────────────────────────────────────────
 
 function Drive({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const on = enter(t, b.drive, 0.5)
   const big = enter(t, b.big - 0.1, 0.5)
   const fet = enter(t, b.fet - 0.1, 0.6)
@@ -393,7 +493,7 @@ function Drive({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={14} y={30} size={2.6} weight={600} o={on}>
-        单片机
+        {c.mcu}
       </T>
       <T x={X} y={12} size={3.4} weight={600} font="var" o={on}>
         M
@@ -402,16 +502,16 @@ function Drive({ t, b }: Pick<StageProps, "t" | "b">) {
         12 V
       </T>
       <T x={14} y={42} size={2.6} color={trace.power} o={big}>
-        只有几毫安
+        {c.fewMa}
       </T>
       <T x={X - 7.5} y={12} size={2.6} anchor="end" color={trace.power} o={big}>
-        要几安
+        {c.fewA}
       </T>
       <T x={66} y={30} size={3} anchor="start" weight={600} o={fet}>
-        场效应管
+        {c.fetName}
       </T>
       <T x={66} y={36} size={2.4} anchor="start" color={MUTED} o={fet}>
-        MOSFET，当开关
+        {c.fetRole}
       </T>
     </>
   )
@@ -433,6 +533,7 @@ function rcWave(tauPeriods: number, n: number, d: number) {
 }
 
 function Rc({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const n = 24
   const P = 2.6
   const x0 = 14
@@ -462,13 +563,13 @@ function Rc({ t, b }: Pick<StageProps, "t" | "b">) {
         PWM
       </T>
       <T x={44} y={24.3} size={2.6} weight={600} o={lp}>
-        低通滤波
+        {c.lowPass}
       </T>
       <T x={10} y={40} size={2.4} anchor="end" color={MUTED} o={lp}>
-        输出
+        {c.output}
       </T>
       <T x={x0 + n * P + 5} y={48 - 18 * d} size={2.8} anchor="start" weight={600} o={avg}>
-        平均电压
+        {c.avgVoltage}
       </T>
     </>
   )
@@ -483,5 +584,6 @@ export const film: FilmDef = {
 }
 
 export default function PwmFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

@@ -1,12 +1,105 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { glow, trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Sub, Svg, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Sub, Svg, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, LINE, MUTED, POWER, VOLT, zig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const ENERGY = trace.third
+
+const COPY = {
+  zh: {
+    title: "功率与能量",
+    power: "功率",
+    energy: "能量",
+    qHot: "电阻会烫坏吗？",
+    qBatt: "电池能撑多久？",
+    toHeat: "变成热",
+    toLight: "变成光",
+    toSpin: "变成转动",
+    elecEnergy: "电能",
+    howFast: "转换得多快：功率",
+    unitW: "单位 瓦特（W）",
+    voltage: "电压",
+    current: "电流",
+    formAny: "任何元件都能用",
+    formIr: "导线、串联的电阻发多少热",
+    formVr: "电阻直接接在已知电压上",
+    ratedQuarter: "额定 1/4 W",
+    burn: "烧坏",
+    time: "时间",
+    oneHour: "1 小时",
+    capacity: "容量",
+    h30: "约 30 小时",
+    yrs34: "几十年（约 34 年）",
+    cell3000: "一块",
+    cellSuffix: "的电池",
+    tryIt: "动手试试",
+    useTwoLabs: "用下面的两个实验台",
+    dragV: "拖电压：电阻烧不烧",
+    dragI: "调电流：电池撑多久",
+  },
+  ja: {
+    title: "電力と電力量",
+    power: "電力",
+    energy: "エネルギー",
+    qHot: "抵抗は焼損しないか？",
+    qBatt: "電池はどれくらい持つか？",
+    toHeat: "熱に変わる",
+    toLight: "光に変わる",
+    toSpin: "回転に変わる",
+    elecEnergy: "電気エネルギー",
+    howFast: "変換の速さ：電力",
+    unitW: "単位：ワット（W）",
+    voltage: "電圧",
+    current: "電流",
+    formAny: "どの部品にも使える",
+    formIr: "配線や直列抵抗の発熱計算",
+    formVr: "既知の電圧に直接つないだ抵抗",
+    ratedQuarter: "定格 1/4 W",
+    burn: "焼損",
+    time: "時間",
+    oneHour: "1時間",
+    capacity: "容量",
+    h30: "約 30 時間",
+    yrs34: "数十年（約 34 年）",
+    cell3000: "容量",
+    cellSuffix: "の電池",
+    tryIt: "試してみよう",
+    useTwoLabs: "下の2つのラボを使ってみましょう",
+    dragV: "電圧を変える：抵抗が焼けるか",
+    dragI: "電流を変える：電池がどれだけ持つか",
+  },
+}
+
+const CAPTIONS_JA = [
+  "オームの法則では「抵抗が焼けないか」「電池がどれだけ持つか」の2つには答えられません。",
+  "電気エネルギーが熱・光・回転に変わる速さが電力で、単位はワットです。",
+  "電力は電圧×電流で求まります。5 V で 2 A なら 10 W です。",
+  "抵抗では、電流の2乗×抵抗、電圧の2乗÷抵抗という2つの式も使えます。",
+  "抵抗には定格電力があり、熱を逃がしきれないと焼損します。",
+  "電力は電圧の2乗に比例して増えます。電圧が2倍になると電力は4倍になります。",
+  "電力に時間を掛けるとエネルギーになります。",
+  "1 W を1時間使うと 1 Wh です。",
+  "電池の容量は mAh で表され、電圧を掛けて初めてエネルギーになります。",
+  "3000 mAh の電池なら、100 mA で約30時間、10 μA なら数十年持ちます。",
+  "下の2つのラボで、電圧による発熱と電流による駆動時間を確かめてみてください。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "オームの法則では「抵抗が焼けないか」「電池がどれだけ持つか」の2つには答えられません。",
+  conv: "電気エネルギーが熱・光・回転に変わる速さが電力で、単位はワットです。",
+  form: "電力は電圧×電流で求まります。5 V で 2 A なら 10 W です。",
+  forms: "抵抗では、電流の2乗×抵抗、電圧の2乗÷抵抗という2つの式も使えます。",
+  rated: "抵抗には定格電力があり、熱を逃がしきれないと焼損します。",
+  square: "電力は電圧の2乗に比例して増えます。電圧が2倍になると電力は4倍になります。",
+  energy: "電力に時間を掛けるとエネルギーになります。1 W を1時間使うと 1 Wh です。",
+  cap: "電池の容量は mAh で表され、電圧を掛けて初めてエネルギーになります。",
+  life: "3000 mAh の電池なら、100 mA で約30時間、10 μA なら数十年持ちます。",
+  outro: "下の2つのラボで、電圧による発熱と電流による駆動時間を確かめてみてください。",
+}
 
 /*
  * 功率与能量, 65 s. Scenes, each keyed to the words that introduce it:
@@ -66,15 +159,16 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const cards = [
-    { x: 29, letter: "P", word: "功率", q: "电阻会烫坏吗？", color: POWER, at: b.hot },
-    { x: 71, letter: "E", word: "能量", q: "电池能撑多久？", color: ENERGY, at: b.batt },
+    { x: 29, letter: "P", word: txt.power, q: txt.qHot, color: POWER, at: b.hot },
+    { x: 71, letter: "E", word: txt.energy, q: txt.qBatt, color: ENERGY, at: b.batt },
   ]
   const frame = enter(t, b.intro + 1.0, 0.6)
   return (
     <>
       <T x={50} y={12} size={7.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        功率与能量
+        {txt.title}
       </T>
       <Svg>
         {cards.map((c) => (
@@ -101,17 +195,18 @@ function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at
 // ── energy becomes heat, light, motion ───────────────────────────────────────
 
 function Convert({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const wave = (at: number, i: number) => (still ? 1 : 0.45 + 0.55 * Math.sin(t * 4 + i * 1.7)) * enter(t, at, 0.4)
   const spin = still ? 0 : t * 3
   const tiles: { x: number; word: string; at: number }[] = [
-    { x: 20, word: "变成热", at: b.heat },
-    { x: 50, word: "变成光", at: b.light },
-    { x: 80, word: "变成转动", at: b.spin },
+    { x: 20, word: txt.toHeat, at: b.heat },
+    { x: 50, word: txt.toLight, at: b.light },
+    { x: 80, word: txt.toSpin, at: b.spin },
   ]
   return (
     <>
       <T x={50} y={9} size={3.4} color={MUTED} o={enter(t, b.conv - 0.1, 0.5)}>
-        电能
+        {txt.elecEnergy}
       </T>
       <Svg>
         <path d="M50 12.5 V15" opacity={enter(t, b.conv, 0.4)} stroke={MUTED} strokeWidth={0.25} />
@@ -148,10 +243,10 @@ function Convert({ t, b, still }: StageProps) {
         </T>
       ))}
       <T x={26} y={49} size={3.6} anchor="start" o={enter(t, b.pwr, 0.45)}>
-        转换得多快：功率 <V c={POWER}>P</V>
+        {txt.howFast} <V c={POWER}>P</V>
       </T>
       <T x={94} y={49} size={3.2} anchor="end" weight={600} color={POWER} o={enter(t, b.watt, 0.45)}>
-        单位 瓦特（W）
+        {txt.unitW}
       </T>
     </>
   )
@@ -160,27 +255,28 @@ function Convert({ t, b, still }: StageProps) {
 // ── P = V × I ────────────────────────────────────────────────────────────────
 
 function Formula({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   return (
     <>
       <T x={50} y={22} size={9}>
         <span className="inline-flex items-center gap-[0.3em]">
           <span className="relative" style={{ opacity: enter(t, b.pf - 0.1, 0.4) }}>
             <V c={POWER}>P</V>
-            <Sub>功率</Sub>
+            <Sub>{txt.power}</Sub>
           </span>
           <span style={{ opacity: enter(t, b.pf + 0.2, 0.4) }}>
             <M>=</M>
           </span>
           <span className="relative" style={{ opacity: enter(t, b.fv, 0.4) }}>
             <V c={VOLT}>V</V>
-            <Sub>电压</Sub>
+            <Sub>{txt.voltage}</Sub>
           </span>
           <span style={{ opacity: enter(t, b.fv + 0.2, 0.4) }}>
             <M>×</M>
           </span>
           <span className="relative" style={{ opacity: enter(t, b.fi, 0.4) }}>
             <V c={AMP}>I</V>
-            <Sub>电流</Sub>
+            <Sub>{txt.current}</Sub>
           </span>
         </span>
       </T>
@@ -212,10 +308,11 @@ function Formula({ t, b, rise }: { t: number; b: Record<string, number>; rise: (
 // ── the three forms ──────────────────────────────────────────────────────────
 
 function Forms({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const rows = [
-    { y: 15, at: b.forms, note: "任何元件都能用" },
-    { y: 29, at: b.ir, note: "导线、串联的电阻发多少热" },
-    { y: 43, at: b.vr, note: "电阻直接接在已知电压上" },
+    { y: 15, at: b.forms, note: txt.formAny },
+    { y: 29, at: b.ir, note: txt.formIr },
+    { y: 43, at: b.vr, note: txt.formVr },
   ]
   return (
     <>
@@ -284,6 +381,7 @@ const px = (v: number) => OX + XS * v
 const py = (p: number) => OY - YS * p
 
 function Parabola({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const axes = enter(t, b.rated - 0.3, 0.7)
   const curve = enter(t, b.rated - 0.1, 1.1)
   const volts = glide(t, b.dbl, 5, 10, 1)
@@ -312,10 +410,10 @@ function Parabola({ t, b }: Pick<StageProps, "t" | "b">) {
         <circle cx={px(10)} cy={py(1)} r={2.4} stroke={POWER} strokeWidth={0.4} opacity={over} />
       </Svg>
       <T x={px(10) + 7} y={OY} size={2.4} anchor="start" color={MUTED} o={axes}>
-        电压 <V c={VOLT}>V</V>
+        {txt.voltage} <V c={VOLT}>V</V>
       </T>
       <T x={OX} y={6.5} size={2.4} color={MUTED} o={axes}>
-        功率 <V c={POWER}>P</V>
+        {txt.power} <V c={POWER}>P</V>
       </T>
       <T x={px(5)} y={OY + 2.8} size={2} color={MUTED} o={axes} className="tabular">
         5 V
@@ -327,10 +425,10 @@ function Parabola({ t, b }: Pick<StageProps, "t" | "b">) {
         1 W
       </T>
       <T x={px(10) + 3} y={py(0.25)} size={2.6} anchor="start" color={MUTED} o={enter(t, b.rate, 0.5)}>
-        额定 1/4 W
+        {txt.ratedQuarter}
       </T>
       <T x={OX + 3} y={15} size={3.4} anchor="start" weight={600} color={POWER} o={zone}>
-        烧坏
+        {txt.burn}
       </T>
       <T x={px(volts) - 2.5} y={py(pw) - 2.8} size={2.6} anchor="end" color={MUTED} o={marker} className="tabular">
         {Math.round(volts)} V · {pw < 0.995 ? `${Math.round(pw * 1000)} mW` : "1 W"}
@@ -366,13 +464,14 @@ function Parabola({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── E = P × t ────────────────────────────────────────────────────────────────
 
 function Energy({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   return (
     <>
       <T x={50} y={21} size={9}>
         <span className="inline-flex items-center gap-[0.3em]">
           <span className="relative" style={{ opacity: enter(t, b.eng - 0.1, 0.45) }}>
             <V c={ENERGY}>E</V>
-            <Sub>能量</Sub>
+            <Sub>{txt.energy}</Sub>
           </span>
           <span style={{ opacity: enter(t, b.eng + 0.2, 0.4) }}>
             <M>=</M>
@@ -385,7 +484,7 @@ function Energy({ t, b, rise }: { t: number; b: Record<string, number>; rise: (a
           </span>
           <span className="relative" style={{ opacity: enter(t, b.time, 0.4) }}>
             <V>t</V>
-            <Sub>时间</Sub>
+            <Sub>{txt.time}</Sub>
           </span>
         </span>
       </T>
@@ -393,7 +492,7 @@ function Energy({ t, b, rise }: { t: number; b: Record<string, number>; rise: (a
         <span className="inline-flex items-center gap-[0.3em] tabular">
           <M c={POWER}>1 W</M>
           <M>×</M>
-          <M>1 小时</M>
+          <M>{txt.oneHour}</M>
           <span style={{ opacity: enter(t, b.wh - 0.3, 0.4) }}>
             <M>=</M>
           </span>
@@ -411,6 +510,7 @@ function Energy({ t, b, rise }: { t: number; b: Record<string, number>; rise: (a
 // ── mAh × V ──────────────────────────────────────────────────────────────────
 
 function Capacity({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const fill = enter(t, b.cap, 0.8)
   return (
     <>
@@ -428,14 +528,14 @@ function Capacity({ t, b }: Pick<StageProps, "t" | "b">) {
         <span className="inline-flex items-center gap-[0.3em] tabular">
           <span className="relative" style={{ opacity: enter(t, b.mah, 0.4) }}>
             <M c={AMP}>3000 mAh</M>
-            <Sub>容量</Sub>
+            <Sub>{txt.capacity}</Sub>
           </span>
           <span style={{ opacity: enter(t, b.cv - 0.2, 0.4) }}>
             <M>×</M>
           </span>
           <span className="relative" style={{ opacity: enter(t, b.cv, 0.4) }}>
             <M c={VOLT}>3.7 V</M>
-            <Sub>电压</Sub>
+            <Sub>{txt.voltage}</Sub>
           </span>
           <span style={{ opacity: enter(t, b.cen - 0.3, 0.4) }}>
             <M>≈</M>
@@ -454,14 +554,15 @@ function Capacity({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── battery life ─────────────────────────────────────────────────────────────
 
 function Life({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const rows = [
-    { y: 25, label: "100 mA", value: "约 30 小时", len: 14, at: b.c100, vAt: b.h30 },
-    { y: 42, label: "10 μA", value: "几十年（约 34 年）", len: 56, at: b.c10, vAt: b.yrs },
+    { y: 25, label: "100 mA", value: txt.h30, len: 14, at: b.c100, vAt: b.h30 },
+    { y: 42, label: "10 μA", value: txt.yrs34, len: 56, at: b.c10, vAt: b.yrs },
   ]
   return (
     <>
       <T x={50} y={10} size={3.4} color={MUTED} o={enter(t, b.life - 0.1, 0.5)}>
-        一块 <M className="tabular">3000 mAh</M> 的电池
+        {txt.cell3000} <M className="tabular">3000 mAh</M> {txt.cellSuffix}
       </T>
       <Svg>
         {/* empty tracks while the battery is named, filled on each current */}
@@ -491,20 +592,21 @@ function Life({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── outro ────────────────────────────────────────────────────────────────────
 
 function Outro({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const chip = "rounded-full border border-input px-[1em] py-[0.5em]"
   return (
     <>
       <T x={50} y={17} size={6} weight={600} o={enter(t, b.outro - 0.25, 0.5)} dy={rise(b.outro - 0.25)}>
-        动手试试
+        {txt.tryIt}
       </T>
       <T x={50} y={26} size={2.8} color={MUTED} o={enter(t, b.outro + 0.4, 0.5)}>
-        用下面的两个实验台
+        {txt.useTwoLabs}
       </T>
       <T x={30} y={36} size={2.8} color={VOLT} className={chip} o={enter(t, b.d1 - 0.1, 0.5)} dy={rise(b.d1, 1)}>
-        拖电压：电阻烧不烧
+        {txt.dragV}
       </T>
       <T x={70} y={36} size={2.8} color={AMP} className={chip} o={enter(t, b.d2 - 0.1, 0.5)} dy={rise(b.d2, 1)}>
-        调电流：电池撑多久
+        {txt.dragI}
       </T>
       <Svg>
         <g opacity={enter(t, b.d1 + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -524,5 +626,6 @@ export const film: FilmDef = {
 }
 
 export default function PowerEnergyFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

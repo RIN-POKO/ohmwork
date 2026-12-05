@@ -111,6 +111,42 @@ const COPY = {
     efficiency: "Efficiency",
     tj: "Estimated junction temperature",
   },
+  ja: {
+    overVoltage: (max: number, vin: string) =>
+      `ほとんどの低ドロップアウト CMOS LDO は入力耐圧が約 ${max} V しかなく、${vin} をつなぐと即座に破壊されます。入力電圧が高い場合は耐圧に余裕のある部品を選ぶか、先に DC-DC で降圧してください。`,
+    dropout: (vin: string, vinMin: string, vout: string) =>
+      `入力 ${vin} が「出力 + ドロップアウト電圧」= ${vinMin} を下回っています。パス素子を全開にしても足りず、出力は ${vout} まで落ち込み、入力の変動にそのまま追従して安定化が効かなくなります。`,
+    shutdown: (heat: string, tj: string, limit: number) =>
+      `発熱が ${heat} あり、熱抵抗から見積もるとジャンクション温度は ${tj} に達します。実際のICは ${limit} °C 前後で過熱保護が働いて出力を遮断し、冷めると再起動するため、回路が再起動を繰り返します。入力電圧を下げるか DC-DC に切り替えてください。`,
+    hot: (tj: string, rated: number) =>
+      `ジャンクション温度は約 ${tj} で、許容動作上限の ${rated} °C を超えています。もう少し熱くなると過熱保護が働きます。放熱しやすいパッケージに変えるか、銅箔を広げるか、電位差を小さくしてください。`,
+    ok: (heat: string, tj: string, eff: string, lost: string) => `発熱は ${heat}、ジャンクション温度は約 ${tj} で、連続動作が可能です。効率は ${eff} で、入力 1 W あたり ${lost} W が熱に変わっています。`,
+    title: "リニアレギュレータラボ",
+    hint: "初期状態は 12 V から 3.3 V への降圧・負荷 0.5 A です。入力電圧を下げながら発熱とジャンクション温度の変化を確認し、さらに出力より低くしてみてください。",
+    circuit: "入力電源が自動調整される直列抵抗（パス素子）を通して負荷に電力を供給する回路",
+    input: "入力",
+    pass: "パス素子",
+    drop: (v: string) => `電圧降下 ${v}`,
+    heat: (p: string) => `発熱 ${p}`,
+    load: "負荷",
+    xLabel: "入力電圧 (V)",
+    yLabel: "出力電圧 (V)",
+    same: "出力 = 入力",
+    out: "レギュレータ出力",
+    minIn: (v: string) => `最低入力 ${v}`,
+    vin: "入力電圧",
+    i: "負荷電流",
+    vout: "出力電圧",
+    dropoutField: "ドロップアウト電圧",
+    ams1117: "AMS1117 約 1.1 V",
+    modern: "新型 LDO 約 0.2 V",
+    pkgField: "パッケージ（熱抵抗は代表値）",
+    pkg: "パッケージ",
+    heatLabel: "発熱",
+    rPass: (r: string) => `パス素子等価抵抗 ${r}`,
+    efficiency: "効率",
+    tj: "推定ジャンクション温度",
+  },
 }
 
 /** A linear regulator as a self-adjusting series resistor: output, heat, efficiency and junction temperature. */

@@ -98,6 +98,50 @@ const COPY = {
     followsDuty: "Follows the duty cycle",
     equalsOffset: "Equals the DC offset",
   },
+  ja: {
+    dcRms: "直流の実効値はその値そのもの",
+    acPart: (v: string) => `うち交流成分 ${v}`,
+    sineRms: "振幅 × 0.707",
+    triangleRms: "振幅 × 0.577",
+    squareRms: "方形波：振幅に等しい",
+    flat: (v: string) => `振幅が 0 のため波形が平らな直線になりました。これは ${v} の直流で、電圧は時間によって変化しません。`,
+    adcReady: "波形全体が 0〜3.3 V の間に収まっており負電圧がないため、3.3 V マイコンの ADC ピンにそのまま入力できます。",
+    square: (duty: string, hi: string, lo: string, mean: string) => `方形波は1周期の ${duty}% の時間だけ ${hi} にあり、残りの時間は ${lo} にあるため、平均値は ${mean} です。`,
+    lifted: (rms: string) => `オフセットによって波形全体が 0 V より上に持ち上がりました。電圧は上下しますが向きは変わりません。実効値 ${rms} には直流成分も含まれています。`,
+    offset: (offset: string, rms: string) => `波形は ${offset} を中心に上下し、平均値はこのオフセットになります。実効値 ${rms} は直流と交流の2つの成分を合成した値です。`,
+    sine: (sum: React.ReactNode, rms: string) => (
+      <>
+        正弦波の実効値は振幅の 0.707 倍です：{sum}。抵抗を温める発熱量は {rms} の直流と同じです。
+      </>
+    ),
+    triangle: (sum: React.ReactNode) => (
+      <>
+        三角波の実効値は振幅の 0.577 倍です：{sum}。同じ振幅なら正弦波より発熱が少なくなります。
+      </>
+    ),
+    title: "波形パラメータラボ",
+    hint: "波形の種類を変えたり、振幅・周波数・オフセットを調整したりしてみましょう。上下の横点線は最高点と最低点（間隔が Vpp）、縦点線は1周期を示します。",
+    xLabel: "時間 (ms)",
+    yLabel: "電圧 (V)",
+    voltage: "電圧",
+    mean: "平均値",
+    period: "周期",
+    periodLine: (p: string) => `周期 ${p}`,
+    maxLine: (v: string) => `最大 ${v}`,
+    shape: "波形",
+    sineWave: "正弦波",
+    squareWave: "方形波",
+    triangleWave: "三角波",
+    amplitude: "振幅（ピーク値）",
+    frequency: "周波数",
+    dcOffset: "直流オフセット",
+    duty: "デューティ比（方形波のみ）",
+    peakToPeak: "ピーク・トゥ・ピーク値",
+    range: (lo: string, hi: string) => `${lo} 〜 ${hi}`,
+    rms: "実効値",
+    followsDuty: "デューティ比に連動",
+    equalsOffset: "直流オフセットに等しい",
+  },
 }
 
 /** The waveform as [time in ms, volts]. Square and triangle waves get exact corner points so edges stay sharp. */

@@ -41,6 +41,25 @@ const COPY = {
     negative: "negative: it actually flows in",
     out: "flows out",
   },
+  ja: {
+    title: "ノードの電流",
+    hint: "I1 と I2 を動かすと、流入と流出が等しくなるように I3 が自動で決まります。",
+    circuit: "1つのノードに3本の枝がつながった回路（1本が流入、2本が流出）",
+    allZero: "3本の枝すべてに電流がありません。0 = 0 + 0 で法則は成り立ちます。",
+    noI3: (i1: string) => `${i1} が流れ込み、すべて枝2から流れ出ています。枝3に電流はありません。`,
+    noI2: (i1: string) => `枝2に電流はなく、流れ込んだ ${i1} はすべて枝3から流れ出ています。`,
+    leadZero: (i2: string) => `I1 は 0 なのに枝2から ${i2} が流れ出ています。この電流`,
+    leadMore: (i2: string, i1: string, missing: string) => `枝2から流れ出る ${i2} が、I1 の ${i1} より多くなっています。不足分の ${missing} `,
+    reversed: (lead: string) => `${lead}は枝3から流れ込むしかありません。I3 が負の値になるのは、実際の向きが図の仮定と逆（ノードへの流入）であることを示しています。`,
+    balanced: (i1: string, i2: string, i3: string) => `ノードへ ${i1} が流れ込み、${i2} + ${i3} が流れ出ています。入る量と出る量が等しく、ノードに電荷は溜まりません。`,
+    inflow: (i: string) => `流入 ${i}`,
+    in1: "ノードへ流れ込む I1",
+    out2: "枝2から流れ出る I2",
+    i1: "I1（流入）",
+    i2: "I2（流出）",
+    negative: "負の値：実際は流入",
+    out: "流出",
+  },
 }
 
 /** Current that reads as "fast" on the wires. The sliders stop at 10 mA. */

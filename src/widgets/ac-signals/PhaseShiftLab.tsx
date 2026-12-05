@@ -54,6 +54,29 @@ const COPY = {
     sumAmp: "Amplitude of A + B",
     sumAmpSub: "2 V in phase, 0 in antiphase",
   },
+  ja: {
+    inPhase: "同相",
+    antiPhase: "逆相",
+    leads: "B が進み",
+    lags: "B が遅れ",
+    inPhaseNote: "同相：2つの波形がぴったり重なり、同時に山に達します。足し合わせると振幅は2倍になります。",
+    antiPhaseNote: "逆相：A が山のとき B はちょうど谷にあります。足し合わせるといたる所で 0 になり、完全に打ち消し合います。",
+    shifted: (ahead: boolean, deg: string, shift: string, cycles: string, sum: string) =>
+      `B は A より ${deg}° ${ahead ? "進んで" : "遅れて"}います。B の山は A より ${shift}（${cycles} 周期）${ahead ? "早く" : "遅く"}到達し、足し合わせた振幅は ${sum} になります。`,
+    title: "位相差",
+    hint: "A と B はどちらも 1 kHz・振幅 1 V の正弦波です。位相を動かして、B の山（点）が A より前に出るか後ろに下がるか見てみましょう。",
+    xLabel: "時間 (ms)",
+    yLabel: "電圧 (V)",
+    a: "A（基準）",
+    phase: "A に対する B の位相",
+    showSum: "A + B を表示",
+    showSumHint: "2つの信号を重ね合わせた波形",
+    phaseDiff: "位相差",
+    timeDiff: "時間差",
+    timeDiffSub: "位相差 ÷ 360° × 周期",
+    sumAmp: "A + B の振幅",
+    sumAmpSub: "同相で 2 V、逆相で 0",
+  },
 }
 
 /** Two equal sine waves and the phase between them: shows phase as a shift in time, and what adding them gives. */

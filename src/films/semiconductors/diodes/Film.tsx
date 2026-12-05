@@ -1,11 +1,114 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { Battery, Diode, Resistor } from "@/lab/schematic"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Svg, Sym, T, V, clamp01, easeInOut, enter, glide, lerp, leave, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Svg, Sym, T, V, clamp01, easeInOut, enter, glide, lerp, leave, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, FlowDots, HEAT, LINE, MUTED, Sb, VOLT, Arrow, curvePts, polyD, type Pt } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "二极管",
+    current: "电流",
+    push: "推力",
+    valve: "水管里的单向阀",
+    fwdValve: "顺着推：阀门打开，水流通过",
+    revValve: "反着推：阀门关紧，水流不动",
+    anode: "阳极",
+    cathode: "阴极",
+    curDir: "电流方向",
+    triTip: "三角形的尖，指着电流能走的方向",
+    voltage: "电压",
+    threshold: "门槛",
+    steep: "很陡",
+    silicon: "硅管",
+    schottky: "肖特基",
+    reverse: "反向",
+    leakage: "漏电流，极小",
+    breakdown: "击穿",
+    supplyV: "电源电压",
+    vfDrop: "压降",
+    resistor: "电阻",
+    condCur: "导通时的电流",
+    series: "串联",
+    u1Name: "整流",
+    u1Note: "只放一个方向",
+    u2Name: "防反接",
+    u2Note: "电池插反就截止",
+    u3Name: "续流",
+    u3Note: "给线圈电流绕路",
+    u4Name: "钳位",
+    u4Note: "把信号限在电源内",
+    commonUses: "常见用途",
+    tryIt: "动手试试",
+    dragSupply: "拖动下面的电源电压",
+  },
+  ja: {
+    title: "ダイオード",
+    current: "電流",
+    push: "押す力",
+    valve: "水道管の逆止弁",
+    fwdValve: "順方向：弁が開いて水が通る",
+    revValve: "逆方向：弁が閉じて水が止まる",
+    anode: "アノード",
+    cathode: "カソード",
+    curDir: "電流の向き",
+    triTip: "三角形の先端が電流の流れる向きを示す",
+    voltage: "電圧",
+    threshold: "しきい値",
+    steep: "急峻",
+    silicon: "シリコン",
+    schottky: "ショットキー",
+    reverse: "逆方向",
+    leakage: "ごくわずかな漏れ電流",
+    breakdown: "降伏",
+    supplyV: "電源電圧",
+    vfDrop: "電圧降下",
+    resistor: "抵抗",
+    condCur: "導通時の電流",
+    series: "直列",
+    u1Name: "整流",
+    u1Note: "一方向だけ通す",
+    u2Name: "逆接保護",
+    u2Note: "電池が逆なら遮断",
+    u3Name: "フライホイール",
+    u3Note: "コイル電流を逃がす",
+    u4Name: "クランプ",
+    u4Note: "信号を電源内に制限",
+    commonUses: "主な用途",
+    tryIt: "試してみよう",
+    dragSupply: "下の電源電圧を動かしてみましょう",
+  },
+}
+
+const CAPTIONS_JA = [
+  "抵抗やコンデンサは逆向きにつないでも動きますが、ダイオードは電流を一方向にしか流しません。",
+  "水道管の逆止弁を想像してください。順方向に押せば弁が開き、逆方向に押すほど固く閉じます。",
+  "端子はアノードとカソードの2つです。",
+  "電流はアノードからカソードへしか流れません。",
+  "電圧と電流をグラフにすると曲線になります。しきい値があり、それを超えると急に立ち上がります。",
+  "導通するとシリコンダイオードは約 0.7 V、ショットキーはわずか 0.3 V 電圧が下がります。",
+  "逆方向にはほとんど流れずごくわずかな漏れ電流だけで、電圧が高すぎると降伏します。",
+  "導通時の電流は直列抵抗で決まります。電源電圧から 0.7 V を引いて抵抗値で割ります。",
+  "5 V 電源に 330 Ω の抵抗をつなぐと、電流は約 13 mA になります。",
+  "整流、逆接保護、フライホイール、IC ピンのクランプなど用途は多彩です。",
+  "下のラボで電源電圧を動かし、動作点が曲線の上をどう移動するか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "抵抗やコンデンサは逆向きにつないでも動きますが、ダイオードは電流を一方向にしか流しません。",
+  valve: "水道管の逆止弁を想像してください。順方向に押せば弁が開き、逆方向に押すほど固く閉じます。",
+  pins: "端子はアノードとカソードの2つです。電流はアノードからカソードへしか流れません。",
+  curve: "電圧と電流をグラフにすると曲線になります。しきい値があり、それを超えると急に立ち上がります。",
+  vf: "導通するとシリコンダイオードは約 0.7 V、ショットキーはわずか 0.3 V 電圧が下がります。",
+  reverse: "逆方向にはほとんど流れずごくわずかな漏れ電流だけで、電圧が高すぎると降伏します。",
+  calc: "導通時の電流は直列抵抗で決まります。電源電圧から 0.7 V を引いて抵抗値で割ります。",
+  example: "5 V 電源に 330 Ω の抵抗をつなぐと、電流は約 13 mA になります。",
+  uses: "整流、逆接保護、フライホイール、IC ピンのクランプなど用途は多彩です。",
+  outro: "下のラボで電源電圧を動かし、動作点が曲線の上をどう移動するか確かめてみましょう。",
+}
 
 /*
  * 二极管, 66 s. Scenes, each keyed to the words that introduce it:
@@ -65,6 +168,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const d = enter(t, b.intro + 0.15, 0.6)
   const flow = enter(t, b.dir - 0.1, 0.4)
   const phase = still ? 0 : Math.max(0, t - b.dir) * 14
@@ -72,7 +176,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
   return (
     <>
       <T x={50} y={12} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        二极管
+        {c.title}
       </T>
       <Svg>
         <Draw d="M12 33 H26" p={wires} />
@@ -84,7 +188,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         <Arrow x1={30} y1={22.5} x2={70} y2={22.5} p={enter(t, b.dir, 0.7)} color={AMP} />
       </Svg>
       <T x={50} y={18.5} size={2.6} color={AMP} o={enter(t, b.dir + 0.3)}>
-        电流
+        {c.current}
       </T>
     </>
   )
@@ -98,6 +202,7 @@ const PIPE_BOT = 39
 const FLAP = 16.4
 
 function Valve({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const pipe = enter(t, b.valve - 0.3, 0.8)
   const closeAt = b.vrev - 0.1
   const ang = t < closeAt ? glide(t, b.fwd, 0, 68, 0.5) : glide(t, closeAt, 68, 0, 0.45)
@@ -138,19 +243,19 @@ function Valve({ t, b, still }: StageProps) {
         <Arrow x1={90} y1={14} x2={70} y2={14} p={enter(t, b.vrev, 0.5)} color={VOLT} width={0.5} />
       </Svg>
       <T x={20} y={9.5} size={2.6} color={VOLT} o={enter(t, b.fwd + 0.1) * leave(t, b.vrev - 0.3, 0.3)}>
-        推力
+        {c.push}
       </T>
       <T x={80} y={9.5} size={2.6} color={VOLT} o={enter(t, b.vrev + 0.1)}>
-        推力
+        {c.push}
       </T>
       <T x={50} y={47} size={3.4} weight={500} color={MUTED} o={enter(t, b.valve + 0.2) * leave(t, b.fwd + 0.1, 0.3)}>
-        水管里的单向阀
+        {c.valve}
       </T>
       <T x={50} y={47} size={3.4} weight={500} o={enter(t, b.fwd + 0.3) * leave(t, b.vrev - 0.3, 0.3)}>
-        顺着推：阀门打开，水流通过
+        {c.fwdValve}
       </T>
       <T x={50} y={47} size={3.4} weight={500} o={enter(t, b.vrev + 0.3)}>
-        反着推：阀门关紧，水流不动
+        {c.revValve}
       </T>
     </>
   )
@@ -159,6 +264,7 @@ function Valve({ t, b, still }: StageProps) {
 // ── anode and cathode ────────────────────────────────────────────────────────
 
 function Pins({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const wires = enter(t, b.pins - 0.2, 0.7)
   const d = enter(t, b.pins - 0.1, 0.6)
   const phase = still ? 0 : Math.max(0, t - b.go) * 12
@@ -174,16 +280,16 @@ function Pins({ t, b, still }: StageProps) {
         <FlowDots pts={[[10, 27], [90, 27]]} phase={phase} gap={5} o={enter(t, b.go + 0.5, 0.5)} skip={(x) => x > 42 && x < 58} />
       </Svg>
       <T x={22} y={36} size={3.6} weight={600} o={enter(t, b.anode)}>
-        阳极 <V c={MUTED}>A</V>
+        {c.anode} <V c={MUTED}>A</V>
       </T>
       <T x={78} y={36} size={3.6} weight={600} o={enter(t, b.cath)}>
-        阴极 <V c={MUTED}>K</V>
+        {c.cathode} <V c={MUTED}>K</V>
       </T>
       <T x={50} y={9.5} size={2.6} color={AMP} o={enter(t, b.go + 0.3)}>
-        电流方向
+        {c.curDir}
       </T>
       <T x={50} y={46} size={3} color={MUTED} o={enter(t, b.go - 0.3)}>
-        三角形的尖，指着电流能走的方向
+        {c.triTip}
       </T>
     </>
   )
@@ -203,6 +309,7 @@ const SI_PATH = toPath(curvePts(siI, 0, 0.8, 80))
 const SCH_PATH = toPath(curvePts(schI, 0, 0.5, 60))
 
 function Plot({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.curve + 0.05, 0.6)
   const siP = clamp01((t - (b.crv - 0.1)) / (b.steep - b.crv + 1.2))
   const kneeO = span(t, b.knee, b.si - 0.1, 0.3, 0.3)
@@ -249,22 +356,22 @@ function Plot({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={88} y={OY} size={2.4} anchor="start" color={MUTED} o={enter(t, b.curve + 0.45)}>
-        电压 <V c={VOLT}>V</V>
+        {c.voltage} <V c={VOLT}>V</V>
       </T>
       <T x={OX} y={5.2} size={2.4} color={MUTED} o={enter(t, b.curve + 0.45)}>
-        电流 <V c={AMP}>I</V>
+        {c.current} <V c={AMP}>I</V>
       </T>
       <T x={OX + 0.5 * XS} y={26.5} size={2.6} color={MUTED} o={kneeO}>
-        门槛
+        {c.threshold}
       </T>
       <T x={67} y={19.5} size={2.6} anchor="end" color={AMP} o={steepO}>
-        很陡
+        {c.steep}
       </T>
       <T x={74} y={10.5} size={2.4} anchor="start" color={AMP} o={enter(t, b.si, 0.4)}>
-        硅管
+        {c.silicon}
       </T>
       <T x={62} y={10.5} size={2.4} anchor="start" color={SCHOTTKY} o={enter(t, b.sch + 0.3) * schO}>
-        肖特基
+        {c.schottky}
       </T>
       <T x={OX + 0.7 * XS} y={OY + 4.2} size={2.4} color={MUTED} o={enter(t, b.v07, 0.4) * fwdO} className="tabular">
         <M>0.7 V</M>
@@ -273,13 +380,13 @@ function Plot({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>0.3 V</M>
       </T>
       <T x={26} y={33.5} size={2.6} color={MUTED} o={enter(t, b.rev, 0.4)}>
-        反向
+        {c.reverse}
       </T>
       <T x={29} y={OY + 4.4} size={2.4} color={AMP} o={enter(t, b.leak, 0.4)}>
-        漏电流，极小
+        {c.leakage}
       </T>
       <T x={17} y={48} size={2.6} anchor="start" weight={600} color={HEAT} o={enter(t, b.brk - 0.3)}>
-        击穿
+        {c.breakdown}
       </T>
     </>
   )
@@ -288,16 +395,17 @@ function Plot({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── the formula ──────────────────────────────────────────────────────────────
 
 function Calc({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const legend: { x: number; letter: React.ReactNode; word: string; at: number }[] = [
-    { x: 14, letter: <V c={AMP}>I</V>, word: "电流", at: b.cI },
-    { x: 37, letter: <><V c={VOLT}>V</V><Sb>S</Sb></>, word: "电源电压", at: b.cVs },
-    { x: 63, letter: <><V c={VOLT}>V</V><Sb>f</Sb></>, word: "压降", at: b.cVf },
-    { x: 87, letter: <V>R</V>, word: "电阻", at: b.cR },
+    { x: 14, letter: <V c={AMP}>I</V>, word: c.current, at: b.cI },
+    { x: 37, letter: <><V c={VOLT}>V</V><Sb>S</Sb></>, word: c.supplyV, at: b.cVs },
+    { x: 63, letter: <><V c={VOLT}>V</V><Sb>f</Sb></>, word: c.vfDrop, at: b.cVf },
+    { x: 87, letter: <V>R</V>, word: c.resistor, at: b.cR },
   ]
   return (
     <>
       <T x={50} y={8} size={2.6} color={MUTED} o={enter(t, b.calc + 0.3)} dy={rise(b.calc + 0.3)}>
-        导通时的电流
+        {c.condCur}
       </T>
       <T x={50} y={23} size={7.2}>
         <span className="inline-flex items-center gap-[0.28em]">
@@ -339,7 +447,7 @@ function Calc({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => n
         </Sym>
       </Svg>
       <T x={50} y={36} size={2.6} color={MUTED} o={enter(t, b.cRs + 0.2)}>
-        串联
+        {c.series}
       </T>
       {legend.map((l) => (
         <T key={l.word} x={l.x} y={49.5} size={3.4} o={enter(t, l.at + 0.15)} dy={rise(l.at, 1)}>
@@ -402,34 +510,35 @@ function Example({ t, b, still }: StageProps) {
 // ── uses ─────────────────────────────────────────────────────────────────────
 
 function Uses({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const cells = [
-    { x: 14, name: "整流", note: "只放一个方向", at: b.u1 },
-    { x: 38, name: "防反接", note: "电池插反就截止", at: b.u2 },
-    { x: 62, name: "续流", note: "给线圈电流绕路", at: b.u3 },
-    { x: 86, name: "钳位", note: "把信号限在电源内", at: b.u4 },
+    { x: 14, name: c.u1Name, note: c.u1Note, at: b.u1 },
+    { x: 38, name: c.u2Name, note: c.u2Note, at: b.u2 },
+    { x: 62, name: c.u3Name, note: c.u3Note, at: b.u3 },
+    { x: 86, name: c.u4Name, note: c.u4Note, at: b.u4 },
   ]
   return (
     <>
       <T x={50} y={9} size={2.6} color={MUTED} o={enter(t, b.uses + 0.1)} dy={rise(b.uses)}>
-        常见用途
+        {c.commonUses}
       </T>
       <Svg>
-        {cells.map((c) => (
-          <g key={c.name}>
-            <rect x={c.x - 11} y={15} width={22} height={30} rx={1.6} stroke={LINE} strokeWidth={0.25} opacity={enter(t, b.uses + 0.1, 0.5)} />
-            <Sym x={c.x} y={26} scale={0.3} opacity={enter(t, b.uses + 0.3, 0.5)}>
+        {cells.map((cell) => (
+          <g key={cell.name}>
+            <rect x={cell.x - 11} y={15} width={22} height={30} rx={1.6} stroke={LINE} strokeWidth={0.25} opacity={enter(t, b.uses + 0.1, 0.5)} />
+            <Sym x={cell.x} y={26} scale={0.3} opacity={enter(t, b.uses + 0.3, 0.5)}>
               <Diode x={0} y={0} />
             </Sym>
           </g>
         ))}
       </Svg>
-      {cells.map((c) => (
-        <React.Fragment key={c.name}>
-          <T x={c.x} y={35} size={3.4} weight={600} o={enter(t, c.at + 0.05)} dy={rise(c.at, 1)}>
-            {c.name}
+      {cells.map((cell) => (
+        <React.Fragment key={cell.name}>
+          <T x={cell.x} y={35} size={3.4} weight={600} o={enter(t, cell.at + 0.05)} dy={rise(cell.at, 1)}>
+            {cell.name}
           </T>
-          <T x={c.x} y={40.5} size={2.1} color={MUTED} o={enter(t, c.at + 0.25)}>
-            {c.note}
+          <T x={cell.x} y={40.5} size={2.1} color={MUTED} o={enter(t, cell.at + 0.25)}>
+            {cell.note}
           </T>
         </React.Fragment>
       ))}
@@ -440,6 +549,7 @@ function Uses({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => n
 // ── try it ───────────────────────────────────────────────────────────────────
 
 function Outro({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const ox = 60
   const oy = 44
   const xs = 36
@@ -458,13 +568,13 @@ function Outro({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         </g>
       </Svg>
       <T x={24} y={22} size={6} weight={600} dy={rise(b.outro + 0.15)} o={enter(t, b.outro + 0.15, 0.5)}>
-        动手试试
+        {c.tryIt}
       </T>
       <T x={24} y={31} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-        拖动下面的电源电压
+        {c.dragSupply}
       </T>
       <T x={92} y={oy + 3.4} size={2.4} anchor="end" color={MUTED} o={p}>
-        电压 <V c={VOLT}>V</V>
+        {c.voltage} <V c={VOLT}>V</V>
       </T>
     </>
   )
@@ -479,5 +589,6 @@ export const film: FilmDef = {
 }
 
 export default function DiodesFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

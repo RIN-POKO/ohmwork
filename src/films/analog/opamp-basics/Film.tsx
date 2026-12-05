@@ -1,8 +1,9 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { OpAmp } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { clamp, poly, pop, sample } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -11,6 +12,83 @@ const VOLT = trace.voltage
 const AMP = trace.current
 const MUTED = "var(--muted-foreground)"
 const LINE = "var(--border)"
+
+const COPY = {
+  zh: {
+    title: "运算放大器入门",
+    tryIt: "动手试试",
+    dragRef: "先拖动下面比较器的参考电压",
+    opampShort: "运放",
+    opampFull: "运算放大器",
+    invIn: "反相输入",
+    nonIn: "同相输入",
+    output: "输出",
+    vpos: "正电源",
+    vneg: "负电源",
+    diffIn: "输入差",
+    should100: "差 1 mV，本该输出 100 V",
+    satRail: "顶到头：饱和",
+    ref: "参考",
+    vShort: "虚短",
+    vOpen: "虚断",
+    directHead: "直接接负载",
+    directSub: "分压点 → 负载",
+    bufHead: "接跟随器再带负载",
+    bufSub: "分压点 → 跟随器 → 负载",
+    directNote: "1 kΩ 负载 · 电压掉到 0.42 V",
+    bufNote: "同样的负载 · 电压不动",
+  },
+  ja: {
+    title: "オペアンプ入門",
+    tryIt: "試してみよう",
+    dragRef: "まず下のコンパレータの基準電圧を動かしてみましょう",
+    opampShort: "オペアンプ",
+    opampFull: "演算増幅器",
+    invIn: "反転入力",
+    nonIn: "非反転入力",
+    output: "出力",
+    vpos: "正電源",
+    vneg: "負電源",
+    diffIn: "入力差",
+    should100: "1 mV 差で本来 100 V 出力",
+    satRail: "上限到達：飽和",
+    ref: "基準",
+    vShort: "イマジナリーショート",
+    vOpen: "入力電流ゼロ",
+    directHead: "負荷を直結",
+    directSub: "分圧点 → 負荷",
+    bufHead: "フォロワ経由で負荷",
+    bufSub: "分圧点 → フォロワ → 負荷",
+    directNote: "1 kΩ 負荷 · 0.42 V に低下",
+    bufNote: "同じ負荷 · 電圧はそのまま",
+  },
+}
+
+const CAPTIONS_JA = [
+  "オペアンプはアナログ回路で最も万能な IC です。",
+  "2つの入力端子、1つの出力端子、そして正負2本の電源端子があります。",
+  "やることは1つだけで、2つの入力端子の電圧差を10万倍に増幅します。",
+  "ただし出力は電源電圧を超えられず、端に突き当たると止まります。",
+  "帰還をつながなければコンパレータになり、高い方の入力側へ出力が振り切れます。",
+  "素直に増幅させるには、出力を反転入力端子へ戻します。",
+  "すると2つの入力端子の電圧が等しくなるまで出力を調整し続け、これをイマジナリーショートと呼びます。",
+  "また入力端子はほとんど電流を取らないため、入力電流ゼロ（仮想開放）が成り立ちます。",
+  "このボルテージフォロワなら、重い負荷をつないでも出力電圧はびくともしません。",
+  "下のコンパレータでまず基準電圧を動かし、出力がどこで反転するか試してみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "オペアンプはアナログ回路で最も万能な IC です。",
+  five: "2つの入力端子、1つの出力端子、そして正負2本の電源端子があります。",
+  diff: "やることは1つだけで、2つの入力端子の電圧差を10万倍に増幅します。",
+  rail: "ただし出力は電源電圧を超えられず、端に突き当たると止まります。",
+  open: "帰還をつながなければコンパレータになり、高い方の入力側へ出力が振り切れます。",
+  fb: "素直に増幅させるには、出力を反転入力端子へ戻します。",
+  short: "すると2つの入力端子の電圧が等しくなるまで出力を調整し続け、これをイマジナリーショートと呼びます。",
+  brk: "また入力端子はほとんど電流を取らないため、入力電流ゼロ（仮想開放）が成り立ちます。",
+  fol: "このボルテージフォロワなら、重い負荷をつないでも出力電圧はびくともしません。",
+  outro: "下のコンパレータでまず基準電圧を動かし、出力がどこで反転するか試してみましょう。",
+}
 
 /*
  * 运算放大器入门, ~54 s. Scenes, each keyed to the words that introduce it:
@@ -21,6 +99,7 @@ const LINE = "var(--border)"
  *   → the follower holds 2.5 V where a bare divider collapses under a load → "try the comparator".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   // each scene clears before the next one's drawing arrives
   const sym = span(t, 0.25, b.diff + 0.05, 0.4, 0.3)
@@ -49,10 +128,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro - 0.3)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          先拖动下面比较器的参考电压
+          {c.dragRef}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -67,6 +146,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── the symbol ──────────────────────────────────────────────────────────────
 
 function Symbol({ t, b, rise }: { t: number; b: StageProps["b"]; rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const CX = 64
   const CY = 28
   const S = 0.55
@@ -82,10 +162,10 @@ function Symbol({ t, b, rise }: { t: number; b: StageProps["b"]; rise: (at: numb
   return (
     <>
       <T x={19} y={26} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        运放
+        {c.opampShort}
       </T>
       <T x={19} y={34} size={2.6} color={MUTED} o={enter(t, b.intro + 1.2)} dy={rise(b.intro + 1.2, 1)}>
-        运算放大器
+        {c.opampFull}
       </T>
       <Svg>
         <g opacity={body}>
@@ -100,19 +180,19 @@ function Symbol({ t, b, rise }: { t: number; b: StageProps["b"]; rise: (at: numb
         {dot(ox, CY, out, b.outp)}
       </Svg>
       <T x={ix - 2.2} y={my} size={2.4} anchor="end" color={MUTED} o={inp}>
-        反相输入
+        {c.invIn}
       </T>
       <T x={ix - 2.2} y={py} size={2.4} anchor="end" color={MUTED} o={inp}>
-        同相输入
+        {c.nonIn}
       </T>
       <T x={ox + 2.2} y={CY} size={2.4} anchor="start" color={MUTED} o={out}>
-        输出
+        {c.output}
       </T>
       <T x={CX} y={CY - 20.2} size={2.4} color={MUTED} o={pwr}>
-        正电源
+        {c.vpos}
       </T>
       <T x={CX} y={CY + 20.2} size={2.4} color={MUTED} o={pwr}>
-        负电源
+        {c.vneg}
       </T>
     </>
   )
@@ -126,6 +206,7 @@ const VS = 2.8 // units per volt
 const XS = 30 // units per millivolt
 
 function Transfer({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.diff + 0.15, 0.7)
   const mt = still ? b.stop : t
   const xu = still ? 0 : (6 + 3 * enter(mt, b.stop, 1)) * Math.sin(1.5 * (mt - b.dif))
@@ -165,10 +246,10 @@ function Transfer({ t, b, still }: StageProps) {
         <circle cx={OX + xu} cy={OY - VS * volts} r={0.95 * pop(t, b.ceil + 0.3)} fill="var(--foreground)" stroke="none" opacity={rails} />
       </Svg>
       <T x={86} y={OY - 2.6} size={2.2} anchor="end" color={MUTED} o={enter(t, b.diff + 0.4)}>
-        输入差 <V>V+ − V−</V>
+        {c.diffIn} <V>V+ − V−</V>
       </T>
       <T x={50} y={8.2} size={2.2} color={MUTED} o={axes}>
-        输出
+        {c.output}
       </T>
       <T x={OX - XS} y={OY + 3.3} size={2} color={MUTED} o={enter(t, b.diff + 0.7)} className="tabular">
         −1 mV
@@ -177,7 +258,7 @@ function Transfer({ t, b, still }: StageProps) {
         +1 mV
       </T>
       <T x={58} y={13.5} size={2.4} anchor="start" color={MUTED} o={span(t, b.big, b.ceil - 0.1)}>
-        差 1 mV，本该输出 100 V
+        {c.should100}
       </T>
       <T x={87.5} y={OY - VS * 5} size={2.2} anchor="start" weight={600} color={VOLT} o={rails} className="tabular">
         +5 V
@@ -186,7 +267,7 @@ function Transfer({ t, b, still }: StageProps) {
         −5 V
       </T>
       <T x={70} y={OY - VS * 5 - 2.4} size={2.2} color={MUTED} o={enter(t, b.stop)}>
-        顶到头：饱和
+        {c.satRail}
       </T>
     </>
   )
@@ -195,6 +276,7 @@ function Transfer({ t, b, still }: StageProps) {
 // ── open loop: a comparator ─────────────────────────────────────────────────
 
 function Comparator({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const X0 = 14
   const X1 = 86
   const YI = 18
@@ -237,7 +319,7 @@ function Comparator({ t, b, still }: StageProps) {
         V−
       </T>
       <T x={X1 + 1.6} y={yr + 3.6} size={2} anchor="start" color={MUTED} o={enter(t, b.nofb + 0.2)}>
-        参考
+        {c.ref}
       </T>
       <T x={X0 - 1.6} y={HI} size={2.2} anchor="end" color={MUTED} o={outLine} className="tabular">
         +5 V
@@ -246,7 +328,7 @@ function Comparator({ t, b, still }: StageProps) {
         −5 V
       </T>
       <T x={50} y={31.2} size={2.4} color={MUTED} o={outLine}>
-        输出
+        {c.output}
       </T>
     </>
   )
@@ -255,6 +337,7 @@ function Comparator({ t, b, still }: StageProps) {
 // ── feedback: the inputs pulled equal ───────────────────────────────────────
 
 function Feedback({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const CX = 38
   const CY = 32
   const S = 0.5
@@ -311,7 +394,7 @@ function Feedback({ t, b, still }: StageProps) {
         </span>
       </T>
       <T x={81.5} y={8.5} size={2.6} weight={600} color={MUTED} o={enter(t, b.shortw)}>
-        虚短
+        {c.vShort}
       </T>
       <T x={13} y={42.6} size={2.4} color={AMP} o={zero} className="tabular">
         I ≈ 0
@@ -320,7 +403,7 @@ function Feedback({ t, b, still }: StageProps) {
         I ≈ 0
       </T>
       <T x={38} y={6.5} size={2.6} weight={600} color={MUTED} o={enter(t, b.brkw)}>
-        虚断
+        {c.vOpen}
       </T>
     </>
   )
@@ -329,13 +412,14 @@ function Feedback({ t, b, still }: StageProps) {
 // ── the follower holds, the bare divider sags ───────────────────────────────
 
 function Buffer({ t, b }: StageProps) {
+  const cp = useCopy(COPY)
   const YB = 44
   const K = 8
   const load = glide(t, b.load, 0, 1, 0.5)
   const left = lerp(2.5, 0.42, load)
   const cols = [
-    { x: 27, head: "直接接负载", sub: "分压点 → 负载", v: left, sag: true },
-    { x: 73, head: "接跟随器再带负载", sub: "分压点 → 跟随器 → 负载", v: 2.5, sag: false },
+    { x: 27, head: cp.directHead, sub: cp.directSub, v: left, sag: true },
+    { x: 73, head: cp.bufHead, sub: cp.bufSub, v: 2.5, sag: false },
   ]
   return (
     <>
@@ -362,10 +446,10 @@ function Buffer({ t, b }: StageProps) {
         </React.Fragment>
       ))}
       <T x={27} y={48.8} size={2.2} color={MUTED} o={enter(t, b.load)}>
-        1 kΩ 负载 · 电压掉到 0.42 V
+        {cp.directNote}
       </T>
       <T x={73} y={48.8} size={2.2} color={MUTED} o={enter(t, b.stable)}>
-        同样的负载 · 电压不动
+        {cp.bufNote}
       </T>
     </>
   )
@@ -380,5 +464,6 @@ export const film: FilmDef = {
 }
 
 export default function OpampBasicsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

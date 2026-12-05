@@ -109,6 +109,36 @@ const COPY = {
     back: "Angle from atan2(ax, az)",
     jitter: "Angle jitter (last 2 s)",
   },
+  ja: {
+    shaking: (vib: number, jitter: string) => `${vib} g の振動を加えると、計算された角度が真の値の周りで約 ±${jitter}° ふらつきます。加速度センサーは重力と振動を区別できないため、ジャイロセンサーの助けが必要です。`,
+    flat: (az: React.ReactNode, ax: React.ReactNode) => (
+      <>
+        水平：重力がすべて Z 軸にかかり、{az}、{ax} になります。
+      </>
+    ),
+    upright: "垂直：重力がすべて X 軸にかかり、Z 軸の読み取り値は 0 になります。",
+    tilted: (theta: string, sin: React.ReactNode, cos: React.ReactNode, atan2: React.ReactNode) => (
+      <>
+        基板を {theta}° 傾けると、X 軸には {sin}、Z 軸には{" "}
+        {cos} がかかります。{atan2} で元の角度をそのまま求められます。
+      </>
+    ),
+    title: "重力で傾きを測る",
+    hint: "傾きを動かして、重力が X・Z の2軸にどう分かれるか見てみましょう。次に振動をオンにして、加速度センサーだけで計算した角度がどれくらい暴れるか確認できます。",
+    scene: "傾いた回路基板と、基板の X 軸・Z 軸に分解された重力",
+    gravity: "重力 1 g",
+    time: "時間 (s)",
+    angle: "角度 (°)",
+    estimate: "加速度から求めた角度",
+    truth: "真の傾き",
+    tilt: "傾き θ",
+    shake: "振動ノイズを加える",
+    shakeHint: "モーターの回転や手ぶれのように、各軸に約 0.15 g のノイズを追加",
+    ax: "X 軸の読み取り ax",
+    az: "Z 軸の読み取り az",
+    back: "atan2(ax, az) から求めた角度",
+    jitter: "角度のふらつき（直近 2 秒）",
+  },
 }
 
 /**

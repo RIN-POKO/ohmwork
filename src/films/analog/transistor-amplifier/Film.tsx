@@ -1,8 +1,9 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Bjt, Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Frac, Sym, T, V, easeInOut, enter, glide, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Frac, Sym, T, V, easeInOut, enter, glide, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { clamp, poly, pop, sample } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -11,6 +12,101 @@ const VOLT = trace.voltage
 const AMP = trace.current
 const MUTED = "var(--muted-foreground)"
 const LINE = "var(--border)"
+
+const COPY = {
+  zh: {
+    title: "三极管放大电路",
+    input: "输入",
+    output: "输出",
+    tryIt: "动手试试",
+    dragBias: "拖动下面实验台的偏置电压",
+    vbe: "基极电压",
+    ic: "集电极电流",
+    bias065: "偏置 0.65 V",
+    inTiny: "输入 几十毫伏",
+    outI: "输出电流",
+    barelyChange: "几乎没有变化",
+    vce: "集射电压",
+    cutoff: "截止",
+    sat: "饱和",
+    outV: "输出电压",
+    clipped: "波形被削平",
+    row1: "温度升高，电流变大",
+    row2: "发射极电压升高，基极电压不变",
+    row3: "电流被压了回去",
+    supply: "电源",
+    negFb: "负反馈",
+    in20mv: "输入 20 mV",
+    out200mv: "输出 200 mV",
+    inv10x: "反相，放大十倍",
+    ceName: "共射",
+    ceSub: "增益大 · 反相",
+    ccName: "共集",
+    ccSub: "增益约 1 · 同相",
+    cbName: "共基",
+    cbSub: "高频 · 同相",
+    sigIn: "信号进",
+    sigOut: "信号出",
+  },
+  ja: {
+    title: "トランジスタ増幅回路",
+    input: "入力",
+    output: "出力",
+    tryIt: "試してみよう",
+    dragBias: "下のラボのバイアス電圧を動かしてみましょう",
+    vbe: "ベース電圧",
+    ic: "コレクタ電流",
+    bias065: "バイアス 0.65 V",
+    inTiny: "入力 数十 mV",
+    outI: "出力電流",
+    barelyChange: "ほぼ変化なし",
+    vce: "Vce",
+    cutoff: "遮断",
+    sat: "飽和",
+    outV: "出力電圧",
+    clipped: "波形が潰れる",
+    row1: "温度が上がり、電流が増える",
+    row2: "エミッタ電圧が上がり、ベース電圧は一定",
+    row3: "電流が押し戻される",
+    supply: "電源",
+    negFb: "負帰還",
+    in20mv: "入力 20 mV",
+    out200mv: "出力 200 mV",
+    inv10x: "逆相・10倍増幅",
+    ceName: "エミッタ接地",
+    ceSub: "高利得 · 逆相",
+    ccName: "コレクタ接地",
+    ccSub: "利得約 1 · 同相",
+    cbName: "ベース接地",
+    cbSub: "高周波 · 同相",
+    sigIn: "信号入力",
+    sigOut: "信号出力",
+  },
+}
+
+const CAPTIONS_JA = [
+  "トランジスタはスイッチだけでなく、中間の領域を使えば増幅もできます。",
+  "難しいのは、マイクからの信号が小さすぎてそのままではトランジスタが反応しないことです。",
+  "そこでまずベースにバイアスと呼ばれる直流電圧を加え、導通の中間に立たせます。",
+  "動作点は負荷線の上しか動けず、中央に置くと振幅が最大になります。",
+  "どちらかの端に寄りすぎると波形が平らに潰れ、これがひずみになります。",
+  "さらにエミッタ抵抗を入れると負帰還で動作点が安定し、温度変化に強くなります。",
+  "このときの利得は、およそコレクタ抵抗をエミッタ抵抗で割った値になります。",
+  "信号をどの端子から出し入れするかで、エミッタ接地、コレクタ接地、ベース接地の3通りがあります。",
+  "下のラボでバイアス電圧を動かし、波形がどう潰れるか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "トランジスタはスイッチだけでなく、中間の領域を使えば増幅もできます。",
+  small: "難しいのは、マイクからの信号が小さすぎてそのままではトランジスタが反応しないことです。",
+  bias: "そこでまずベースにバイアスと呼ばれる直流電圧を加え、導通の中間に立たせます。",
+  line: "動作点は負荷線の上しか動けず、中央に置くと振幅が最大になります。",
+  clip: "どちらかの端に寄りすぎると波形が平らに潰れ、これがひずみになります。",
+  re: "さらにエミッタ抵抗を入れると負帰還で動作点が安定し、温度変化に強くなります。",
+  gain: "このときの利得は、およそコレクタ抵抗をエミッタ抵抗で割った値になります。",
+  cfg: "信号をどの端子から出し入れするかで、エミッタ接地、コレクタ接地、ベース接地の3通りがあります。",
+  outro: "下のラボでバイアス電圧を動かし、波形がどう潰れるか確かめてみましょう。",
+}
 
 /*
  * 三极管放大电路, ~53 s. Scenes, each keyed to the words that introduce it:
@@ -21,6 +117,7 @@ const LINE = "var(--border)"
  *   → gain ≈ −Rc / Re → the three configurations → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const title = span(t, 0.25, b.small - 0.15, 0.4, 0.3)
   const curve = span(t, b.small - 0.3, b.line - 0.15, 0.3, 0.3)
@@ -34,9 +131,9 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={8.5} size={5.2} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          三极管放大电路
+          {c.title}
         </T>
-        <Demo t={t} still={still} growAt={b.amp - 0.8} inLabel="输入" outLabel="输出" show={enter(t, b.intro + 0.8)} />
+        <Demo t={t} still={still} growAt={b.amp - 0.8} inLabel={c.input} outLabel={c.output} show={enter(t, b.intro + 0.8)} />
       </Scene>
       <Scene o={curve}>
         <Curve t={t} b={b} still={still} />
@@ -55,10 +152,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro - 0.3)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面实验台的偏置电压
+          {c.dragBias}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -117,6 +214,7 @@ const cx = (v: number) => CX0 + XV * v
 const cy = (i: number) => CY0 - YI * i
 
 function Curve({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.small - 0.1, 0.6)
   const cv = easeInOut((t - (b.small + 0.5)) / 1.2)
   const sig = enter(t, b.tiny, 0.4)
@@ -160,22 +258,22 @@ function Curve({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={55} y={CY0 + 3.4} size={2.2} anchor="end" color={MUTED} o={axes}>
-        基极电压
+        {c.vbe}
       </T>
       <T x={CX0} y={7.6} size={2.2} color={MUTED} o={axes}>
-        集电极电流
+        {c.ic}
       </T>
       <T x={cx(0.655) - 3.5} y={cy(1.2)} size={2.2} anchor="end" weight={600} color={VOLT} o={enter(t, b.biasw, 0.4)} className="tabular">
-        偏置 0.65 V
+        {c.bias065}
       </T>
       <T x={97} y={11.5} size={2.2} anchor="end" color={MUTED} o={sig}>
-        输入 几十毫伏
+        {c.inTiny}
       </T>
       <T x={97} y={cy(0) + 3.4} size={2.2} anchor="end" color={MUTED} o={outShow}>
-        输出电流
+        {c.outI}
       </T>
       <T x={80} y={cy(0) - 3} size={2.4} color={MUTED} o={outFlat * (1 - enter(t, b.biasw, 0.4))}>
-        几乎没有变化
+        {c.barelyChange}
       </T>
     </>
   )
@@ -196,6 +294,7 @@ const WYV = 2.7
 const wy = (v: number) => WY0 - WYV * v
 
 function LoadLine({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.line - 0.1, 0.6)
   const ln = easeInOut((t - (b.line + 0.1)) / 1.1)
   const ends = enter(t, b.loadw + 0.9, 0.5)
@@ -228,22 +327,22 @@ function LoadLine({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={34} y={LY0 + 3.4} size={2.2} color={MUTED} o={axes}>
-        集射电压
+        {c.vce}
       </T>
       <T x={LX0} y={7.6} size={2.2} color={MUTED} o={axes}>
-        集电极电流
+        {c.ic}
       </T>
       <T x={lx(12)} y={LY0 + 3.4} size={2.4} weight={600} o={ends}>
-        截止
+        {c.cutoff}
       </T>
       <T x={lx(0.2) + 2.2} y={ly(ISAT) - 3} size={2.4} weight={600} anchor="start" o={ends}>
-        饱和
+        {c.sat}
       </T>
       <T x={97} y={wy(12) - 3.4} size={2.2} anchor="end" color={MUTED} o={panel}>
-        输出电压
+        {c.outV}
       </T>
       <T x={97} y={wy(0) + 4.2} size={2.2} anchor="end" weight={600} color={VOLT} o={clipTag * panel}>
-        波形被削平
+        {c.clipped}
       </T>
     </>
   )
@@ -252,14 +351,15 @@ function LoadLine({ t, b, still }: StageProps) {
 // ── the schematic with its emitter resistor ─────────────────────────────────
 
 function Biasing({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const S = 0.22
   const wires = enter(t, b.re - 0.2, 0.9)
   const parts = enter(t, b.re, 0.5)
   const rew = enter(t, b.rew, 0.4)
   const rows = [
-    { y: 18, text: "温度升高，电流变大", at: b.stable - 1.6 },
-    { y: 31, text: "发射极电压升高，基极电压不变", at: b.stable },
-    { y: 44, text: "电流被压了回去", at: b.stable + 0.9 },
+    { y: 18, text: c.row1, at: b.stable - 1.6 },
+    { y: 31, text: c.row2, at: b.stable },
+    { y: 44, text: c.row3, at: b.stable + 0.9 },
   ]
   return (
     <>
@@ -297,13 +397,13 @@ function Biasing({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={12} y={7} size={2.2} anchor="end" color={MUTED} o={parts}>
-        电源
+        {c.supply}
       </T>
       <T x={6} y={23.6} size={2.2} anchor="start" color={MUTED} o={parts}>
-        输入
+        {c.input}
       </T>
       <T x={45.5} y={20.2} size={2.2} anchor="start" color={MUTED} o={parts}>
-        输出
+        {c.output}
       </T>
       <T x={9.4} y={13.6} size={2.4} anchor="end" o={parts}>
         <V>R</V>
@@ -322,7 +422,7 @@ function Biasing({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>e</M>
       </T>
       <T x={76} y={9} size={2.6} o={rew} className="rounded-full border border-input px-[0.9em] py-[0.45em] text-muted-foreground">
-        负反馈
+        {c.negFb}
       </T>
       {rows.map((r) => (
         <T key={r.y} x={76} y={r.y} size={2.5} o={enter(t, r.at, 0.4)}>
@@ -336,6 +436,7 @@ function Biasing({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── gain ≈ −Rc / Re ─────────────────────────────────────────────────────────
 
 function Gain({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const frac = enter(t, b.gain - 0.1, 0.5)
   const rc = enter(t, b.rcre, 0.4)
   const re = enter(t, b.rcre + 1.2, 0.4)
@@ -366,9 +467,9 @@ function Gain({ t, b, still }: StageProps) {
           </span>
         </span>
       </T>
-      <Demo t={t} still={still} growAt={b.rcre + 1.4} inLabel="输入 20 mV" outLabel="输出 200 mV" show={enter(t, b.gain + 0.2)} outAmp={11} />
+      <Demo t={t} still={still} growAt={b.rcre + 1.4} inLabel={c.in20mv} outLabel={c.out200mv} show={enter(t, b.gain + 0.2)} outAmp={11} />
       <T x={83} y={46.5} size={2.4} color={MUTED} o={enter(t, b.rcre + 1.9)}>
-        反相，放大十倍
+        {c.inv10x}
       </T>
     </>
   )
@@ -377,12 +478,13 @@ function Gain({ t, b, still }: StageProps) {
 // ── three configurations ────────────────────────────────────────────────────
 
 function Configs({ t, b }: Pick<StageProps, "t" | "b">) {
+  const cp = useCopy(COPY)
   const S = 0.36
   const CY = 29
   const cols = [
-    { x: 20, name: "共射", sub: "增益大 · 反相", at: b.ce, inP: [-30, 0], outP: [14, -30] },
-    { x: 50, name: "共集", sub: "增益约 1 · 同相", at: b.cc, inP: [-30, 0], outP: [14, 30] },
-    { x: 80, name: "共基", sub: "高频 · 同相", at: b.cb, inP: [14, 30], outP: [14, -30] },
+    { x: 20, name: cp.ceName, sub: cp.ceSub, at: b.ce, inP: [-30, 0], outP: [14, -30] },
+    { x: 50, name: cp.ccName, sub: cp.ccSub, at: b.cc, inP: [-30, 0], outP: [14, 30] },
+    { x: 80, name: cp.cbName, sub: cp.cbSub, at: b.cb, inP: [14, 30], outP: [14, -30] },
   ] as const
   return (
     <>
@@ -416,7 +518,7 @@ function Configs({ t, b }: Pick<StageProps, "t" | "b">) {
         </React.Fragment>
       ))}
       <T x={50} y={51} size={2.2} color={MUTED} o={enter(t, b.cfg + 1.0, 0.4)}>
-        <span style={{ color: VOLT }}>●</span> 信号进　<span style={{ color: "var(--foreground)" }}>●</span> 信号出
+        <span style={{ color: VOLT }}>●</span> {cp.sigIn}　<span style={{ color: "var(--foreground)" }}>●</span> {cp.sigOut}
       </T>
     </>
   )
@@ -431,5 +533,6 @@ export const film: FilmDef = {
 }
 
 export default function TransistorAmplifierFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

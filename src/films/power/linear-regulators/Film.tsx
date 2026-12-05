@@ -1,6 +1,7 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, clamp01, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, clamp01, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, LINE, MUTED, POWER, VOLT, Readout } from "../../basics/shared"
 import { Outro, StepChip } from "../shared"
 import timing from "./timing.json"
@@ -8,6 +9,105 @@ import audio from "./audio.mp3"
 
 const GOOD = trace.good
 const SECOND = trace.second
+
+const COPY = {
+  zh: {
+    title: "线性稳压器",
+    hint: "把实验台里的输入电压往下拖",
+    regBox: "稳压器",
+    inWobble: "输入：忽高忽低",
+    outSteady: "输出：稳稳的",
+    varRes: "可变电阻",
+    load: "负载",
+    turnUp: "调大 ↑",
+    turnDown: "调小 ↓",
+    vinLabel: "输入电压",
+    voutLabel: "输出电压",
+    onRes: "压在电阻上",
+    allHeat: "多出来的电压，全变成了热",
+    howHeat: "发热怎么算",
+    out33: "输出 3.3 V",
+    gapOnReg: "电压差：压在稳压器上",
+    eff275: "效率 27.5%",
+    useful: "有用的",
+    burnt: "变成热",
+    voltage: "电压",
+    inFalling: "输入慢慢下降 →",
+    dropout: "压差",
+    cantHold: "稳不住了",
+    input: "输入",
+    normal11: "普通 · 压差 1.1 V",
+    ldo02: "LDO · 压差 0.2 V",
+    bigGap: "压差大，电流大",
+    tooHot: "发热太大",
+    whatToDo: "怎么办？",
+    swSupply: "开关电源",
+    swDesc: "用高速开关降压，发热少得多",
+    nextLesson: "下一课讲它",
+  },
+  ja: {
+    title: "リニアレギュレータ",
+    hint: "下のラボで入力電圧を下げてみましょう",
+    regBox: "レギュレータ",
+    inWobble: "入力：上下に揺れる",
+    outSteady: "出力：安定",
+    varRes: "可変抵抗",
+    load: "負荷",
+    turnUp: "大きく ↑",
+    turnDown: "小さく ↓",
+    vinLabel: "入力電圧",
+    voutLabel: "出力電圧",
+    onRes: "抵抗にかかる分",
+    allHeat: "余分な電圧はすべて熱になる",
+    howHeat: "発熱の計算",
+    out33: "出力 3.3 V",
+    gapOnReg: "電位差：レギュレータにかかる分",
+    eff275: "効率 27.5%",
+    useful: "有効な電力",
+    burnt: "熱に変わる",
+    voltage: "電圧",
+    inFalling: "入力がゆっくり低下 →",
+    dropout: "ドロップアウト",
+    cantHold: "維持できない",
+    input: "入力",
+    normal11: "通常 · 電位差 1.1 V",
+    ldo02: "LDO · 電位差 0.2 V",
+    bigGap: "電位差大・電流大",
+    tooHot: "発熱が大きすぎる",
+    whatToDo: "どうする？",
+    swSupply: "スイッチング電源",
+    swDesc: "高速スイッチで降圧し、発熱がずっと少ない",
+    nextLesson: "次のレッスンで解説",
+  },
+}
+
+const CAPTIONS_JA = [
+  "入力電圧が高くも低くも揺れる中、ICが求めるのは安定した 3.3 V です。",
+  "リニアレギュレータは、電源と負荷の間に直列に入った自動調整の可変抵抗のように働きます。",
+  "出力が高ければ抵抗を大きくし、低ければ小さくします。",
+  "余分な電圧はすべてこの抵抗にかかり、熱に変わります。",
+  "発熱 P = (Vin − Vout) × I で、電位差と電流の積です。",
+  "12 V を 3.3 V に下げて 0.5 A 流すと、4.35 W が熱として失われます。",
+  "効率はわずか 27.5% で、残りはすべて熱になります。",
+  "さらにドロップアウト電圧があり、入力が出力より一定以上高くなければ安定化できません。",
+  "ドロップアウト電圧が小さいものを LDO と呼び、電池駆動に最適です。",
+  "電位差や電流が大きいときは、スイッチング電源に切り替えます。",
+  "下のラボで入力電圧を下げて、発熱がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "入力電圧が高くも低くも揺れる中、ICが求めるのは安定した 3.3 V です。",
+  idea: "リニアレギュレータは、電源と負荷の間に直列に入った自動調整の可変抵抗のように働きます。",
+  adj: "出力が高ければ抵抗を大きくし、低ければ小さくします。",
+  heat: "余分な電圧はすべてこの抵抗にかかり、熱に変わります。",
+  formula: "発熱は、電位差に電流を掛けて求めます。",
+  example: "12 V を 3.3 V に下げて 0.5 A 流すと、4.35 W が熱として失われます。",
+  eff: "効率はわずか 27.5% で、残りはすべて熱になります。",
+  drop: "さらにドロップアウト電圧があり、入力が出力より一定以上高くなければ安定化できません。",
+  ldo: "ドロップアウト電圧が小さいものを低ドロップアウトレギュレータ（LDO）と呼び、電池駆動に最適です。",
+  switch: "電位差や電流が大きいときは、スイッチング電源に切り替えます。",
+  outro: "下のラボで入力電圧を下げて、発熱がどう変わるか見てみましょう。",
+}
 
 /*
  * 线性稳压器, ~60 s. Scenes, each keyed to the words that introduce it:
@@ -21,6 +121,7 @@ const SECOND = trace.second
  */
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -53,7 +154,7 @@ function Stage({ t, b, still }: StageProps) {
         <Swap t={t} b={b} still={still} rise={rise} />
       </Scene>
       <Scene o={outro}>
-        <Outro t={t} b={b} still={still} hint="把实验台里的输入电压往下拖" />
+        <Outro t={t} b={b} still={still} hint={c.hint} />
       </Scene>
     </>
   )
@@ -63,6 +164,7 @@ function Stage({ t, b, still }: StageProps) {
 const wobble = (x: number) => 0.6 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 0.85 + 1) + 0.1 * Math.sin(x * 1.7)
 
 function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const flow = still ? 0 : t * 3
   const inO = enter(t, b.wob - 0.3, 0.6)
   const boxO = enter(t, b.wob + 0.2, 0.6)
@@ -72,7 +174,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
   return (
     <>
       <T x={50} y={13} size={7.5} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        线性稳压器
+        {c.title}
       </T>
       <Svg>
         <g opacity={inO}>
@@ -88,13 +190,13 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         </g>
       </Svg>
       <T x={50} y={31} size={2.8} weight={600} o={boxO}>
-        稳压器
+        {c.regBox}
       </T>
       <T x={22} y={42} size={2.6} color={MUTED} o={inO}>
-        输入：忽高忽低
+        {c.inWobble}
       </T>
       <T x={78} y={42} size={2.6} color={MUTED} o={outO}>
-        输出：稳稳的
+        {c.outSteady}
       </T>
       <T x={78} y={25} size={3.6} weight={600} color={VOLT} o={outO} className="tabular">
         <M>3.3 V</M>
@@ -137,6 +239,7 @@ function hzig(cx: number, len: number, y: number, amp = 1.6, pitch = 1.1) {
 }
 
 function Loop({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const vin = t < b.down - 0.3 ? glide(t, b.up - 0.3, 9, 12, 0.9) : glide(t, b.down - 0.3, 12, 6, 1.0)
   const extra = vin - 3.3
   const len = 3 + extra * 1.35
@@ -190,22 +293,22 @@ function Loop({ t, b, still }: StageProps) {
         <sub style={{ fontSize: "0.6em" }}>in</sub>
       </T>
       <T x={(RX0 + RX1) / 2} y={TOP - 7.6} size={2.4} color={heat > 0.3 ? POWER : MUTED} o={res} className="font-medium">
-        可变电阻
+        {c.varRes}
       </T>
       <T x={RIGHT + 4.5} y={30} size={2.4} anchor="start" color={MUTED} o={enter(t, b.ser - 0.2, 0.5)}>
-        负载
+        {c.load}
       </T>
       <T x={(RX0 + RX1) / 2} y={TOP + 6.4} size={2.5} weight={600} color={VOLT} o={span(t, b.up - 0.1, b.down - 0.5, 0.25, 0.25)}>
-        调大 ↑
+        {c.turnUp}
       </T>
       <T x={(RX0 + RX1) / 2} y={TOP + 6.4} size={2.5} weight={600} color={VOLT} o={span(t, b.down - 0.1, b.extra - 0.6, 0.25, 0.25)}>
-        调小 ↓
+        {c.turnDown}
       </T>
-      <Readout y={18} label="输入电压" letter="" color={VOLT} o={wires} value={`${vin.toFixed(1)} V`} />
-      <Readout y={28} label="输出电压" letter="" color={VOLT} o={enter(t, b.idea + 0.4)} value="3.3 V" />
-      <Readout y={38} label="压在电阻上" letter="" color={POWER} o={heat} value={`${extra.toFixed(1)} V`} />
+      <Readout y={18} label={c.vinLabel} letter="" color={VOLT} o={wires} value={`${vin.toFixed(1)} V`} />
+      <Readout y={28} label={c.voutLabel} letter="" color={VOLT} o={enter(t, b.idea + 0.4)} value="3.3 V" />
+      <Readout y={38} label={c.onRes} letter="" color={POWER} o={heat} value={`${extra.toFixed(1)} V`} />
       <T x={62} y={47} size={2.5} anchor="start" color={POWER} o={enter(t, b.heatw - 0.1, 0.5)}>
-        多出来的电压，全变成了热
+        {c.allHeat}
       </T>
     </>
   )
@@ -214,6 +317,7 @@ function Loop({ t, b, still }: StageProps) {
 // ── the formula ─────────────────────────────────────────────────────────────
 
 function Formula({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const x0 = 14
   const x1 = 86
   const split = lerp(x0, x1, 3.3 / 12)
@@ -221,7 +325,7 @@ function Formula({ t, b }: StageProps) {
   const gapO = enter(t, b.diff - 0.2, 0.5)
   return (
     <>
-      <StepChip o={enter(t, b.formula - 0.1)}>发热怎么算</StepChip>
+      <StepChip o={enter(t, b.formula - 0.1)}>{c.howHeat}</StepChip>
       <T x={50} y={22} size={6.4}>
         <span className="inline-flex items-center gap-[0.3em]">
           <span style={{ opacity: enter(t, b.formula + 0.2) }}>
@@ -256,13 +360,13 @@ function Formula({ t, b }: StageProps) {
         </g>
       </Svg>
       <T x={(x0 + split) / 2} y={44.5} size={2.4} color={VOLT} o={bar}>
-        输出 3.3 V
+        {c.out33}
       </T>
       <T x={(split + x1) / 2} y={44.5} size={2.4} color={POWER} o={gapO}>
-        电压差：压在稳压器上
+        {c.gapOnReg}
       </T>
       <T x={50} y={30} size={2.4} color={MUTED} o={bar}>
-        输入电压
+        {c.vinLabel}
       </T>
     </>
   )
@@ -271,6 +375,7 @@ function Formula({ t, b }: StageProps) {
 // ── 12 V → 3.3 V at 0.5 A ───────────────────────────────────────────────────
 
 function Example({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const x0 = 12
   const x1 = 88
   const split = lerp(x0, x1, 1.65 / 6)
@@ -302,7 +407,7 @@ function Example({ t, b, still }: StageProps) {
         </span>
       </T>
       <T x={50} y={13} size={9} weight={600} color={POWER} o={eff} className="tabular">
-        <M>效率 27.5%</M>
+        <M>{c.eff275}</M>
       </T>
       <Svg>
         <g opacity={bar}>
@@ -319,13 +424,13 @@ function Example({ t, b, still }: StageProps) {
       </Svg>
       <T x={(x0 + split) / 2} y={42} size={2.5} color={GOOD} o={bar} className="tabular">
         <span className="inline-flex flex-col items-center gap-[0.4em]">
-          <span>有用的</span>
+          <span>{c.useful}</span>
           <M>1.65 W</M>
         </span>
       </T>
       <T x={(split + x1) / 2} y={42} size={2.5} color={POWER} o={heatO} className="tabular">
         <span className="inline-flex flex-col items-center gap-[0.4em]">
-          <span>变成热</span>
+          <span>{c.burnt}</span>
           <M>4.35 W</M>
         </span>
       </T>
@@ -339,6 +444,7 @@ function Example({ t, b, still }: StageProps) {
 // ── dropout ────────────────────────────────────────────────────────────────
 
 function Dropout({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const OX = 14
   const OY = 46
   const XE = 78
@@ -386,25 +492,25 @@ function Dropout({ t, b }: StageProps) {
         <M>3.3 V</M>
       </T>
       <T x={OX} y={7.5} size={2.4} color={MUTED} o={axes}>
-        电压
+        {c.voltage}
       </T>
       <T x={XE + 2} y={OY + 3} size={2.4} anchor="end" color={MUTED} o={axes}>
-        输入慢慢下降 →
+        {c.inFalling}
       </T>
       <T x={gx - 1.6} y={(y(4.4) + y(3.3)) / 2} size={2.5} anchor="end" weight={600} color={POWER} o={gapA * (1 - enter(t, b.lose + 0.8, 0.4))}>
-        压差
+        {c.dropout}
       </T>
       <T x={OX + pStuck * (XE - OX) - 2} y={y(3.3) + 3.6} size={2.4} anchor="end" color={POWER} o={stuck} className="font-medium">
-        稳不住了
+        {c.cantHold}
       </T>
       <T x={XE + 1} y={y(inV(1)) - 2.4} size={2.4} anchor="start" weight={600} color={VOLT} o={enter(t, b.dropw + 0.8)}>
-        输入
+        {c.input}
       </T>
       <T x={XE + 1} y={y(reg1(1)) + 0.5} size={2.4} anchor="start" weight={600} color={SECOND} o={enter(t, b.dropw + 0.8)}>
-        普通 · 压差 1.1 V
+        {c.normal11}
       </T>
       <T x={XE + 1} y={y(inV(1)) + 2.2} size={2.4} anchor="start" weight={600} color={GOOD} o={P2}>
-        LDO · 压差 0.2 V
+        {c.ldo02}
       </T>
     </>
   )
@@ -413,13 +519,14 @@ function Dropout({ t, b }: StageProps) {
 // ── when to switch ──────────────────────────────────────────────────────────
 
 function Swap({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const grow = enter(t, b.big - 0.1, 0.9)
   const sw = enter(t, b.sw - 0.2, 0.6)
   const shimmer = (i: number) => (still ? 0 : Math.sin(t * 4 + i * 1.9))
   return (
     <>
       <T x={26} y={10} size={3} weight={600} o={enter(t, b.switch - 0.1)}>
-        压差大，电流大
+        {c.bigGap}
       </T>
       <Svg>
         <g opacity={enter(t, b.switch - 0.1)}>
@@ -435,19 +542,19 @@ function Swap({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numbe
         </g>
       </Svg>
       <T x={26} y={48} size={2.6} color={POWER} o={grow}>
-        发热太大
+        {c.tooHot}
       </T>
       <T x={76} y={30} size={3.4} color={MUTED} o={enter(t, b.switch, 0.5) * (1 - sw)}>
-        怎么办？
+        {c.whatToDo}
       </T>
       <T x={76} y={22} size={4.4} weight={600} color={GOOD} o={sw} dy={rise(b.sw - 0.2, 1)}>
-        开关电源
+        {c.swSupply}
       </T>
       <T x={76} y={31} size={2.6} color={MUTED} o={sw}>
-        用高速开关降压，发热少得多
+        {c.swDesc}
       </T>
       <T x={76} y={38} size={2.6} color={MUTED} o={enter(t, b.sw + 0.5)}>
-        下一课讲它
+        {c.nextLesson}
       </T>
     </>
   )
@@ -462,5 +569,6 @@ export const film: FilmDef = {
 }
 
 export default function LinearRegulatorsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

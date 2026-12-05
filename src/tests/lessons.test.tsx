@@ -48,7 +48,7 @@ describe("lessons", () => {
       )
       const untranslated = new Set<string>()
       const checkLanguage = () => {
-        if (translated) han(container).forEach((h) => untranslated.add(h))
+        if (locale === "en") han(container).forEach((h) => untranslated.add(h))
       }
       checkLanguage()
       expect(container.querySelectorAll("h2").length, "a lesson has sections (## headings)").toBeGreaterThan(1)

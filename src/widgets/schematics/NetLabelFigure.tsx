@@ -13,6 +13,11 @@ const COPY = {
     wire: "A plain wire",
     flags: "Net labels with the same name",
   },
+  ja: {
+    label: "マイコンの PB7 とセンサーの SDA ピン：上は1本の線で直接つなぎ、下は同じ SDA というネットラベルを貼った例。電気的にはまったく同じ",
+    wire: "直接線を引く",
+    flags: "同じ名前のネットラベル",
+  },
 }
 
 /*

@@ -107,6 +107,52 @@ const COPY = {
       },
     ],
   },
+  ja: {
+    title: "電圧検出：基板が自分自身を測る",
+    hint: "2 組の分圧抵抗があり、1 つは USB を、もう 1 つは電池を見ています。「次へ」を押して、最後に小さな MOSFET がなぜそこにいるか見てみましょう。",
+    label:
+      "Raspberry Pi Pico の電圧検出：VBUS は R10 5.6 kΩ と R1 10 kΩ で分圧されて GPIO24 へ、VSYS は R5 200 kΩ と R6 100 kΩ で 3 分の 1 に分圧され C3 1 nF を対 GND に挟み、N チャネル MOSFET Q1 を通って GPIO29（ADC3）へつながり、Q1 のゲートは 3V3 につながる",
+    vbus: "VBUS",
+    vsys: "VSYS",
+    steps: [
+      {
+        name: "ブロック全体",
+        note: <>Pico は 2 つの電圧を測れます。左の分圧回路が VBUS を見て USB が挿さっているかプログラムに伝え、右の分圧回路が VSYS を見て電池の残量を伝えます。どちらも抵抗だけでできており、読み取りは RP2040 自身が行います。</>,
+      },
+      {
+        name: "GPIO24：USB は挿さっているか",
+        note: (
+          <>
+            R10（5.6 kΩ）と R1（10 kΩ）で<Concept to="basics/voltage-divider">分圧</Concept>します。5 V × 10 ÷ 15.6 ≈ 3.2 V となり、GPIO24 が High を読んで USB 接続を検知します。USB を抜くと R1 が 0 V へ戻します。GPIO24 は High と Low だけを見分ける通常のデジタル入力です。
+          </>
+        ),
+      },
+      {
+        name: "ADC3：VSYS の 3 分の 1",
+        note: (
+          <>
+            R5（200 kΩ）と R6（100 kΩ）が VSYS を 3 分の 1 に分圧して GPIO29、すなわち <Concept to="digital/adc-dac">ADC</Concept> の 3 番チャンネルへ送ります。VSYS は最大 5.5 V で ADC が測れる 3.3 V を超えますが、分圧後は最大 1.83 V になります。プログラムで読み値を 3 倍すれば VSYS です。
+          </>
+        ),
+      },
+      {
+        name: "なぜこんなに大きい抵抗値なのか",
+        note: (
+          <>
+            この抵抗は VSYS に常時つながっているため、電池駆動中も電力を消費します。合計 300 kΩ にすれば 5 V でも 5 V ÷ 300 kΩ ≈ 17 µA しか漏れません。代償としてこのノードは「柔らかく」負荷に弱いため、C3（1 nF）で安定させ、ADC サンプリング時はまず<Concept to="components/capacitors">コンデンサ</Concept>から電荷を取ることで読み値が下がらないようにします。
+          </>
+        ),
+      },
+      {
+        name: "Q1：電源オフ時に漏電させない",
+        note: (
+          <>
+            3V3_EN が Low に引かれると RP2040 の電源は落ちますが、VSYS には電池がつながったままです。GPIO29 のような ADC ピンにはチップ電源へ向かう保護ダイオードがあるため、Q1 がないと分圧点から電源の切れた 3V3 へ電流が漏れ込みます。Q1 はゲートを 3V3 につないだ N チャネル <Concept to="semiconductors/mosfet">MOSFET</Concept> で、3V3 があれば導通し、消えれば遮断します。GPIO24 にこれが不要なのは、RP2040 の GPIO0–25 に電源側へのダイオードがないためです。
+          </>
+        ),
+      },
+    ],
+  },
 }
 
 const TAGS: string[][] = [[], ["vbus"], ["div"], ["div", "c3"], ["q1"]]

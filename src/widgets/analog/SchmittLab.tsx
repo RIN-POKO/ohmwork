@@ -67,6 +67,27 @@ const COPY = {
     count: (n: number) => `${n}`,
     expected: (n: number) => `a clean signal gives ${n}`,
   },
+  ja: {
+    glitches: (extra: number, none: boolean) => `しきい値付近でノイズにより入力が何度も行ったり来たりし、出力が余分に ${extra} 回反転しています。マイコンはこれらのヒゲを何度もボタンが押されたかのように誤認識します。${none ? "ヒステリシスを加えてみてください。" : "ヒステリシスがまだ足りません。さらに広げてください。"}`,
+    clean: "入力がきれいなため、1つのしきい値でも 4 回しか反転しません。ノイズを戻してもう一度見てみてください。",
+    marginal: (hyst: string, pp: string) => `この区間では誤動作していませんが、ヒステリシス（${hyst}）がノイズのピーク・トゥ・ピーク幅（${pp}）よりまだ狭いため、別のノイズ区間では誤反転する恐れがあります。`,
+    good: (hyst: string, pp: string) => `ヒステリシス ${hyst} がノイズのピーク・トゥ・ピーク幅（${pp}）より広くなっています。上のしきい値を超えて一度反転すると、下のしきい値まで落ちるまで戻らないためノイズが届きません。代償として反転のタイミングがわずかに遅れます。`,
+    title: "シュミットトリガ：ヒステリシス付きコンパレータ",
+    hint: "ヒステリシスが 0 のときは普通のコンパレータです。ヒステリシスを上げて、出力のヒゲがいつ消えるか見てみましょう。",
+    time: "時間 (ms)",
+    voltage: "電圧 (V)",
+    input: "入力（ノイズあり）",
+    output: "出力",
+    threshold: "しきい値",
+    thresholds: "上・下のしきい値",
+    hyst: "ヒステリシス幅（上下の差）",
+    noise: "ノイズ振幅（ピーク）",
+    upper: "上のしきい値",
+    lower: "下のしきい値",
+    flips: "出力の反転回数",
+    count: (n: number) => `${n} 回`,
+    expected: (n: number) => `きれいな信号では ${n} 回`,
+  },
 }
 
 /** A comparator with two thresholds: it flips high above the upper one and low below the lower one. */

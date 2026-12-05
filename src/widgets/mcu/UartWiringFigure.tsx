@@ -23,6 +23,12 @@ const COPY = {
     mcu: "MCU",
     module: "GPS",
   },
+  ja: {
+    figure: "マイコンの TX をモジュールの RX に、マイコンの RX をモジュールの TX につなぎ、双方の GND を接続した図",
+    ground: "共通 GND",
+    mcu: "マイコン",
+    module: "モジュール",
+  },
 }
 
 /** UART wiring between two devices: TX crosses over to RX, grounds are joined. */

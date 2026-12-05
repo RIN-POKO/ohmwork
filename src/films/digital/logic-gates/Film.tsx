@@ -1,10 +1,99 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import type { GateType } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, T, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, T, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { DownArrow, FG, GateAt, HI, LINE, MUTED, gateFn, hash, makeLift, makeRise, sq } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "逻辑电平与逻辑门",
+    logicGate: "逻辑门",
+    andGate: "与门",
+    orGate: "或门",
+    notGate: "非门",
+    xorGate: "异或门",
+    nandGate: "与非门",
+    universal: "万能门",
+    analog: "模拟信号",
+    noiseDeforms: "一点噪声，波形就变了样",
+    digital: "数字信号",
+    high: "高",
+    low: "低",
+    received: "收到",
+    output: "输出",
+    threshold: "门槛",
+    trySeven: "七种门，挨个试",
+    seven: {
+      and: "与",
+      or: "或",
+      not: "非",
+      nand: "与非",
+      nor: "或非",
+      xor: "异或",
+      xnor: "同或",
+    } as Record<GateType, string>,
+  },
+  ja: {
+    title: "ロジックレベルと論理ゲート",
+    logicGate: "論理ゲート",
+    andGate: "AND ゲート",
+    orGate: "OR ゲート",
+    notGate: "NOT ゲート",
+    xorGate: "XOR ゲート",
+    nandGate: "NAND ゲート",
+    universal: "万能ゲート",
+    analog: "アナログ信号",
+    noiseDeforms: "わずかなノイズで波形が崩れる",
+    digital: "デジタル信号",
+    high: "ハイ",
+    low: "ロー",
+    received: "受信",
+    output: "出力",
+    threshold: "しきい値",
+    trySeven: "7種類のゲートを試してみよう",
+    seven: {
+      and: "AND",
+      or: "OR",
+      not: "NOT",
+      nand: "NAND",
+      nor: "NOR",
+      xor: "XOR",
+      xnor: "XNOR",
+    } as Record<GateType, string>,
+  },
+}
+
+const CAPTIONS_JA = [
+  "このレッスンでは、デジタル回路で最も基本的な2つのこと、ハイ・ローのレベルと論理ゲートを学びます。",
+  "アナログ信号は任意の電圧をとるため、わずかなノイズが混ざるだけで形が変わってしまいます。",
+  "デジタル信号は2つの状態だけを取り決め、ハイを 1、ローを 0 とします。",
+  "多少ノイズが乗ってもしきい値を超えなければ、受信側は正しく判定してきれいな信号を出力し直せます。",
+  "論理ゲートは決まったルールに従って入力を出力へ変換します。",
+  "そのルールを表にまとめたものが真理値表です。",
+  "AND ゲートは、両方の入力が 1 のときだけ 1 を出力します。",
+  "OR ゲートは、少なくとも一方の入力が 1 であれば 1 を出力します。",
+  "NOT ゲートは入力が1つだけで、出力は入力と正反対になります。",
+  "XOR ゲートは、2つの入力が異なるときだけ 1 を出力します。",
+  "NAND ゲートだけを使えば他のすべてのゲートを作れるため、万能ゲートと呼ばれます。",
+  "下のラボで7種類のゲートを順番に試して、真理値表がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "このレッスンでは、デジタル回路で最も基本的な2つのこと、ハイ・ローのレベルと論理ゲートを学びます。",
+  ana: "アナログ信号は任意の電圧をとるため、わずかなノイズが混ざるだけで形が変わってしまいます。",
+  dig: "デジタル信号は2つの状態だけを取り決め、ハイを 1、ローを 0 とします。",
+  regen: "多少ノイズが乗ってもしきい値を超えなければ、受信側は正しく判定してきれいな信号を出力し直せます。",
+  gateL: "論理ゲートは決まったルールに従って入力を出力へ変換します。ルールを表にまとめたものが真理値表です。",
+  andL: "AND ゲートは、両方の入力が 1 のときだけ 1 を出力します。",
+  orL: "OR ゲートは、少なくとも一方の入力が 1 であれば 1 を出力します。",
+  notL: "NOT ゲートは入力が1つだけで、出力は入力と正反対になります。",
+  xorL: "XOR ゲートは、2つの入力が異なるときだけ 1 を出力します。",
+  nandL: "NAND ゲートだけを使えば他のすべてのゲートを作れるため、万能ゲートと呼ばれます。",
+  outro: "下のラボで7種類のゲートを順番に試して、真理値表がどう変わるか見てみましょう。",
+}
 
 /*
  * 逻辑电平与逻辑门, ~65 s. Scenes, each keyed to the words that introduce it:
@@ -17,6 +106,7 @@ import audio from "./audio.mp3"
 const BITS = [0, 1, 1, 0, 1, 0, 0, 1]
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = makeRise(t, still)
   const lift = makeLift(t, still)
   const sc = (a: number, z: number) => span(t, a - 0.3, z - 0.15, 0.3, 0.3)
@@ -25,7 +115,7 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={span(t, 0.25, b.ana - 0.15, 0.4, 0.3)} dy={lift(b.ana - 0.45)}>
         <T x={50} y={17} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          逻辑电平与逻辑门
+          {c.title}
         </T>
         {BITS.map((v, i) => (
           <T key={i} x={25 + 6.25 * (i + 0.5)} y={27.5} size={2.8} weight={600} color={v ? HI : MUTED} o={enter(t, 1.3 + i * 0.12, 0.4)} className="tabular">
@@ -48,16 +138,16 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
 
       <Scene o={sc(b.gateL, b.orL)}>
-        <Demo t={t} type="and" gx={glide(t, b.table - 0.75, 50, 30, 0.7)} name={t < b.and - 0.3 ? "逻辑门" : "与门"} en={t < b.and - 0.3 ? "" : "AND"} labelAt={b.gateL} pre={[b.rule, b.rule + 0.9, b.rule + 1.8, b.rule + 2.7].map((x) => x + 0.5)} tableAt={b.table} steps={[0, 1, 2, 3].map((i) => lerp(b.and + 0.2, b.both, i / 3))} />
+        <Demo t={t} type="and" gx={glide(t, b.table - 0.75, 50, 30, 0.7)} name={t < b.and - 0.3 ? c.logicGate : c.andGate} en={t < b.and - 0.3 ? "" : "AND"} labelAt={b.gateL} pre={[b.rule, b.rule + 0.9, b.rule + 1.8, b.rule + 2.7].map((x) => x + 0.5)} tableAt={b.table} steps={[0, 1, 2, 3].map((i) => lerp(b.and + 0.2, b.both, i / 3))} />
       </Scene>
       <Scene o={sc(b.orL, b.notL)}>
-        <Demo t={t} type="or" name="或门" en="OR" tableAt={b.orL} steps={[0, 1, 2, 3].map((i) => lerp(b.or + 0.2, b.or1, i / 3))} />
+        <Demo t={t} type="or" name={c.orGate} en="OR" tableAt={b.orL} steps={[0, 1, 2, 3].map((i) => lerp(b.or + 0.2, b.or1, i / 3))} />
       </Scene>
       <Scene o={sc(b.notL, b.xorL)}>
-        <Demo t={t} type="not" name="非门" en="NOT" tableAt={b.notL} steps={[b.not + 0.3, b.inv]} />
+        <Demo t={t} type="not" name={c.notGate} en="NOT" tableAt={b.notL} steps={[b.not + 0.3, b.inv]} />
       </Scene>
       <Scene o={sc(b.xorL, b.nandL)}>
-        <Demo t={t} type="xor" name="异或门" en="XOR" tableAt={b.xorL} steps={[0, 1, 2, 3].map((i) => lerp(b.xor + 0.2, b.xor1, i / 3))} />
+        <Demo t={t} type="xor" name={c.xorGate} en="XOR" tableAt={b.xorL} steps={[0, 1, 2, 3].map((i) => lerp(b.xor + 0.2, b.xor1, i / 3))} />
       </Scene>
 
       <Scene o={sc(b.nandL, b.outro)}>
@@ -77,6 +167,7 @@ const aw = (x: number) => (0.65 * Math.sin((x - 12) * 0.14) + 0.35 * Math.sin((x
 const ay = (x: number) => 27 - 11 * aw(x)
 
 function Analog({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const p = enter(t, b.ana, 2.2)
   const x1 = 12 + 76 * p
   const amp = enter(t, b.noise, 0.9) * 1.7
@@ -95,7 +186,7 @@ function Analog({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={12} y={10} size={3} weight={600} anchor="start" o={enter(t, b.ana, 0.5)}>
-        模拟信号
+        {c.analog}
       </T>
       <Svg>
         <path d={clean} stroke={HI} strokeWidth={0.5} opacity={1 - 0.6 * enter(t, b.noise, 0.6)} />
@@ -111,7 +202,7 @@ function Analog({ t, b }: Pick<StageProps, "t" | "b">) {
         {dotV.toFixed(2)} V
       </T>
       <T x={50} y={45} size={2.8} color={MUTED} o={enter(t, b.noise, 0.5)}>
-        一点噪声，波形就变了样
+        {c.noiseDeforms}
       </T>
     </>
   )
@@ -124,11 +215,12 @@ const HIY = 21
 const LOY = 42
 
 function Digital({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const p = enter(t, b.dig + 0.05, b.zero - b.dig + 1.4)
   return (
     <>
       <T x={12} y={10} size={3} weight={600} anchor="start" o={enter(t, b.dig, 0.5)}>
-        数字信号
+        {c.digital}
       </T>
       {DB.map((v, i) => (
         <T key={i} x={14 + 6.2 * (i + 0.5)} y={HIY - 4.6} size={2.8} weight={600} color={v ? HI : MUTED} o={enter(t, b.dig + 0.25 + (i / DB.length) * (b.zero - b.dig + 0.6), 0.3)} className="tabular">
@@ -143,10 +235,10 @@ function Digital({ t, b }: Pick<StageProps, "t" | "b">) {
         <Draw d={sq(DB, 14, 6.2, HIY, LOY)} p={p} stroke={HI} strokeWidth={0.5} />
       </Svg>
       <T x={81} y={HIY} size={3.4} weight={600} anchor="start" color={HI} o={enter(t, b.hi, 0.4)}>
-        高 <span style={{ opacity: enter(t, b.one, 0.4) }}>= 1</span>
+        {c.high} <span style={{ opacity: enter(t, b.one, 0.4) }}>= 1</span>
       </T>
       <T x={81} y={LOY} size={3.4} weight={600} anchor="start" o={enter(t, b.lo, 0.4)}>
-        低 <span style={{ opacity: enter(t, b.zero, 0.4) }}>= 0</span>
+        {c.low} <span style={{ opacity: enter(t, b.zero, 0.4) }}>= 0</span>
       </T>
     </>
   )
@@ -159,6 +251,7 @@ const RX = 20
 const RDX = 7.5
 
 function Regen({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const amp = enter(t, b.noise2, 1.0) * 1.7
   const draw = enter(t, b.regen, 1.4)
   const hiY = 12
@@ -180,10 +273,10 @@ function Regen({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={10} y={18} size={2.6} color={MUTED} o={enter(t, b.regen, 0.5)}>
-        收到
+        {c.received}
       </T>
       <T x={10} y={40} size={2.6} color={MUTED} o={enter(t, b.thr + 0.6, 0.5)}>
-        输出
+        {c.output}
       </T>
       <Svg>
         <rect x={RX - 1} y={16.5} width={RDX * RB.length + 2} height={3} fill={LINE} stroke="none" opacity={0.5 * thr} />
@@ -198,7 +291,7 @@ function Regen({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={RX + RDX * RB.length + 3} y={18} size={2.6} anchor="start" color={MUTED} o={thr}>
-        门槛
+        {c.threshold}
       </T>
     </>
   )
@@ -284,10 +377,11 @@ function Demo({ t, type, name, en, tableAt, steps, pre = [], labelAt, gx = 30 }:
 // ── the NAND gate that builds the rest ──────────────────────────────────────
 
 function Nand({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const minis: { type: GateType; label: string; y: number; at: number }[] = [
-    { type: "not", label: "非门", y: 14, at: b.all },
-    { type: "and", label: "与门", y: 28, at: b.all + 0.55 },
-    { type: "or", label: "或门", y: 42, at: b.all + 1.1 },
+    { type: "not", label: c.notGate, y: 14, at: b.all },
+    { type: "and", label: c.andGate, y: 28, at: b.all + 0.55 },
+    { type: "or", label: c.orGate, y: 42, at: b.all + 1.1 },
   ]
   // the NAND gate starts alone in the middle, then steps aside for the gates it builds
   const nx = glide(t, b.all - 0.75, 50, 26, 0.7)
@@ -305,10 +399,10 @@ function Nand({ t, b }: Pick<StageProps, "t" | "b">) {
         ))}
       </Svg>
       <T x={nx} y={40} size={3.4} weight={600} o={enter(t, b.nand, 0.4)}>
-        与非门
+        {c.nandGate}
       </T>
       <T x={nx} y={47} size={4.2} weight={600} color={HI} o={enter(t, b.univ, 0.5)}>
-        万能门
+        {c.universal}
       </T>
       {minis.map((m) => (
         <T key={m.label} x={84} y={m.y} size={2.8} anchor="start" color={MUTED} o={enter(t, m.at + 0.15, 0.4)}>
@@ -321,35 +415,28 @@ function Nand({ t, b }: Pick<StageProps, "t" | "b">) {
 
 // ── the seven gates ─────────────────────────────────────────────────────────
 
-const SEVEN: { type: GateType; name: string }[] = [
-  { type: "and", name: "与" },
-  { type: "or", name: "或" },
-  { type: "not", name: "非" },
-  { type: "nand", name: "与非" },
-  { type: "nor", name: "或非" },
-  { type: "xor", name: "异或" },
-  { type: "xnor", name: "同或" },
-]
+const SEVEN_TYPES: GateType[] = ["and", "or", "not", "nand", "nor", "xor", "xnor"]
 
 function Seven({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const pos = (i: number): [number, number] => (i < 4 ? [18 + i * 21, 19] : [28.5 + (i - 4) * 21, 33])
   return (
     <>
       <T x={50} y={7} size={4.4} weight={600} o={enter(t, b.outro - 0.1, 0.5)} dy={rise(b.outro - 0.1)}>
-        七种门，挨个试
+        {c.trySeven}
       </T>
       <Svg>
-        {SEVEN.map((g, i) => {
+        {SEVEN_TYPES.map((type, i) => {
           const [x, y] = pos(i)
-          return <GateAt key={g.type} x={x} y={y} scale={0.3} type={g.type} o={enter(t, b.outro + 0.3 + i * 0.14, 0.5)} />
+          return <GateAt key={type} x={x} y={y} scale={0.3} type={type} o={enter(t, b.outro + 0.3 + i * 0.14, 0.5)} />
         })}
         <DownArrow t={t} at={b.try + 0.4} still={still} y={45} />
       </Svg>
-      {SEVEN.map((g, i) => {
+      {SEVEN_TYPES.map((type, i) => {
         const [x, y] = pos(i)
         return (
-          <T key={g.type} x={x} y={y + 8} size={2.6} color={MUTED} o={enter(t, b.outro + 0.4 + i * 0.14, 0.5)}>
-            {g.name}
+          <T key={type} x={x} y={y + 8} size={2.6} color={MUTED} o={enter(t, b.outro + 0.4 + i * 0.14, 0.5)}>
+            {c.seven[type]}
           </T>
         )
       })}
@@ -366,5 +453,6 @@ export const film: FilmDef = {
 }
 
 export default function LogicGatesFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

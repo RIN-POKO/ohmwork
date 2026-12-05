@@ -1,13 +1,130 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { M, Scene, Svg, T, V, clamp01, easeInOut, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { M, Scene, Svg, T, V, clamp01, easeInOut, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, LINE, MUTED, POWER, VOLT, Readout, rnd } from "../../basics/shared"
 import { DiodeMark, Outro, PolyDots, StepChip, coil, vzig, type Seg } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const GOOD = trace.good
+
+const COPY = {
+  zh: {
+    title: "开关电源：Buck 与 Boost",
+    titleShort: "开关电源",
+    hint: "拖动下面实验台里的占空比",
+    linReg: "线性稳压器",
+    burnHeat: "多余的电压：烧成热",
+    newWay: "新思路：开关高速通断",
+    packets: "能量，一小份一小份",
+    sw: "开关",
+    output: "输出",
+    smallPacket: "每次只搬一小份",
+    swOn: "开关通",
+    swOff: "开关断",
+    vZero: "电压 ≈ 0",
+    vHigh: "电压 很高",
+    iLarge: "电流 很大",
+    iZero: "电流 = 0",
+    pZero: "功率 ≈ 0",
+    sqWave: "方波",
+    inductor: "电感",
+    cap: "电容",
+    smoothDc: "平稳的直流",
+    sqAvg: "方波的平均值",
+    diode: "二极管",
+    load: "负载",
+    iL: "电感电流",
+    buckOn: "开关通：上升，储能",
+    buckOff: "开关断：下降，放能",
+    buckCircuit: "降压电路",
+    onePeriod: "一个周期",
+    turnOn: "接通",
+    duty: "占空比",
+    boostOn: "开关通：电感储能",
+    boostOff: "开关断：叠加在输入上，推向输出",
+    boostCircuit: "升压电路",
+    input: "输入",
+    effOf: " 的效率",
+    linear: "线性",
+    switching: "开关",
+    noiseCost: "代价：输出上多了噪声",
+    noiseFix: "怕噪声的电路，后面再接一级线性稳压",
+  },
+  ja: {
+    title: "スイッチング電源：Buck と Boost",
+    titleShort: "スイッチング電源",
+    hint: "下のラボでデューティ比を動かしてみましょう",
+    linReg: "リニアレギュレータ",
+    burnHeat: "余分な電圧：熱として捨てる",
+    newWay: "新しい発想：高速スイッチング",
+    packets: "エネルギーを少しずつ運ぶ",
+    sw: "スイッチ",
+    output: "出力",
+    smallPacket: "毎回少しずつ運ぶ",
+    swOn: "スイッチ オン",
+    swOff: "スイッチ オフ",
+    vZero: "電圧 ≈ 0",
+    vHigh: "電圧 高い",
+    iLarge: "電流 大きい",
+    iZero: "電流 = 0",
+    pZero: "電力 ≈ 0",
+    sqWave: "矩形波",
+    inductor: "インダクタ",
+    cap: "コンデンサ",
+    smoothDc: "滑らかな直流",
+    sqAvg: "矩形波の平均値",
+    diode: "ダイオード",
+    load: "負荷",
+    iL: "インダクタ電流",
+    buckOn: "オン：上昇・蓄電",
+    buckOff: "オフ：下降・放電",
+    buckCircuit: "降圧回路（Buck）",
+    onePeriod: "1周期",
+    turnOn: "オン",
+    duty: "デューティ比",
+    boostOn: "オン：インダクタに蓄電",
+    boostOff: "オフ：入力に上乗せして出力へ押し出す",
+    boostCircuit: "昇圧回路（Boost）",
+    input: "入力",
+    effOf: " の効率",
+    linear: "リニア",
+    switching: "スイッチング",
+    noiseCost: "代償：出力にノイズが乗る",
+    noiseFix: "ノイズを嫌う回路には後段へリニアレギュレータをつなぐ",
+  },
+}
+
+const CAPTIONS_JA = [
+  "リニアレギュレータは余分な電圧を熱に変えて捨てますが、スイッチング電源は発想を変えました。",
+  "スイッチを高速にオン・オフし、エネルギーを少しずつ出力へ運びます。",
+  "オンのときは電圧降下がなく、オフのときは電流が流れないため、ほとんど発熱しません。",
+  "スイッチが作る矩形波の列を、インダクタとコンデンサが滑らかな直流に均します。",
+  "これが降圧回路（Buck）です。",
+  "スイッチがオンになるとインダクタにエネルギーが蓄えられ、電流が増えます。",
+  "スイッチがオフになるとインダクタがエネルギーを放出し、電流は減りながらダイオードを通って流れ続けます。",
+  "1周期に対してスイッチがオンになっている時間の割合をデューティ比と呼びます。",
+  "出力電圧はデューティ比に入力電圧を掛けた値になり、12 V × 42% ≈ 5 V です。",
+  "部品の配置を入れ替えれば昇圧もでき、3.7 V のリチウム電池を 5 V に上げられます。",
+  "効率は 90% に達しますが、その代償として多少のノイズが出ます。",
+  "下のラボでデューティ比を動かして、出力がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "リニアレギュレータは余分な電圧を熱に変えて捨てますが、スイッチング電源は発想を変えました。",
+  chop: "スイッチを高速にオン・オフし、エネルギーを少しずつ出力へ運びます。",
+  cool: "オンのときは電圧降下がなく、オフのときは電流が流れないため、ほとんど発熱しません。",
+  square: "スイッチが作る矩形波の列を、インダクタとコンデンサが滑らかな直流に均します。",
+  buck: "これが降圧回路（Buck）です。スイッチがオンになるとインダクタにエネルギーが蓄えられ、電流が増えます。",
+  buck2: "スイッチがオフになるとインダクタがエネルギーを放出し、電流は減りながらダイオードを通って流れ続けます。",
+  duty: "1周期に対してスイッチがオンになっている時間の割合をデューティ比と呼びます。",
+  vout: "出力電圧は、デューティ比に入力電圧を掛けた値になります。12 V でデューティ比 42% なら 5 V です。",
+  boost: "部品の配置を入れ替えれば昇圧もでき、3.7 V のリチウム電池を 5 V に上げられます。",
+  eff: "効率は 90% に達しますが、その代償として多少のノイズが出ます。",
+  outro: "下のラボでデューティ比を動かして、出力がどう変わるか見てみましょう。",
+}
 
 /*
  * 开关电源, ~60 s. Scenes, each keyed to the words that introduce it:
@@ -22,6 +139,7 @@ const GOOD = trace.good
  */
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
   const sc = (a: number, z: number) => span(t, a - 0.3, z - 0.15, 0.3, 0.3)
@@ -54,7 +172,7 @@ function Stage({ t, b, still }: StageProps) {
         <Efficiency t={t} b={b} still={still} />
       </Scene>
       <Scene o={enter(t, b.outro - 0.3, 0.4)}>
-        <Outro t={t} b={b} still={still} hint="拖动下面实验台里的占空比" />
+        <Outro t={t} b={b} still={still} hint={c.hint} />
       </Scene>
     </>
   )
@@ -74,6 +192,7 @@ function Lever({ x0, x1, y, open, color }: { x0: number; x1: number; y: number; 
 // ── title ───────────────────────────────────────────────────────────────────
 
 function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const shimmer = (i: number) => (still ? 0 : Math.sin(t * 4 + i * 1.9))
   const burn = enter(t, b.burn - 0.3, 0.6)
   const neu = enter(t, b.newway - 0.3, 0.6)
@@ -81,7 +200,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
   return (
     <>
       <T x={50} y={13} size={7.5} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        开关电源
+        {c.titleShort}
       </T>
       <Svg>
         <g opacity={burn}>
@@ -98,13 +217,13 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         </g>
       </Svg>
       <T x={25} y={31} size={2.6} weight={600} o={burn}>
-        线性稳压器
+        {c.linReg}
       </T>
       <T x={25} y={42} size={2.6} color={POWER} o={burn}>
-        多余的电压：烧成热
+        {c.burnHeat}
       </T>
       <T x={74} y={42} size={2.6} color={GOOD} o={neu}>
-        新思路：开关高速通断
+        {c.newWay}
       </T>
     </>
   )
@@ -113,6 +232,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
 // ── energy in small packets ─────────────────────────────────────────────────
 
 function Packets({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const T0 = b.chopw
   const per = 0.55 // one packet per click
   const open = (s: number) => ((s - T0) % per) / per // 0..1 within a click
@@ -130,7 +250,7 @@ function Packets({ t, b, still }: StageProps) {
   const phase = open(t)
   return (
     <>
-      <StepChip o={enter(t, b.chop - 0.1)}>能量，一小份一小份</StepChip>
+      <StepChip o={enter(t, b.chop - 0.1)}>{c.packets}</StepChip>
       <Svg>
         <g opacity={sw}>
           <path d="M8 29 H20" />
@@ -142,13 +262,13 @@ function Packets({ t, b, still }: StageProps) {
         {pk}
       </Svg>
       <T x={25} y={38} size={2.6} color={MUTED} o={sw}>
-        开关
+        {c.sw}
       </T>
       <T x={79} y={46.5} size={2.6} color={MUTED} o={sw}>
-        输出
+        {c.output}
       </T>
       <T x={50} y={20} size={2.6} color={MUTED} o={enter(t, b.pack - 0.2, 0.5)}>
-        每次只搬一小份
+        {c.smallPacket}
       </T>
     </>
   )
@@ -157,6 +277,7 @@ function Packets({ t, b, still }: StageProps) {
 // ── why a switch stays cool ─────────────────────────────────────────────────
 
 function Cool({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const colX = [26, 74]
   const showOn = enter(t, b.on - 0.3, 0.5)
   const showOff = enter(t, b.off - 0.3, 0.5)
@@ -166,7 +287,7 @@ function Cool({ t, b }: StageProps) {
     return (
       <>
         <T x={x} y={11} size={3.2} weight={600} o={o}>
-          {closed ? "开关通" : "开关断"}
+          {closed ? c.swOn : c.swOff}
         </T>
         <Svg>
           <g opacity={o}>
@@ -179,13 +300,13 @@ function Cool({ t, b }: StageProps) {
           </g>
         </Svg>
         <T x={x - bw / 2 - 1.5} y={32.7} size={2.3} anchor="end" color={VOLT} o={o}>
-          电压 {closed ? "≈ 0" : "很高"}
+          {closed ? c.vZero : c.vHigh}
         </T>
         <T x={x - bw / 2 - 1.5} y={40.7} size={2.3} anchor="end" color={AMP} o={o}>
-          电流 {closed ? "很大" : "= 0"}
+          {closed ? c.iLarge : c.iZero}
         </T>
         <T x={x} y={48.5} size={3} weight={600} color={GOOD} o={o * zero}>
-          功率 ≈ 0
+          {c.pZero}
         </T>
       </>
     )
@@ -201,6 +322,7 @@ function Cool({ t, b }: StageProps) {
 // ── square → flat ───────────────────────────────────────────────────────────
 
 function Filter({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const off = still ? 0 : (t * 4) % 12
   const sq = enter(t, b.sq - 0.4, 0.6)
   const lc = enter(t, b.sq + 0.5, 0.5)
@@ -235,20 +357,20 @@ function Filter({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={18} y={42} size={2.8} weight={600} o={sq}>
-        方波
+        {c.sqWave}
       </T>
       <T x={46} y={19.5} size={2.6} color={MUTED} o={lc}>
-        电感
+        {c.inductor}
       </T>
       <T x={60} y={43} size={2.6} color={MUTED} o={lc}>
-        电容
+        {c.cap}
       </T>
       <FlatOut t={t} o={out} />
       <T x={80} y={42} size={2.8} weight={600} o={out}>
-        平稳的直流
+        {c.smoothDc}
       </T>
       <T x={80} y={21} size={2.3} color={MUTED} o={out}>
-        方波的平均值
+        {c.sqAvg}
       </T>
     </>
   )
@@ -297,6 +419,7 @@ const OFF_PATH: Seg[] = [
 ]
 
 function Buck({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const t0 = b.ion - 0.5 // switch closes
   const t1 = b.ioff - 0.3 // opens
   const t2 = b.duty - 0.6 // closes again
@@ -346,31 +469,31 @@ function Buck({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={17} y={19} size={2.3} color={MUTED} o={wires}>
-        开关
+        {c.sw}
       </T>
       <T x={32} y={9.5} size={2.3} color={MUTED} o={wires}>
-        电感
+        {c.inductor}
       </T>
       <T x={28.6} y={28} size={2.3} anchor="start" color={MUTED} o={wires}>
-        二极管
+        {c.diode}
       </T>
       <T x={42} y={48.5} size={2.3} color={MUTED} o={wires}>
-        电容
+        {c.cap}
       </T>
       <T x={49} y={48.5} size={2.3} color={MUTED} o={wires}>
-        负载
+        {c.load}
       </T>
       <T x={77} y={10.5} size={2.6} color={MUTED} o={grow}>
-        电感电流
+        {c.iL}
       </T>
       <T x={77} y={48.5} size={2.6} weight={600} color={AMP} o={span(t, b.ion - 0.3, t1 + 0.1, 0.3, 0.2)}>
-        开关通：上升，储能
+        {c.buckOn}
       </T>
       <T x={77} y={48.5} size={2.6} weight={600} color={POWER} o={span(t, t1 + 0.1, t2 + 0.3, 0.3, 0.2)}>
-        开关断：下降，放能
+        {c.buckOff}
       </T>
       <T x={27} y={4.8} size={2.5} o={enter(t, b.buckw - 0.2, 0.5)} color={MUTED}>
-        降压电路
+        {c.buckCircuit}
       </T>
     </>
   )
@@ -379,6 +502,7 @@ function Buck({ t, b, still }: StageProps) {
 // ── duty cycle ──────────────────────────────────────────────────────────────
 
 function Duty({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   // D sweeps while "占空比" is explained, then settles on 42 %
   const keys: [number, number][] = [
     [b.dutyw - 0.2, 0.2],
@@ -418,10 +542,10 @@ function Duty({ t, b }: StageProps) {
         </g>
       </Svg>
       <T x={X0 + 2 + per / 2} y={Y0 + 5.2} size={2.2} color={MUTED} o={o}>
-        一个周期
+        {c.onePeriod}
       </T>
       <T x={X0 + 2 + (D * per) / 2} y={Y1 - 2.3} size={2.2} color={VOLT} o={o}>
-        接通
+        {c.turnOn}
       </T>
       <T x={X0 - 1.5} y={Y1} size={2.2} anchor="end" color={MUTED} o={o} className="tabular">
         <M>12 V</M>
@@ -430,7 +554,7 @@ function Duty({ t, b }: StageProps) {
         <M>0</M>
       </T>
       <T x={78} y={16} size={2.6} color={MUTED} o={o}>
-        占空比
+        {c.duty}
       </T>
       <T x={78} y={25} size={7} weight={600} color={VOLT} o={o} className="tabular">
         <M>{dpct}%</M>
@@ -487,6 +611,7 @@ const BOFF: Seg[] = [
 ]
 
 function Boost({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const wires = enter(t, b.boost - 0.1, 0.8)
   const per = 2.8
   const ph = still ? 0 : t * 10
@@ -516,22 +641,22 @@ function Boost({ t, b, still }: StageProps) {
         <PolyDots segs={on ? BON : BOFF} phase={ph} o={wires} color={AMP} />
       </Svg>
       <T x={20} y={8.8} size={2.3} color={MUTED} o={wires}>
-        电感
+        {c.inductor}
       </T>
       <T x={22} y={26} size={2.3} anchor="end" color={MUTED} o={wires}>
-        开关
+        {c.sw}
       </T>
       <T x={35} y={8.8} size={2.3} color={MUTED} o={wires}>
-        二极管
+        {c.diode}
       </T>
       <T x={30} y={49.5} size={2.5} weight={600} color={on ? AMP : VOLT} o={wires}>
-        {on ? "开关通：电感储能" : "开关断：叠加在输入上，推向输出"}
+        {on ? c.boostOn : c.boostOff}
       </T>
       <T x={72} y={11} size={2.6} color={MUTED} o={wires}>
-        升压电路
+        {c.boostCircuit}
       </T>
-      <Readout y={22} label="输入" letter="" color={VOLT} o={enter(t, b.boost + 1.0, 0.5)} value="3.7 V" />
-      <Readout y={34} label="输出" letter="" color={VOLT} o={vout} value="5 V" size={6} />
+      <Readout y={22} label={c.input} letter="" color={VOLT} o={enter(t, b.boost + 1.0, 0.5)} value="3.7 V" />
+      <Readout y={34} label={c.output} letter="" color={VOLT} o={vout} value="5 V" size={6} />
       <Svg>
         <g stroke="var(--border)" strokeWidth={0.12}>
           <path d="M62 27 H90" opacity={enter(t, b.boost + 1.0, 0.5)} />
@@ -548,6 +673,7 @@ function Boost({ t, b, still }: StageProps) {
 // ── efficiency and noise ────────────────────────────────────────────────────
 
 function Efficiency({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const x0 = 24
   const x1 = 76
   const g1 = enter(t, b.eff - 0.2, 0.6)
@@ -561,7 +687,7 @@ function Efficiency({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={9} size={2.6} color={MUTED} o={g1}>
-        <M className="tabular">12 V → 5 V</M> 的效率
+        <M className="tabular">12 V → 5 V</M>{c.effOf}
       </T>
       <Svg>
         <g opacity={g1}>
@@ -578,10 +704,10 @@ function Efficiency({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={x0 - 1.5} y={16.5} size={2.4} anchor="end" color={MUTED} o={g1}>
-        线性
+        {c.linear}
       </T>
       <T x={x0 - 1.5} y={26.5} size={2.4} anchor="end" color={MUTED} o={g2}>
-        开关
+        {c.switching}
       </T>
       <T x={x0 + (x1 - x0) * 0.42 + 2} y={16.5} size={2.6} anchor="start" weight={600} color={POWER} o={g1} className="tabular">
         <M>42%</M>
@@ -590,10 +716,10 @@ function Efficiency({ t, b, still }: StageProps) {
         <M>90%</M>
       </T>
       <T x={50} y={37} size={2.6} weight={600} o={enter(t, b.noise - 0.5, 0.5)}>
-        代价：输出上多了噪声
+        {c.noiseCost}
       </T>
       <T x={50} y={50} size={2.3} color={MUTED} o={enter(t, b.noise - 0.2, 0.5)}>
-        怕噪声的电路，后面再接一级线性稳压
+        {c.noiseFix}
       </T>
     </>
   )
@@ -608,5 +734,6 @@ export const film: FilmDef = {
 }
 
 export default function SwitchingRegulatorsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

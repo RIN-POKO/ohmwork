@@ -1,10 +1,94 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { Resistor, Led } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, FG, LINE, MUTED, PAINT, POWER, VOLT } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "电阻器",
+    tryIt: "动手试试",
+    pickBands: "在下面选色环，看阻值怎么变",
+    value: "阻值",
+    tolerance: "精度",
+    power: "功率",
+    package: "封装",
+    eachColor: "每种颜色，代表一个数字",
+    digit: "数字",
+    mult: "倍率",
+    smd: "贴片电阻",
+    sigDigits: "有效数字",
+    trailingZeros: "后面几个零",
+    e24Series: "E24 标准系列",
+    pickNearest: "算出理想值，再选最近的标准值",
+    throughHole: "直插",
+    ratedPower: "额定功率",
+    throughHoleRated: "直插额定 1/4 W",
+    halfMargin: "留一半余量",
+    alreadyFull: "已经满了",
+    limitCurrent: "限流",
+    divideVoltage: "分压",
+    pullUp: "上拉",
+    senseCurrent: "采样",
+    pin: "引脚",
+  },
+  ja: {
+    title: "抵抗器",
+    tryIt: "試してみよう",
+    pickBands: "下でカラーコードを選んで、抵抗値の変化を見てみよう",
+    value: "抵抗値",
+    tolerance: "精度",
+    power: "電力",
+    package: "形状",
+    eachColor: "色ごとに1つの数字を表す",
+    digit: "数字",
+    mult: "乗数",
+    smd: "チップ抵抗",
+    sigDigits: "有効数字",
+    trailingZeros: "後ろに付ける 0 の数",
+    e24Series: "E24 標準系列",
+    pickNearest: "理想値を求め、最も近い標準値を選ぶ",
+    throughHole: "リード",
+    ratedPower: "定格電力",
+    throughHoleRated: "リード定格 1/4 W",
+    halfMargin: "半分以下の余力を残す",
+    alreadyFull: "定格いっぱい",
+    limitCurrent: "電流制限",
+    divideVoltage: "分圧",
+    pullUp: "プルアップ",
+    senseCurrent: "電流検出",
+    pin: "ピン",
+  },
+}
+
+const CAPTIONS_JA = [
+  "抵抗を実際に買うときは、抵抗値・精度・電力・形状の4つを確認します。",
+  "リード抵抗は色の帯で値を表し、最初の2本が数字、3本目が乗数です。",
+  "黄・紫・赤なら 47 の後ろに 0 を 2 つ付けて 4.7 kΩ になります。",
+  "最後の帯は金色で、許容差 ±5% を表します。",
+  "チップ抵抗は数字をそのまま印刷します。472 は 47 の後ろに 0 を 2 つです。",
+  "定番の標準系列に 5 kΩ はなく、4.7 kΩ か 5.1 kΩ を選びます。",
+  "抵抗は発熱するため、パッケージが大きいほど放熱しやすく定格電力も上がります。",
+  "5 V を 100 Ω に加えると消費電力は 0.25 W で定格いっぱい。半分以下の余力を残しましょう。",
+  "抵抗の用途は電流制限、分圧、プルアップ、そして電流検出など多彩です。",
+  "下のラボでカラーコードを選び、抵抗値を読み取ってみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "抵抗を実際に買うときは、抵抗値・精度・電力・形状の4つを確認します。",
+  band: "リード抵抗は色の帯で値を表し、最初の2本が数字、3本目が乗数です。",
+  ex: "黄・紫・赤なら 47 の後ろに 0 を 2 つ付けて 4.7 kΩ になります。",
+  tol: "最後の帯は金色で、許容差 ±5% を表します。",
+  smd: "チップ抵抗は数字をそのまま印刷します。472 は 47 の後ろに 0 を 2 つです。",
+  std: "定番の標準系列に 5 kΩ はなく、4.7 kΩ か 5.1 kΩ を選びます。",
+  heat: "抵抗は発熱するため、パッケージが大きいほど放熱しやすく定格電力も上がります。",
+  calc: "5 V を 100 Ω に加えると消費電力は 0.25 W で定格いっぱい。半分以下の余力を残しましょう。",
+  uses: "抵抗の用途は電流制限、分圧、プルアップ、そして電流検出など多彩です。",
+  outro: "下のラボでカラーコードを選び、抵抗値を読み取ってみましょう。",
+}
 
 /*
  * 电阻器, ~65 s. Scenes, each keyed to the words that introduce it:
@@ -14,6 +98,7 @@ import audio from "./audio.mp3"
  *   → the 0.25 W power bar → four uses → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -51,10 +136,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro - 0.3)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.pick)} dy={rise(b.pick, 1)}>
-          在下面选色环，看阻值怎么变
+          {c.pickBands}
         </T>
         <Svg>
           <g opacity={enter(t, b.pick + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -90,16 +175,17 @@ function ResBody({ cx, cy, o = 1, bands }: { cx: number; cy: number; o?: number;
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const cards = [
-    { x: 21, word: "阻值", value: "4.7 kΩ", at: b.kVal, c: FG },
-    { x: 40.5, word: "精度", value: "±5%", at: b.kTol, c: FG },
-    { x: 59.5, word: "功率", value: "1/4 W", at: b.kPow, c: POWER },
-    { x: 79, word: "封装", value: "0603", at: b.kPkg, c: FG },
+    { x: 21, word: c.value, value: "4.7 kΩ", at: b.kVal, c: FG },
+    { x: 40.5, word: c.tolerance, value: "±5%", at: b.kTol, c: FG },
+    { x: 59.5, word: c.power, value: "1/4 W", at: b.kPow, c: POWER },
+    { x: 79, word: c.package, value: "0603", at: b.kPkg, c: FG },
   ]
   return (
     <>
       <T x={50} y={11} size={7.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        电阻器
+        {c.title}
       </T>
       <Svg>
         <ResBody cx={50} cy={24} o={enter(t, 0.9, 0.7)} bands={[enter(t, b.kVal - 0.2), enter(t, b.kVal), enter(t, b.kVal + 0.2), enter(t, b.kTol)]} />
@@ -137,6 +223,7 @@ const CHART: [string, string][] = [
 ]
 
 function Bands({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const bands = [enter(t, b.band + 0.1), enter(t, b.dig - 0.1), enter(t, b.mult - 0.1), enter(t, b.gold - 0.3)]
   const chartO = Math.min(enter(t, b.dig, 0.3), 1 - easeInOut((t - (b.ex - 0.1)) / 0.35))
   const cx = 50
@@ -156,20 +243,20 @@ function Bands({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
         </T>
       ))}
       <T x={50} y={31} size={2.4} color={MUTED} o={chartO * enter(t, b.dig, 0.4)}>
-        每种颜色，代表一个数字
+        {c.eachColor}
       </T>
 
       <T x={bandX(0)} y={22.5} size={2.4} color={MUTED} o={enter(t, b.dig - 0.1)}>
-        数字
+        {c.digit}
       </T>
       <T x={bandX(1)} y={22.5} size={2.4} color={MUTED} o={enter(t, b.dig + 0.1)}>
-        数字
+        {c.digit}
       </T>
       <T x={bandX(2)} y={22.5} size={2.4} color={MUTED} o={enter(t, b.mult - 0.1)}>
-        倍率
+        {c.mult}
       </T>
       <T x={bandX(3)} y={22.5} size={2.4} color={MUTED} o={enter(t, b.tolw - 0.1)}>
-        精度
+        {c.tolerance}
       </T>
 
       {/* the reading, built one band at a time */}
@@ -205,6 +292,7 @@ function Bands({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
 // ── SMD marking ──────────────────────────────────────────────────────────────
 
 function Smd({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const chip = enter(t, b.smd - 0.2, 0.6)
   const digits: [number, string, number, string | undefined][] = [
     [43.2, "4", b.n472, undefined],
@@ -214,7 +302,7 @@ function Smd({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise 
   return (
     <>
       <T x={50} y={8} size={2.6} color={MUTED} o={enter(t, b.smd, 0.4)}>
-        贴片电阻
+        {c.smd}
       </T>
       <Svg>
         <g opacity={chip}>
@@ -231,10 +319,10 @@ function Smd({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise 
         </T>
       ))}
       <T x={46} y={34} size={2.4} color={MUTED} o={enter(t, b.n472 + 0.3)}>
-        有效数字
+        {c.sigDigits}
       </T>
       <T x={61} y={34} size={2.4} color={VOLT} o={enter(t, b.n472 + 0.6)}>
-        后面几个零
+        {c.trailingZeros}
       </T>
       <T x={50} y={43} size={6} className="tabular" dy={rise(b.n472 + 0.8)} o={enter(t, b.n472 + 0.8)}>
         <span className="inline-flex items-baseline gap-[0.12em]">
@@ -258,6 +346,7 @@ const E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.
 const AX = (v: number) => 10 + 80 * Math.log10(v)
 
 function Series({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const y = 29
   const draw = enter(t, b.std - 0.2, 0.5)
   const sweep = (t - (b.std + 0.1)) / 1.6
@@ -268,7 +357,7 @@ function Series({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={9} size={3.4} weight={600} o={enter(t, b.std - 0.1, 0.5)}>
-        E24 标准系列
+        {c.e24Series}
       </T>
       <Svg>
         <Draw d={`M10 ${y} H90`} p={draw} />
@@ -302,7 +391,7 @@ function Series({ t, b, still }: StageProps) {
         5.1 kΩ
       </T>
       <T x={50} y={46} size={2.6} color={MUTED} o={enter(t, b.no5 + 0.3, 0.5)}>
-        算出理想值，再选最近的标准值
+        {c.pickNearest}
       </T>
     </>
   )
@@ -310,29 +399,29 @@ function Series({ t, b, still }: StageProps) {
 
 // ── packages and ratings ─────────────────────────────────────────────────────
 
-const PKGS = [
-  { x: 17, name: "0402", w: 3, h: 1.5, p: 1 / 16, label: "1/16 W" },
-  { x: 39, name: "0603", w: 4.8, h: 2.4, p: 1 / 10, label: "1/10 W" },
-  { x: 61, name: "0805", w: 6, h: 3.75, p: 1 / 8, label: "1/8 W" },
-  { x: 83, name: "直插", w: 18, h: 6.9, p: 1 / 4, label: "1/4 W" },
-]
-
 /** Bar height per watt: the 1/4 W bar stays clear of the 直插 label above it. */
 const BAR = 58
 
 function Packages({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
+  const pkgs = [
+    { x: 17, name: "0402", w: 3, h: 1.5, p: 1 / 16, label: "1/16 W", throughHole: false },
+    { x: 39, name: "0603", w: 4.8, h: 2.4, p: 1 / 10, label: "1/10 W", throughHole: false },
+    { x: 61, name: "0805", w: 6, h: 3.75, p: 1 / 8, label: "1/8 W", throughHole: false },
+    { x: 83, name: c.throughHole, w: 18, h: 6.9, p: 1 / 4, label: "1/4 W", throughHole: true },
+  ]
   const at = [b.heatw - 0.2, b.heatw + 0.1, b.heatw + 0.4, b.big]
   const base = 47
   const pkgY = still ? 14 : glide(t, b.rate - 0.3, 23, 14, 0.7)
   return (
     <>
       <Svg>
-        {PKGS.map((p, i) => {
+        {pkgs.map((p, i) => {
           const o = enter(t, at[i], 0.5)
           const y = pkgY
           return (
             <g key={p.name} opacity={o}>
-              {p.name === "直插" ? (
+              {p.throughHole ? (
                 <>
                   <path d={`M${p.x - p.w / 2 - 3} ${y} H${p.x - p.w / 2} M${p.x + p.w / 2} ${y} H${p.x + p.w / 2 + 3}`} />
                   <rect x={p.x - p.w / 2} y={y - p.h / 2} width={p.w} height={p.h} rx={1.6} fill={PAINT.body} stroke={LINE} strokeWidth={0.25} />
@@ -358,13 +447,13 @@ function Packages({ t, b, still }: StageProps) {
             </g>
           )
         })}
-        {PKGS.map((p, i) => {
+        {pkgs.map((p, i) => {
           const h = p.p * BAR * enter(t, b.rate + 0.2 + i * 0.25, 0.7)
           return h > 0.05 ? <rect key={p.name} x={p.x - 4} y={base - h} width={8} height={h} rx={0.6} fill={POWER} fillOpacity={0.85} stroke="none" /> : null
         })}
         <path d={`M8 ${base} H92`} stroke={LINE} strokeWidth={0.25} opacity={enter(t, b.rate, 0.4)} />
       </Svg>
-      {PKGS.map((p, i) => (
+      {pkgs.map((p, i) => (
         <React.Fragment key={p.name}>
           <T x={p.x} y={pkgY + 9} size={2.8} weight={600} color={FG} o={enter(t, at[i] + 0.1, 0.5)} className="tabular">
             {p.name}
@@ -375,7 +464,7 @@ function Packages({ t, b, still }: StageProps) {
         </React.Fragment>
       ))}
       <T x={12} y={34} size={2.4} anchor="start" color={MUTED} o={enter(t, b.rate, 0.5)}>
-        额定功率
+        {c.ratedPower}
       </T>
     </>
   )
@@ -384,6 +473,7 @@ function Packages({ t, b, still }: StageProps) {
 // ── the 0.25 W worked example ────────────────────────────────────────────────
 
 function Power({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const track = enter(t, b.calc, 0.5)
   const fill = easeInOut((t - b.pw) / 0.9)
   const x0 = 14
@@ -421,13 +511,13 @@ function Power({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
         </g>
       </Svg>
       <T x={x1} y={46.5} size={2.5} anchor="end" color={MUTED} o={track}>
-        直插额定 1/4 W
+        {c.throughHoleRated}
       </T>
       <T x={(x0 + x1) / 2} y={32} size={2.6} weight={600} color={AMP} o={enter(t, b.half, 0.4)}>
-        留一半余量
+        {c.halfMargin}
       </T>
       <T x={x0} y={46.5} size={2.5} anchor="start" color={POWER} o={enter(t, b.pw + 0.5, 0.5)}>
-        已经满了
+        {c.alreadyFull}
       </T>
     </>
   )
@@ -436,11 +526,12 @@ function Power({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
 // ── what they are for ────────────────────────────────────────────────────────
 
 function Uses({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const cols = [
-    { x: 16, name: "限流", note: "330 Ω ~ 1 kΩ", at: b.u1 },
-    { x: 38.7, name: "分压", note: "10 kΩ + 10 kΩ", at: b.u2 },
-    { x: 61.3, name: "上拉", note: "4.7 kΩ ~ 10 kΩ", at: b.u3 },
-    { x: 84, name: "采样", note: "0.1 Ω", at: b.u4 },
+    { x: 16, name: c.limitCurrent, note: "330 Ω ~ 1 kΩ", at: b.u1 },
+    { x: 38.7, name: c.divideVoltage, note: "10 kΩ + 10 kΩ", at: b.u2 },
+    { x: 61.3, name: c.pullUp, note: "4.7 kΩ ~ 10 kΩ", at: b.u3 },
+    { x: 84, name: c.senseCurrent, note: "0.1 Ω", at: b.u4 },
   ]
   const R = (x: number, y: number, o: number, c?: string) => (
     <Sym x={x} y={y} scale={0.15} opacity={o} color={c}>
@@ -512,7 +603,7 @@ function Uses({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise
         2.5 V
       </T>
       <T x={70.2} y={34} size={2.2} o={c2} color={MUTED}>
-        引脚
+        {c.pin}
       </T>
       <T x={86} y={32.2} size={2.4} anchor="start" color={AMP} o={c3} className="tabular">
         1 A
@@ -533,5 +624,6 @@ export const film: FilmDef = {
 }
 
 export default function ResistorsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

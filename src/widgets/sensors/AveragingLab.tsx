@@ -83,6 +83,31 @@ const COPY = {
     catchUp: "Catching up takes",
     samples: (n: number) => (n === 1 ? "1 sample" : `${n} samples`),
   },
+  ja: {
+    noNoise: "ノイズを 0 にしました：この状態では平均化のメリットがなく、「応答が遅くなる」という代償だけが残ります。",
+    noAverage: "平均化なし：毎回すべてのノイズがそのまま乗りますが、実際の温度が変わると読み取り値もすぐに追従します。",
+    averaged: (n: number, share: string, formula: React.ReactNode, at: number) => (
+      <>
+        {n} 回平均により、ふらつきが元の {share}（理論値 {formula}）に抑えられました。代償として応答が遅くなり、{at} 回目のサンプリングで温度が急に 2 °C 上がったあと、平均値が完全に追いつくまでにさらに {n} 回のサンプリングが必要です。
+      </>
+    ),
+    title: "複数回サンプリングして平均する",
+    hint: "細い線が毎回の生データ、太い線が直近 N 回の平均です。N を大きくしてふらつきが減る様子と、温度の急変に追いつくまでの時間を見てみましょう。",
+    xLabel: "サンプリング回数 (回)",
+    yLabel: "読み取り値 (°C)",
+    raw: "生データ",
+    average: (n: number) => `直近 ${n} 回の平均`,
+    truth: "真の温度",
+    noise: "ノイズの大きさ（標準偏差）",
+    count: "平均回数 N",
+    times: (n: number) => `${n} 回`,
+    rawJitter: "生データのふらつき",
+    avgJitter: "平均後のふらつき",
+    ratio: "元の大きさに対する割合",
+    theory: (formula: React.ReactNode) => <>理論値 {formula}</>,
+    catchUp: "変化に追いつくまで",
+    samples: (n: number) => `${n} 回`,
+  },
 }
 
 /**

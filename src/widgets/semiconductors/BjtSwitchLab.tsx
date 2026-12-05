@@ -102,6 +102,47 @@ const COPY = {
     ic: "Collector current Ic",
     power: "Transistor power",
   },
+  ja: {
+    cutoffNote: "遮断：制御電圧が 0.7 V を超えていないため、ベース電流が流れずコレクタ電流も流れません。トランジスタは開いたスイッチと同じ状態で、12 V すべてがかかりランプは点灯しません。",
+    activeNote: (sum: React.ReactNode, vce: string, pq: string, hot: boolean) => (
+      <>
+        増幅領域：{sum} の状態で、ランプは全開で点灯していません。トランジスタ自身が {vce} V を受け持ち、{pq} 発熱しています
+        {hot ? "（表面実装の S8050 の定格はわずか 300 mW です）" : ""}。スイッチとして使うときはこの領域を避け、ベース抵抗を小さくしてください。
+      </>
+    ),
+    barely: (extra: string) => `ぎりぎり飽和：ベース電流は最低限の必要量より ${extra}% 多いだけです。β が少し低い個体や低温環境では増幅領域に落ちてしまいます。ベース抵抗をさらに小さくしてください。`,
+    pinLimit: (ib: string) => `飽和していますが、ベース電流が ${ib} あり、多くのマイコンのピンが出せる上限（通常 20 mA 以下）を超えています。ベース抵抗をここまで小さくする必要はありません。`,
+    thin: (ratio: React.ReactNode, beta: number, min: string, target: React.ReactNode) => (
+      <>
+        飽和していますが余裕はあまりありません（{ratio}）。β が {beta} のこの個体なら問題ありませんが、β が {min} 未満の個体に替えると増幅領域に落ちます。経験則として {target} を 10〜20 に抑えるのが目安です。
+      </>
+    ),
+    deep: (ratio: React.ReactNode, overdrive: string, vce: string, pq: string) => (
+      <>
+        深飽和：{ratio} で、ベース電流は最低必要量の {overdrive} 倍あります。β が 50 しかない個体に替えても確実にオンになります。Vce はわずか {vce} V でランプは全開、トランジスタの損失も {pq} だけです。
+      </>
+    ),
+    title: "BJT スイッチラボ",
+    hint: "3.3 V のピンで NPN トランジスタを介して 12 V・約 100 mA のランプを制御します。ベース抵抗を大きくしていつ暗くなるか確かめ、β も下げてみてください。",
+    circuit: "マイコンのピンがベース抵抗を通して NPN トランジスタを駆動し、ランプと GND の間でスイッチする回路",
+    lamp: "ランプ",
+    pin: "ピン",
+    plotAria: "ベース電流に対するコレクタ電流の変化：まず β 倍で増え、その後負荷で頭打ちになる",
+    xLabel: "ベース電流 Ib (mA)",
+    yLabel: "コレクタ電流 Ic (mA)",
+    series: (beta: number, cap: string) => `Ic = ${beta} × Ib、上限 ${cap}`,
+    axisNote: "縦軸・横軸ともに対数目盛で、1目盛りが10倍です。斜めの区間が増幅領域、平らな部分が飽和領域です。",
+    vin: "ピン出力電圧",
+    rb: "ベース抵抗 Rb",
+    beta: "電流増幅率 β",
+    region: "動作領域",
+    cutoff: "遮断",
+    active: "増幅",
+    saturated: "飽和",
+    ib: "ベース電流 Ib",
+    ic: "コレクタ電流 Ic",
+    power: "トランジスタ消費電力",
+  },
 }
 
 /** A 3.3 V pin switches a 12 V lamp through an NPN transistor: choose the base resistor, watch cutoff / active / saturation. */

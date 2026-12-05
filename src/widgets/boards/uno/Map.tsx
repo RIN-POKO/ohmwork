@@ -31,6 +31,15 @@ const COPY = {
     headers: "Headers",
     blocks: { power: "Power", serial: "USB-to-serial", reset: "Auto-reset", mcu: "Main chip", led: "L LED" },
   },
+  ja: {
+    title: "基板全体：ブロックをクリックして移動",
+    hint: "Uno を分解するとこの数ブロックになります。読み終えたブロックにはチェックが付きます。",
+    label: "Arduino Uno の機能ブロック図：DC ジャックと USB ポートからの電源が電源切替を経てメイン IC に給電され、USB-シリアル変換 IC とメイン IC の間はシリアル線と自動リセットでつながり、メイン IC が L LED とピンヘッダを駆動する",
+    dc: "DC ジャック",
+    usb: "USB ポート",
+    headers: "ピンヘッダ",
+    blocks: { power: "電源", serial: "USB-シリアル", reset: "自動リセット", mcu: "メイン IC", led: "L LED" },
+  },
 }
 
 export function UnoMap() {

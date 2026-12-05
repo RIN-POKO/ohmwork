@@ -98,6 +98,41 @@ const COPY = {
     assumed: "Assuming 343 m/s",
     speed: "Speed of sound now",
   },
+  ja: {
+    blind: (us: string) => `2 cm 未満：反射波がわずか ${us} μs で戻ってきますが、送信側の 8 パルスは 200 μs かかり余韻も残っているため、受信側がどれが反射波か見分けられません。これが不感帯です。`,
+    tooFar: "4 m 超：反射波が弱すぎてモジュールが拾えず、Echo は約 38 ms でタイムアウトするまで High のままになります。プログラムはこの長いパルスを「6.5 m」と計算せず「測定不能」として扱う必要があります。",
+    tempOff: (temp: string, v: string, high: boolean, e: string) => `気温 ${temp} °C のとき音速は ${v} m/s ですが、プログラムは 343 m/s として計算しているため、結果が ${e} cm ${high ? "大きく" : "小さく"}なっています。正確に測るには気温を測って音速を補正します。`,
+    roundTrip: (total: number, ms: string, formula: React.ReactNode) => (
+      <>
+        音が合計 {total} cm を {ms} ms かけて往復しました。距離は{" "}
+        {formula} です。
+      </>
+    ),
+    title: "超音波測距実験台",
+    hint: "距離を動かして Echo パルスの幅が広がる様子を見てみましょう。アニメーションは 200倍スローです。障害物を 2 cm 以内に近づけたり、4 m より遠くへ動かしたりもしてみてください。",
+    scene: "超音波モジュールが障害物に向けてパルスを発射し、跳ね返ったエコーを受信する図",
+    send: "発",
+    receive: "受",
+    obstacle: (cm: number) => `障害物 ${cm} cm`,
+    timing: "Trig・超音波・Echo の3信号の時間変化",
+    time: "時間 (ms)",
+    sound: "超音波",
+    trig: "Trig：10 μs トリガパルス",
+    soundSeries: "超音波：送信波と反射波",
+    echoSeries: (ms: string) => `Echo：High 幅 ${ms} ms`,
+    about38: "約 38",
+    distance: "障害物までの距離",
+    airTemp: "気温",
+    echoWidth: "Echo の High 時間幅",
+    about38ms: "約 38 ms",
+    timeout: "タイムアウト",
+    roundTripTime: "音の往復時間",
+    computed: "プログラムが算出した距離",
+    unreliable: "信頼できない",
+    noReading: "測定不能",
+    assumed: "343 m/s で計算",
+    speed: "現在の音速",
+  },
 }
 
 /**

@@ -25,6 +25,12 @@ const COPY = {
     /* "Flyback diode" would run off the left edge (the label ends at x ≈ 83). */
     diode: "Flyback",
   },
+  ja: {
+    circuit: "マイコンのピンが 1 kΩ の抵抗を通して NPN トランジスタを駆動し、トランジスタがリレーコイルと GND の間をスイッチし、コイルの両端に還流ダイオードを逆並列で接続した回路",
+    coil: "リレーコイル",
+    coilCurrent: "約 70 mA",
+    diode: "還流",
+  },
 }
 
 export function RelayDriverFigure() {

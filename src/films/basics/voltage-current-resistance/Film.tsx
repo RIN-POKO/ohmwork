@@ -1,7 +1,8 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
@@ -9,6 +10,91 @@ const VOLT = trace.voltage
 const AMP = trace.current
 const MUTED = "var(--muted-foreground)"
 const LINE = "var(--border)"
+
+const COPY = {
+  zh: {
+    title: "电压、电流与电阻",
+    current: "电流",
+    voltage: "电压",
+    resistance: "电阻",
+    freeElec: "导线里的自由电子",
+    chargePerSec: "每秒流过这里的电荷",
+    unitAmp: "单位：安培（A）",
+    posHigh: "正极 · 高",
+    negLow: "负极 · 低",
+    copper: "铜导线：几乎不阻碍",
+    atoms: "材料里的原子挡着路",
+    unitOhm: "单位：欧姆（Ω）",
+    pump: "水泵",
+    battery: "电池",
+    wflow: "水流",
+    pipe: "细管子",
+    closedLoop: "闭合回路",
+    openLoop: "回路断开",
+    twoRules: "两条规律",
+    larger: "越大",
+    smaller: "越小",
+    tryIt: "动手试试",
+    useLab: "用下面的实验台",
+    vSlider: "电压滑块",
+    rSlider: "电阻滑块",
+    openSw: "断开开关",
+  },
+  ja: {
+    title: "電圧・電流・抵抗",
+    current: "電流",
+    voltage: "電圧",
+    resistance: "抵抗",
+    freeElec: "導線の中の自由電子",
+    chargePerSec: "1秒間にここを通過する電荷",
+    unitAmp: "単位：アンペア（A）",
+    posHigh: "プラス極 · 高",
+    negLow: "マイナス極 · 低",
+    copper: "銅線：ほとんど妨げない",
+    atoms: "材料中の原子が通り道を妨げる",
+    unitOhm: "単位：オーム（Ω）",
+    pump: "ポンプ",
+    battery: "電池",
+    wflow: "水流",
+    pipe: "細い管",
+    closedLoop: "閉回路",
+    openLoop: "回路が開く",
+    twoRules: "2つの法則",
+    larger: "大きい",
+    smaller: "小さい",
+    tryIt: "試してみよう",
+    useLab: "下のラボを使ってみましょう",
+    vSlider: "電圧スライダー",
+    rSlider: "抵抗スライダー",
+    openSw: "スイッチを開く",
+  },
+}
+
+const CAPTIONS_JA = [
+  "すべての回路は、電流・電圧・抵抗の3つの量で表せます。",
+  "金属の導線の中には自由電子があり、これらが一方向に流れると電流になります。",
+  "1秒間に通過する電荷が多いほど電流は大きくなり、単位はアンペアです。",
+  "電荷は勝手には動かず、押し出す力が必要です。この力が電圧です。",
+  "電圧は常に2点間の量で、電池のプラス極はマイナス極より 1.5 V 高くなっています。",
+  "電荷が材料を通るときは必ず妨げを受けます。これが抵抗で、単位はオームです。",
+  "水の流れにたとえると、ポンプが電池、水流が電流、細い管が抵抗にあたります。",
+  "電流は閉じたループの中だけを流れ、1か所でも切れるとゼロになります。",
+  "実験から、電圧が高いほど電流は大きく、抵抗が大きいほど電流は小さくなることがわかります。",
+  "下のラボで電圧と抵抗のスライダーを動かし、スイッチを切る操作も試してみてください。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "すべての回路は、電流・電圧・抵抗の3つの量で表せます。",
+  cur: "金属の導線の中には自由電子があり、これらが一方向に流れると電流になります。",
+  unit: "1秒間に通過する電荷が多いほど電流は大きくなり、単位はアンペアです。",
+  volt: "電荷は勝手には動かず、押し出す力が必要です。この力が電圧です。",
+  volt2: "電圧は常に2点間の量で、電池のプラス極はマイナス極より 1.5 V 高くなっています。",
+  res: "電荷が材料を通るときは必ず妨げを受けます。これが抵抗で、単位はオームです。",
+  water: "水の流れにたとえると、ポンプが電池、水流が電流、細い管が抵抗にあたります。",
+  loop: "電流は閉じたループの中だけを流れ、1か所でも切れるとゼロになります。",
+  rule: "実験から、電圧が高いほど電流は大きく、抵抗が大きいほど電流は小さくなることがわかります。",
+  outro: "下のラボで電圧と抵抗のスライダーを動かし、スイッチを切る操作も試してみてください。",
+}
 
 /*
  * 电压、电流与电阻, 62 s. Scenes, each keyed to the words that introduce it:
@@ -83,16 +169,17 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const cards = [
-    { x: 21, letter: "I", word: "电流", color: AMP, at: b.iI },
-    { x: 50, letter: "V", word: "电压", color: VOLT, at: b.iV },
-    { x: 79, letter: "R", word: "电阻", color: undefined, at: b.iR },
+    { x: 21, letter: "I", word: txt.current, color: AMP, at: b.iI },
+    { x: 50, letter: "V", word: txt.voltage, color: VOLT, at: b.iV },
+    { x: 79, letter: "R", word: txt.resistance, color: undefined, at: b.iR },
   ]
   const frame = enter(t, b.intro + 1.2, 0.6)
   return (
     <>
       <T x={50} y={12} size={7.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        电压、电流与电阻
+        {txt.title}
       </T>
       <Svg>
         {cards.map((c) => (
@@ -116,6 +203,7 @@ function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at
 // ── current ──────────────────────────────────────────────────────────────────
 
 function Current({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const speed = (s: number) => 7 * enter(s, b.flow, 0.7) * (1 + 1.4 * enter(s, b.more, 0.7))
   const phase = still ? 0 : integ(speed, b.flow, Math.max(t, b.flow))
   const pipe = enter(t, b.cur - 0.3, 0.8)
@@ -148,22 +236,22 @@ function Current({ t, b, still }: StageProps) {
         <path d="M70 12 V36" stroke={MUTED} strokeWidth={0.28} strokeDasharray="1 1" opacity={cross} />
       </Svg>
       <T x={26} y={39.5} size={2.6} color={MUTED} o={enter(t, b.elec, 0.5)}>
-        导线里的自由电子
+        {txt.freeElec}
       </T>
       <T x={70} y={39.5} size={2.6} color={MUTED} o={cross}>
-        每秒流过这里的电荷
+        {txt.chargePerSec}
       </T>
       <T x={65} y={9} size={3.6} font="var" color={AMP} o={enter(t, b.curI, 0.5)}>
         I
       </T>
       <T x={34} y={48} size={2.8} anchor="end" color={MUTED} o={enter(t, b.curI + 0.8)}>
-        电流 <V c={AMP}>I</V>
+        {txt.current} <V c={AMP}>I</V>
       </T>
       <T x={37} y={48} size={5} anchor="start" weight={600} color={AMP} o={enter(t, b.curI + 0.8)} className="tabular">
         {Math.round(amps)} A
       </T>
       <T x={92} y={48} size={2.8} anchor="end" color={MUTED} o={enter(t, b.amp)}>
-        单位：安培（A）
+        {txt.unitAmp}
       </T>
     </>
   )
@@ -234,6 +322,7 @@ function Plates({ x, mid, o, plus = 1 }: { x: number; mid: number; o: number; pl
 const VG: Geo = { L: 20, R: 46, T: 12, B: 42, mid: 27 }
 
 function Voltage({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const g = VG
   const y0 = g.mid - 6
   const y1 = g.mid + 6
@@ -270,7 +359,7 @@ function Voltage({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={g.L - 5} y={g.mid} size={3.2} anchor="end" color={MUTED} o={enter(t, b.voltV, 0.45)}>
-        电压 <V c={VOLT}>V</V>
+        {txt.voltage} <V c={VOLT}>V</V>
       </T>
       <T x={g.L + 3.2} y={20.5} size={3} color={VOLT} o={pts} weight={600}>
         +
@@ -279,10 +368,10 @@ function Voltage({ t, b, still }: StageProps) {
         −
       </T>
       <T x={60} y={11.5} size={2.6} anchor="start" color={MUTED} o={pts}>
-        正极 · 高
+        {txt.posHigh}
       </T>
       <T x={60} y={43} size={2.6} anchor="start" color={MUTED} o={pts}>
-        负极 · 低
+        {txt.negLow}
       </T>
       <T x={79} y={27.5} size={5.6} anchor="start" weight={600} color={VOLT} o={enter(t, b.v15, 0.5)} className="tabular">
         1.5 V
@@ -294,6 +383,7 @@ function Voltage({ t, b, still }: StageProps) {
 // ── resistance ───────────────────────────────────────────────────────────────
 
 function Resistance({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const slow = (s: number) => lerp(1, 0.22, easeInOut((s - b.block) / 0.7))
   const phaseA = still ? 0 : integ(() => 10, b.res, Math.max(t, b.res))
   const phaseB = still ? 0 : integ((s) => 10 * slow(s), b.res, Math.max(t, b.res))
@@ -323,16 +413,16 @@ function Resistance({ t, b, still }: StageProps) {
         {lane(42, phaseB, 7, still ? 0 : 0.5 + shake)}
       </Svg>
       <T x={8} y={10.5} size={2.8} anchor="start" color={MUTED} o={enter(t, b.res - 0.1, 0.5)}>
-        铜导线：几乎不阻碍
+        {txt.copper}
       </T>
       <T x={8} y={31.5} size={2.8} anchor="start" color={MUTED} o={enter(t, b.block, 0.5)}>
-        材料里的原子挡着路
+        {txt.atoms}
       </T>
       <T x={42} y={31.5} size={3.4} anchor="start" o={enter(t, b.resR, 0.45)}>
-        电阻 <V>R</V>
+        {txt.resistance} <V>R</V>
       </T>
       <T x={92} y={31.5} size={2.8} anchor="end" color={MUTED} o={enter(t, b.ohm, 0.45)}>
-        单位：欧姆（Ω）
+        {txt.unitOhm}
       </T>
     </>
   )
@@ -343,6 +433,7 @@ function Resistance({ t, b, still }: StageProps) {
 const WG: Geo = { L: 16, R: 42, T: 12, B: 45, mid: 28.5 }
 
 function Water({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const g = WG
   const y0 = g.mid - 6
   const y1 = g.mid + 6
@@ -385,9 +476,9 @@ function Water({ t, b, still }: StageProps) {
           <path d="M66 41.5 H71 M69.6 40.3 L71 41.5 L69.6 42.7" opacity={enter(t, b.pipe + 0.1)} />
         </g>
       </Svg>
-      {row(21.5, b.pump, "水泵", <>电池 · <V c={VOLT}>V</V></>)}
-      {row(31.5, b.wflow, "水流", <>电流 · <V c={AMP}>I</V></>)}
-      {row(41.5, b.pipe, "细管子", <>电阻 · <V>R</V></>)}
+      {row(21.5, b.pump, txt.pump, <>{txt.battery} · <V c={VOLT}>V</V></>)}
+      {row(31.5, b.wflow, txt.wflow, <>{txt.current} · <V c={AMP}>I</V></>)}
+      {row(41.5, b.pipe, txt.pipe, <>{txt.resistance} · <V>R</V></>)}
     </>
   )
 }
@@ -399,6 +490,7 @@ const SW0 = 28
 const SW1 = 36
 
 function Closed({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const g = CG
   const y0 = g.mid - 6
   const y1 = g.mid + 6
@@ -435,14 +527,14 @@ function Closed({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={31} y={50} size={2.8} color={MUTED} o={enter(t, b.closed, 0.45) * (1 - enter(t, b.cut - 0.1, 0.3))}>
-        闭合回路
+        {txt.closedLoop}
       </T>
       <T x={31} y={50} size={2.8} color={MUTED} o={enter(t, b.cut, 0.45)}>
-        回路断开
+        {txt.openLoop}
       </T>
-      <Readout y={18} label="电压" letter="V" color={VOLT} o={rowO(b.loop - 0.2)} value="5 V" />
-      <Readout y={28} label="电阻" letter="R" o={rowO(b.loop)} value="1 kΩ" />
-      <Readout y={38} label="电流" letter="I" color={AMP} o={rowO(b.closed)} value={`${Math.round(mA)} mA`} />
+      <Readout y={18} label={txt.voltage} letter="V" color={VOLT} o={rowO(b.loop - 0.2)} value="5 V" />
+      <Readout y={28} label={txt.resistance} letter="R" o={rowO(b.loop)} value="1 kΩ" />
+      <Readout y={38} label={txt.current} letter="I" color={AMP} o={rowO(b.closed)} value={`${Math.round(mA)} mA`} />
       <Svg>
         <g stroke={LINE} strokeWidth={0.12}>
           <path d="M62 23 H90" opacity={rowO(b.loop)} />
@@ -475,6 +567,7 @@ function Bar({ x, h, color, o }: { x: number; h: number; color: string; o: numbe
 }
 
 function Rules({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const left = enter(t, b.rule - 0.2, 0.5)
   const right = enter(t, b.rhigh - 0.8, 0.5)
   const vH = glide(t, b.vhigh, 9, 25, 0.8)
@@ -489,7 +582,7 @@ function Rules({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={50} y={8} size={2.8} color={MUTED} o={enter(t, b.rule - 0.2, 0.5)}>
-        两条规律
+        {txt.twoRules}
       </T>
       <Svg>
         <path d="M50 14 V46" stroke={LINE} strokeWidth={0.2} opacity={right} />
@@ -503,22 +596,22 @@ function Rules({ t, b }: Pick<StageProps, "t" | "b">) {
         {arrow(75, enter(t, b.ilow - 0.2, 0.4))}
       </Svg>
       <T x={14} y={47.5} size={2.8} color={MUTED} o={left}>
-        电压 <V c={VOLT}>V</V>
+        {txt.voltage} <V c={VOLT}>V</V>
       </T>
       <T x={36} y={47.5} size={2.8} color={MUTED} o={left}>
-        电流 <V c={AMP}>I</V>
+        {txt.current} <V c={AMP}>I</V>
       </T>
       <T x={64} y={47.5} size={2.8} color={MUTED} o={right}>
-        电阻 <V>R</V>
+        {txt.resistance} <V>R</V>
       </T>
       <T x={86} y={47.5} size={2.8} color={MUTED} o={right}>
-        电流 <V c={AMP}>I</V>
+        {txt.current} <V c={AMP}>I</V>
       </T>
       <T x={25} y={24} size={3} weight={600} color={AMP} o={enter(t, b.ihigh, 0.4)}>
-        越大
+        {txt.larger}
       </T>
       <T x={75} y={24} size={3} weight={600} color={AMP} o={enter(t, b.ilow, 0.4)}>
-        越小
+        {txt.smaller}
       </T>
     </>
   )
@@ -527,23 +620,24 @@ function Rules({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── outro ────────────────────────────────────────────────────────────────────
 
 function Outro({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const chip = "rounded-full border border-input px-[1em] py-[0.5em]"
   return (
     <>
       <T x={50} y={17} size={6} weight={600} o={enter(t, b.outro - 0.25, 0.5)} dy={rise(b.outro - 0.25)}>
-        动手试试
+        {txt.tryIt}
       </T>
       <T x={50} y={26} size={2.8} color={MUTED} o={enter(t, b.outro + 0.4, 0.5)}>
-        用下面的实验台
+        {txt.useLab}
       </T>
       <T x={25} y={36} size={3} color={VOLT} className={chip} o={enter(t, b.drag, 0.5)} dy={rise(b.drag, 1)}>
-        电压滑块
+        {txt.vSlider}
       </T>
       <T x={50} y={36} size={3} className={chip} o={enter(t, b.drag + 0.9, 0.5)} dy={rise(b.drag + 0.9, 1)}>
-        电阻滑块
+        {txt.rSlider}
       </T>
       <T x={75} y={36} size={3} color={AMP} className={chip} o={enter(t, b.sw - 0.2, 0.5)} dy={rise(b.sw - 0.2, 1)}>
-        断开开关
+        {txt.openSw}
       </T>
       <Svg>
         <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -563,5 +657,6 @@ export const film: FilmDef = {
 }
 
 export default function VoltageCurrentResistanceFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

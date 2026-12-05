@@ -1,10 +1,107 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { Capacitor, Chip, Diode, Led, Resistor, Switch } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, FG, GOOD, Hl, MUTED, SECOND, VOLT, riseAt } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "原理图怎么读",
+    subtitle: "按功能，一块一块读",
+    outroTitle: "走一遍这块板",
+    outroSub: "选 SDA，看那根没画的线",
+    schematic: "原理图",
+    closeConnected: "挨在一起，相连",
+    pcbBoard: "电路板",
+    farApart: "实际隔得很远",
+    mcu: "单片机",
+    sensor: "传感器",
+    farNoWire: "隔得远，中间一根线都没有",
+    sameLabelSameNet: "同名网络标号，就是同一个网络",
+    pinNameNote: "PC1 是引脚名",
+    netNameNote: "SDA 是网络名",
+    dotConnected: "有圆点：相连",
+    noDotCross: "没有圆点：跨过去",
+    crossing: "交叉",
+    power: "电源",
+    gndEveryChip: "地：每个芯片都要接",
+    mainChip: "主芯片",
+    input: "输入",
+    output: "输出",
+    comm: "通信",
+    sigLR: "信号 左进右出",
+    powerTop: "电源在上",
+    gndBottom: "地在下",
+    bom: "物料清单",
+    refCol: "位号",
+    valCol: "阻值",
+    pkgCol: "封装",
+    silkscreen: "电路板丝印",
+    bomNote: "三处靠同一个位号对应",
+  },
+  ja: {
+    title: "回路図の読み方",
+    subtitle: "機能ごとにブロックで読む",
+    outroTitle: "この基板をたどってみよう",
+    outroSub: "SDA を選んで描かれていない配線を見よう",
+    schematic: "回路図",
+    closeConnected: "隣り合い、つながっている",
+    pcbBoard: "プリント基板",
+    farApart: "実際は遠く離れている",
+    mcu: "マイコン",
+    sensor: "センサー",
+    farNoWire: "離れていて間に線がない",
+    sameLabelSameNet: "同じ名前のネットラベルは同じネット",
+    pinNameNote: "PC1 はピン名",
+    netNameNote: "SDA はネット名",
+    dotConnected: "丸い点あり：接続",
+    noDotCross: "丸い点なし：交差のみ",
+    crossing: "交差",
+    power: "電源",
+    gndEveryChip: "GND：すべての IC に接続",
+    mainChip: "メイン IC",
+    input: "入力",
+    output: "出力",
+    comm: "通信",
+    sigLR: "信号は左から入り右へ出る",
+    powerTop: "電源は上",
+    gndBottom: "GND は下",
+    bom: "部品表（BOM）",
+    refCol: "番号",
+    valCol: "定数",
+    pkgCol: "パッケージ",
+    silkscreen: "基板シルク",
+    bomNote: "3つは同じリファレンス番号で対応する",
+  },
+}
+
+const CAPTIONS_JA = [
+  "記号が読めるようになっても、図面全体が読めるとは限りません。",
+  "この課では1枚の回路図を最後まで読み解く方法を学びます。",
+  "回路図は誰と誰がつながっているかだけを描き、基板上の位置は描きません。",
+  "離れた2点も線を引かずに同じ名前のネットラベルを貼ればつながります。",
+  "2本の線が交差するとき、丸い点があれば接続、点がなければただ跨いでいるだけです。",
+  "読む順番が決まっています。まず電源、次にグランド、そしてメイン IC です。",
+  "続いて入力と出力を見て、最後に何の通信方式を使っているかを確認します。",
+  "慣習として信号は左から右へ、電源は上、グランドは下に描かれます。",
+  "図面のリファレンス番号は部品表の1行、そして基板シルクの1か所に対応します。",
+  "下の小さな基板を順番にたどり、SDA を選んで描かれていない線を見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "記号が読めるようになっても、図面全体が読めるとは限りません。この課では1枚の回路図を最後まで読み解く方法を学びます。",
+  conn: "回路図は誰と誰がつながっているかだけを描き、基板上の位置は描きません。",
+  label: "離れた2点も線を引かずに同じ名前のネットラベルを貼ればつながります。",
+  cross: "2本の線が交差するとき、丸い点があれば接続、点がなければただ跨いでいるだけです。",
+  order: "読む順番が決まっています。まず電源、次にグランド、そしてメイン IC です。",
+  io: "続いて入力と出力を見て、最後に何の通信方式を使っているかを確認します。",
+  habit: "慣習として信号は左から右へ、電源は上、グランドは下に描かれます。",
+  bom: "図面のリファレンス番号は部品表の1行、そして基板シルクの1か所に対応します。",
+  outro: "下の小さな基板を順番にたどり、SDA を選んで描かれていない線を見てみましょう。",
+}
 
 /*
  * 原理图怎么读, ~55 s. Scenes, each keyed to its line:
@@ -13,6 +110,7 @@ import audio from "./audio.mp3"
  *   → R3 on the schematic, in the BOM, on the silkscreen → "walk it, pick SDA".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const title = span(t, 0.25, b.conn - 0.45)
   const conn = span(t, b.conn - 0.25, b.label - 0.35)
   const label = span(t, b.label - 0.25, b.cross - 0.45)
@@ -26,10 +124,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={19} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          原理图怎么读
+          {c.title}
         </T>
         <T x={50} y={28.5} size={2.8} color={MUTED} o={enter(t, b.intro + 1.0)}>
-          按功能，一块一块读
+          {c.subtitle}
         </T>
         <Svg>
           <g opacity={enter(t, b.intro + 1.2)}>
@@ -69,10 +167,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={16} size={6} weight={600} dy={rise(b.outro)}>
-          走一遍这块板
+          {c.outroTitle}
         </T>
         <T x={50} y={24} size={2.8} color={MUTED} o={enter(t, b.sda - 0.4)} dy={rise(b.sda - 0.4, 1)}>
-          选 SDA，看那根没画的线
+          {c.outroSub}
         </T>
         <Svg>
           <path d="M37 36 H63" stroke={SECOND} strokeWidth={0.3} strokeDasharray="1.2 1" opacity={enter(t, b.sda)} />
@@ -103,6 +201,7 @@ function Tag({ x, y, o, color = SECOND, anchor = "middle", children }: { x: numb
 // ── schematic vs board ───────────────────────────────────────────────────────
 
 function Conn({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const sch = enter(t, b.conn, 0.5)
   const wire = enter(t, b.links - 0.1, 0.6)
@@ -112,7 +211,7 @@ function Conn({ t, b, still }: StageProps) {
   return (
     <>
       <T x={25} y={13} size={2.6} color={MUTED} o={sch}>
-        原理图
+        {c.schematic}
       </T>
       <Svg>
         <Sym x={12} y={30} scale={0.26} opacity={sch}>
@@ -132,10 +231,10 @@ function Conn({ t, b, still }: StageProps) {
         <Draw d="M64 20.7 C72 20.7 74 38 85 39" p={trace} stroke={AMP} strokeWidth={0.5} />
       </Svg>
       <T x={25} y={44} size={2.6} o={enter(t, b.links)} color={AMP} weight={600}>
-        挨在一起，相连
+        {c.closeConnected}
       </T>
       <T x={75} y={13} size={2.6} color={MUTED} o={board}>
-        电路板
+        {c.pcbBoard}
       </T>
       <T x={63} y={26} size={2.4} o={board}>
         R1
@@ -144,7 +243,7 @@ function Conn({ t, b, still }: StageProps) {
         U1
       </T>
       <T x={75} y={49} size={2.6} o={enter(t, b.pos - 0.2)} dy={rise(b.pos - 0.2, 1)} weight={600}>
-        实际隔得很远
+        {c.farApart}
       </T>
     </>
   )
@@ -153,6 +252,7 @@ function Conn({ t, b, still }: StageProps) {
 // ── net labels ───────────────────────────────────────────────────────────────
 
 function Labels({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const chips = enter(t, b.label, 0.5)
   const lab = enter(t, b.lab, 0.4)
@@ -175,10 +275,10 @@ function Labels({ t, b, still }: StageProps) {
         <path d="M44 28 C48 22 52 22 56 28" stroke={SECOND} strokeWidth={0.3} strokeDasharray="1.2 1" opacity={join * (still ? 0.8 : pulse)} />
       </Svg>
       <T x={20} y={17} size={2.6} weight={600} o={chips}>
-        单片机
+        {c.mcu}
       </T>
       <T x={80} y={17} size={2.6} weight={600} o={chips}>
-        传感器
+        {c.sensor}
       </T>
       <Tag x={34.5} y={28} o={lab} anchor="start">
         SDA
@@ -187,16 +287,16 @@ function Labels({ t, b, still }: StageProps) {
         SDA
       </Tag>
       <T x={50} y={40} size={2.6} color={MUTED} o={span(t, b.far, b.lab + 0.6, 0.4, 0.3)} dy={rise(b.far, 1)}>
-        隔得远，中间一根线都没有
+        {c.farNoWire}
       </T>
       <T x={50} y={40} size={2.8} weight={600} color={SECOND} o={enter(t, b.join)} dy={rise(b.join, 1)}>
-        同名网络标号，就是同一个网络
+        {c.sameLabelSameNet}
       </T>
       <T x={20} y={46} size={2.4} color={MUTED} o={enter(t, b.far + 0.3)}>
-        PC1 是引脚名
+        {c.pinNameNote}
       </T>
       <T x={80} y={46} size={2.4} color={MUTED} o={enter(t, b.far + 0.3)}>
-        SDA 是网络名
+        {c.netNameNote}
       </T>
     </>
   )
@@ -205,6 +305,7 @@ function Labels({ t, b, still }: StageProps) {
 // ── crossings ────────────────────────────────────────────────────────────────
 
 function Cross({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const l = enter(t, b.cross + 0.1, 0.6)
   const dot = enter(t, b.dot - 0.1, 0.3)
@@ -224,16 +325,16 @@ function Cross({ t, b, still }: StageProps) {
         <Hl x={69} y={24} w={12} h={12} o={no} color={MUTED} />
       </Svg>
       <T x={25} y={50} size={3.2} weight={600} color={GOOD} o={dot} dy={rise(b.dot, 1)}>
-        有圆点：相连
+        {c.dotConnected}
       </T>
       <T x={75} y={50} size={3.2} weight={600} color={MUTED} o={no} dy={rise(b.nodot, 1)}>
-        没有圆点：跨过去
+        {c.noDotCross}
       </T>
       <T x={25} y={11} size={2.6} color={MUTED} o={l}>
-        交叉
+        {c.crossing}
       </T>
       <T x={75} y={11} size={2.6} color={MUTED} o={r}>
-        交叉
+        {c.crossing}
       </T>
     </>
   )
@@ -245,6 +346,7 @@ const RAIL = 8
 const GND = 47
 
 function Board({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const w = enter(t, b.order, 1.8)
   const parts = enter(t, b.order + 0.2, 0.8)
@@ -318,7 +420,7 @@ function Board({ t, b, still }: StageProps) {
       </Svg>
 
       <T x={2.5} y={RAIL + 5.2} size={2.4} weight={600} anchor="start" color={VOLT} o={hl(0)}>
-        电源
+        {c.power}
       </T>
       <T x={2.5} y={30.5} size={2.2} color={MUTED} o={parts} anchor="start">
         USB 5V
@@ -330,19 +432,19 @@ function Board({ t, b, still }: StageProps) {
         GND
       </T>
       <T x={50} y={51} size={2.4} weight={600} color={FG} o={hl(1) * (1 - enter(t, b.lr - 0.1, 0.3))}>
-        地：每个芯片都要接
+        {c.gndEveryChip}
       </T>
       <T x={44} y={15.8} size={2.4} weight={600} color={AMP} o={hl(2)}>
-        主芯片
+        {c.mainChip}
       </T>
       <T x={24} y={40} size={2.4} weight={600} color={GOOD} o={hl(3)}>
-        输入
+        {c.input}
       </T>
       <T x={73} y={26} size={2.4} weight={600} color={GOOD} o={hl(4)}>
-        输出
+        {c.output}
       </T>
       <T x={90.5} y={32} size={2.4} weight={600} color={SECOND} o={hl(5)}>
-        通信
+        {c.comm}
       </T>
       <T x={61} y={23.8} size={2.4} weight={600} color={SECOND} o={sda} anchor="start">
         SDA
@@ -351,13 +453,13 @@ function Board({ t, b, still }: StageProps) {
         SDA
       </T>
       <T x={50} y={52} size={2.4} color={MUTED} o={habits} dy={rise(b.lr, 0.8)}>
-        信号 左进右出
+        {c.sigLR}
       </T>
       <T x={62} y={3.8} size={2.4} weight={600} color={VOLT} o={up} dy={rise(b.up, 0.8)}>
-        电源在上
+        {c.powerTop}
       </T>
       <T x={93.5} y={GND} size={2.4} weight={600} o={up} dy={rise(b.up, 0.8)}>
-        地在下
+        {c.gndBottom}
       </T>
     </>
   )
@@ -366,6 +468,7 @@ function Board({ t, b, still }: StageProps) {
 // ── schematic ↔ BOM ↔ silkscreen ─────────────────────────────────────────────
 
 function Bom({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const sch = enter(t, b.bom, 0.5)
   const ref = enter(t, b.ref, 0.4)
@@ -395,19 +498,19 @@ function Bom({ t, b, still }: StageProps) {
         10k
       </T>
       <T x={18} y={13} size={2.6} color={MUTED} o={sch}>
-        原理图
+        {c.schematic}
       </T>
       <T x={50} y={13} size={2.6} color={MUTED} o={row} dy={rise(b.bomRow, 1)}>
-        物料清单
+        {c.bom}
       </T>
       <T x={39} y={22.5} size={2.2} color={MUTED} o={row}>
-        位号
+        {c.refCol}
       </T>
       <T x={50} y={22.5} size={2.2} color={MUTED} o={row}>
-        阻值
+        {c.valCol}
       </T>
       <T x={61} y={22.5} size={2.2} color={MUTED} o={row}>
-        封装
+        {c.pkgCol}
       </T>
       <T x={39} y={30} size={3.2} weight={600} color={VOLT} o={row}>
         R3
@@ -419,13 +522,13 @@ function Bom({ t, b, still }: StageProps) {
         0603
       </T>
       <T x={83} y={13} size={2.6} color={MUTED} o={pcb} dy={rise(b.pcb - 0.2, 1)}>
-        电路板丝印
+        {c.silkscreen}
       </T>
       <T x={83} y={36.6} size={2.4} weight={600} color={VOLT} o={pcb}>
         R3
       </T>
       <T x={50} y={49} size={2.6} color={MUTED} o={enter(t, b.pcb + 0.2)} dy={rise(b.pcb + 0.2, 1)}>
-        三处靠同一个位号对应
+        {c.bomNote}
       </T>
     </>
   )
@@ -440,7 +543,8 @@ export const film: FilmDef = {
 }
 
 export default function ReadingSchematicsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }
 
 void Diode

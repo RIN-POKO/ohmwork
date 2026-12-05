@@ -32,6 +32,7 @@ export interface TourProps {
 const COPY = {
   zh: { whole: "整块", blocks: "功能块", read: "读这一节", colon: "：" },
   en: { whole: "Whole board", blocks: "Blocks", read: "Read this section", colon: ": " },
+  ja: { whole: "全体", blocks: "機能ブロック", read: "この節を読む", colon: "：" },
 }
 
 export function BoardTour({ Scene, tour, blocks, go }: TourProps & { Scene: React.ComponentType<BoardSceneProps>; tour: Tour }) {

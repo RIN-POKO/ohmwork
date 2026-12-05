@@ -17,6 +17,10 @@ export const SITE = {
     title: "Ohmwork · Learn electronics by nudging circuits",
     description: "Ohmwork teaches electronics with simulations and animations you can drag and tune: from voltage and current to sensors, radio and PCB design, one step at a time.",
   },
+  ja: {
+    title: "Ohmwork · 手を動かして学ぶインタラクティブ電子回路講座",
+    description: "Ohmworkは、ドラッグして調整できるシミュレーションとアニメーションで電子回路を学ぶ講座です。電圧・電流の基礎からセンサー、無線・RF、基板設計まで順を追って学べます。",
+  },
   /** 1200 × 630, made by `npx jim-learn-og site` */
   image: "/og.png",
   imageEn: "/og-en.png",
@@ -28,5 +32,5 @@ export const SITE = {
   /** The brand mark's stroke (a wave through a resistor's zigzag), drawn on a filled 24 × 24 rounded square. */
   mark: "M3.5 12H7L8.5 7.5L11.5 16.5L14.5 7.5L16 12H20.5",
   devPort: 5273,
-  published: { en: true },
+  published: { en: true, ja: true },
 } satisfies SiteConfig

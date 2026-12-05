@@ -56,6 +56,27 @@ const COPY = {
     short: (fc: string, at20k: string, gain: string) =>
       `The bandwidth is down to ${fc}, short of 20 kHz: the high end of audio is amplified only ${at20k} times here, not ${gain} times. Use an op-amp with a higher GBW, or split the gain over two stages.`,
   },
+  ja: {
+    title: "利得を上げるほど帯域幅は狭くなる",
+    hint: "利得を上げて平らな区間がどう短くなるか見てみましょう。より高速なオペアンプへの切り替えも試してみてください。",
+    xLabel: "周波数 (Hz)",
+    yLabel: "利得 (dB)",
+    openLoop: "オペアンプ単体のオープンループゲイン",
+    closedLoop: "増幅回路として組んだときの利得",
+    gainSet: "設定した利得",
+    times: (g: string) => `${g} 倍`,
+    part: "オペアンプ型番",
+    gbw: "利得帯域幅積 GBW",
+    bandwidth: "帯域幅（−3 dB）",
+    bandwidthSub: "≈ GBW ÷ 利得",
+    at20k: "20 kHz での実際の利得",
+    constant: (formula: React.ReactNode) => (
+      <>
+        {formula}：利得と帯域幅の積はほぼ一定に保たれます。帯域内では利得が平らで、それを超えるとオープンループの線に沿って落ちていきます。
+      </>
+    ),
+    short: (fc: string, at20k: string, gain: string) => `帯域幅が ${fc} しかなく 20 kHz に届いていません。オーディオの高域は ${gain} 倍ではなく ${at20k} 倍にしか増幅されません。GBW の高いオペアンプに替えるか、2段に分けて増幅してください。`,
+  },
 }
 
 /**

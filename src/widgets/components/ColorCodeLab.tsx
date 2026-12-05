@@ -117,6 +117,39 @@ const COPY = {
       </>
     ),
   },
+  ja: {
+    names: { black: "黒", brown: "茶", red: "赤", orange: "橙", yellow: "黄", green: "緑", blue: "青", violet: "紫", grey: "灰", white: "白", gold: "金", silver: "銀" },
+    tags: { black: "黒", brown: "茶", red: "赤", orange: "橙", yellow: "黄", green: "緑", blue: "青", violet: "紫", grey: "灰", white: "白", gold: "金", silver: "銀" },
+    roleName: {
+      "4": ["1桁目", "2桁目", "乗数", "許容差"],
+      "5": ["1桁目", "2桁目", "3桁目", "乗数", "許容差"],
+    } as Record<Count, string[]>,
+    title: "カラーコード読取器",
+    hint: "まず 4本帯か 5本帯を選び、それぞれの帯の色を選んでください。5 kΩ を作ってみるとどうなるかも試してみましょう。",
+    picture: (count: string, names: string[]) => `${count}本帯の抵抗器、色は順に ${names.join("・")}`,
+    readFrom: "帯が寄っている側から読む →",
+    bandCount: "帯の本数",
+    fourBands: "4本帯",
+    fiveBands: "5本帯",
+    band: (n: number, role: string) => `第${n}帯 · ${role}`,
+    bandColor: (n: number) => `第${n}帯の色`,
+    value: "抵抗値",
+    tolerance: "許容差",
+    range: "合格範囲",
+    standardValue: (series: string) => `${series} 標準値`,
+    yes: "はい",
+    no: "いいえ",
+    standard: (sum: React.ReactNode, tol: number, lo: string, hi: string, series: string) => (
+      <>
+        {sum}、許容差 ±{tol}%：実測値が {lo} から {hi} の間にあれば合格です。{series} 系列の標準値なので購入できます。
+      </>
+    ),
+    nonStandard: (sum: React.ReactNode, series: string, below: string, above: string) => (
+      <>
+        {sum}。読み方は合っていますが、{series} 系列にないため市販品はほとんど見つかりません。最も近い標準値は {below} と {above} です。
+      </>
+    ),
+  },
 }
 /** Band centres along the body (which spans x = 62 … 238). The tolerance band sits apart, as on the real part. */
 const BAND_X: Record<Count, number[]> = {

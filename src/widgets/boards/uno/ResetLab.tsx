@@ -54,6 +54,29 @@ const COPY = {
       noClamp: "Without D2, DTR's jump comes straight through and RESET shoots up to nearly 10 V, beyond what the 328P's pins can withstand.",
     },
   },
+  ja: {
+    title: "RESET ピンの電圧",
+    hint: "「ポートを開く」または「ポートを閉じる」を選び、C5 の容量を変えたり D2 を外したりして RESET の変化を見てみましょう。",
+    plot: "DTR と RESET の時間に対する電圧変化",
+    time: "時間 (ms)",
+    volts: "電圧 (V)",
+    dtr: "DTR",
+    reset: "RESET",
+    event: "パソコンの操作",
+    open: "ポートを開く",
+    close: "ポートを閉じる",
+    c5: "C5",
+    d2: "D2 を実装",
+    tau: "時定数 τ = R × C",
+    low: "RESET が 1 V 未満の時間",
+    peak: "RESET の最大値",
+    notes: {
+      open: (low: string) => `DTR が落ちた瞬間に RESET も 0 V へ引き下げられ、RC カーブに沿って 5 V へ戻ります。1 V 未満に留まる時間は約 ${low} で、328P のリセットには数マイクロ秒あれば十分なので余裕です。`,
+      tiny: (low: string) => `C5 が小さすぎます。RESET が Low になる時間は約 ${low} しかなく、リセットはかろうじて動く程度で、これより小さいと不安定になります。`,
+      close: "DTR が 5 V に戻ると D2 が導通して RESET を約 5.6 V にクランプし、その後ゆっくり 5 V へ落ち着きます。",
+      noClamp: "D2 がないと DTR の立ち上がりがそのまま伝わり、RESET が 10 V 近くまで跳ね上がって 328P ピンの耐圧を超えます。",
+    },
+  },
 }
 
 export function UnoResetLab() {

@@ -25,6 +25,11 @@ const COPY = {
     master: "MCU",
     display: "LCD",
   },
+  ja: {
+    figure: "1つの SPI マスターに2つのスレーブを接続した図：SCK・MOSI・MISO の3本を共有し、各スレーブに専用のチップセレクト線がある",
+    master: "マスター",
+    display: "液晶",
+  },
 }
 
 /** One SPI master, two slaves: three shared lines plus a chip-select wire of its own for each slave. */

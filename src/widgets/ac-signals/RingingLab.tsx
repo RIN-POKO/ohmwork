@@ -90,6 +90,42 @@ const COPY = {
     rise: "Rise time",
     riseSub: "From 10% to 90%",
   },
+  ja: {
+    over: (ns: number) => `${ns} ns 超`,
+    wild: (r: string, q: string, peak: string, limit: number) => `R = ${r}、Q = ${q}：電圧が ${peak} まで跳ね上がってから折り返し、何周期も振動しています。3.3 V 系 IC のピン耐圧は通常 ${limit} V までなので、それを超えた分はピンの保護ダイオードに流れ込みます。`,
+    over36: (r: string, overshoot: string, peak: string, limit: number) => `R = ${r}：まだ ${overshoot} のオーバーシュートがあり、ピークは ${peak} で ${limit} V を超えています。もう少し抵抗を増やすと抑えられます。`,
+    noOvershoot: "オーバーシュートなし",
+    smallOvershoot: (p: string) => `オーバーシュートはわずか ${p}`,
+    clean: (r: string, overshoot: string, rise: string, critical: React.ReactNode) => (
+      <>
+        R = {r}：{overshoot} でエッジがきれいになり、立ち上がり時間は {rise} です。抵抗が {critical} に達すると振動がちょうど止まります。
+      </>
+    ),
+    slow: (r: string, rise: string) => `R = ${r}：リンギングは消えましたが、エッジが ${rise} まで鈍っています。抵抗をこれ以上大きくすると、高速信号が次のビットまでに所定のレベルへ届かなくなります。`,
+    title: "エッジのリンギング",
+    hint: "駆動側が理想的な 0 → 3.3 V のステップを出力します。回路の抵抗を動かして、受信側の波形が激しい振動からきれいな立ち上がり、さらに鈍い立ち上がりへ変わる様子を見てみましょう。",
+    circuit: "駆動側が直列抵抗と配線インダクタンスを通して、対 GND 容量を持つ受信側につながる回路",
+    resistor: "回路抵抗",
+    inductor: "配線 L",
+    capacitor: "負荷 C",
+    driver: "駆動側",
+    receiver: "受信側",
+    xLabel: "時間 (ns)",
+    yLabel: "電圧 (V)",
+    ideal: "駆動側（理想ステップ）",
+    actual: "受信側が実際に見る波形",
+    limit: (v: number) => `ピン上限 ${v} V`,
+    slider: "回路抵抗 R（出力ピン内部抵抗 + 外付け直列抵抗）",
+    peak: "ピーク電圧",
+    overshoot: (p: string) => `オーバーシュート ${p}`,
+    q: "Q値",
+    ringFreq: "リンギング周波数",
+    noRing: "振動なし",
+    lcFreq: (f: string) => `LC 共振周波数 ${f}`,
+    damped: "十分なダンピング",
+    rise: "立ち上がり時間",
+    riseSub: "10% から 90% まで",
+  },
 }
 
 /** Voltage across C, t seconds after a 0 → 1 step into the series R-L-C. Closed form for every damping ratio. */

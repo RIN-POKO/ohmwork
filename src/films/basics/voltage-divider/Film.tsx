@@ -1,13 +1,102 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Sub, Svg, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Sub, Svg, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Flow, Ground, LINE, MUTED, VOLT, integ, zig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const GOOD = trace.good
 const BAD = trace.power
+
+const COPY = {
+  zh: {
+    title: "分压器与基尔霍夫定律",
+    supply: "电源",
+    pinMax: "引脚最多承受",
+    output: "输出",
+    voltageAcross: "上的电压",
+    vout: "输出电压",
+    vin: "输入电压",
+    ratioOfTotal: "占总电阻的比例",
+    aroundLoop: "沿回路走一圈",
+    batRise: "电池升高",
+    resDrop: "电阻降低",
+    node: "节点",
+    load: "负载",
+    pulledDown: "被拉低",
+    loadDiv: "负载 ÷",
+    unloaded: "空载",
+    tenTimes: "十倍",
+    mostlySteady: "基本稳住",
+    only3Pct: "只低 3%",
+    adcTitle: "给读数的引脚",
+    adcSub: "12 V 电池 → 3 V，送进 ADC",
+    powTitle: "给模块供电",
+    powSub: "耗电一变，输出就乱跳",
+    tryIt: "动手试试",
+    useTwoLabs: "用下面的两个实验台",
+    nodeLab: "节点实验台：电流定律",
+    divLab: "分压器实验台",
+  },
+  ja: {
+    title: "分圧回路とキルヒホッフの法則",
+    supply: "電源",
+    pinMax: "ピンの最大定格",
+    output: "出力",
+    voltageAcross: "の両端電圧",
+    vout: "出力電圧",
+    vin: "入力電圧",
+    ratioOfTotal: "が全抵抗に占める割合",
+    aroundLoop: "閉回路を一周する",
+    batRise: "電池で上昇",
+    resDrop: "抵抗で降下",
+    node: "ノード",
+    load: "負荷",
+    pulledDown: "低下する",
+    loadDiv: "負荷 ÷",
+    unloaded: "無負荷",
+    tenTimes: "10倍",
+    mostlySteady: "ほぼ安定",
+    only3Pct: "わずか 3% 低下",
+    adcTitle: "読み取り用ピンに使う",
+    adcSub: "12 V 電池 → 3 V にして ADC へ",
+    powTitle: "モジュールの電源にする",
+    powSub: "消費電流が変わると出力が乱れる",
+    tryIt: "試してみよう",
+    useTwoLabs: "下の2つのラボを使ってみましょう",
+    nodeLab: "ノードラボ：電流則",
+    divLab: "分圧回路ラボ",
+  },
+}
+
+const CAPTIONS_JA = [
+  "電源は 5 V しかないのに、IC のピンは 3.3 V までしか受けられないことがあります。",
+  "抵抗2本だけで解決できます。",
+  "2本の抵抗を直列につなぎ、その間から線を引き出すと、下の抵抗の電圧が出力になります。",
+  "出力電圧は、入力電圧に「下の抵抗が全体の抵抗に占める割合」を掛けた値です。",
+  "5 V に 10 kΩ と 20 kΩ をつなぐと、出力は 3.33 V になります。",
+  "回路を一周すると上昇と降下が等しくなります。1.67 V 足す 3.33 V で 5 V です。",
+  "もう1つの法則は接続点（ノード）についてです。流れ込む電流は流れ出る電流と等しくなります。",
+  "出力に負荷をつなぐと、負荷が下の抵抗と並列になり、出力電圧が下がります。",
+  "負荷抵抗が下の抵抗の10倍以上あれば、出力はほぼ安定します。",
+  "分圧回路は読み取り用の入力ピンには使えますが、モジュールの電源には使えません。",
+  "下のノードラボで電流則を確かめ、続いて分圧回路ラボを試してみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "電源は 5 V しかないのに、IC のピンは 3.3 V までしか受けられないことがあります。抵抗2本だけで解決できます。",
+  build: "2本の抵抗を直列につなぎ、その間から線を引き出すと、下の抵抗の電圧が出力になります。",
+  form: "出力電圧は、入力電圧に「下の抵抗が全体の抵抗に占める割合」を掛けた値です。",
+  ex: "5 V に 10 kΩ と 20 kΩ をつなぐと、出力は 3.33 V になります。",
+  kvl: "回路を一周すると上昇と降下が等しくなります。1.67 V 足す 3.33 V で 5 V です。",
+  kcl: "もう1つの法則は接続点（ノード）についてです。流れ込む電流は流れ出る電流と等しくなります。",
+  ld: "出力に負荷をつなぐと、負荷が下の抵抗と並列になり、出力電圧が下がります。",
+  ten: "負荷抵抗が下の抵抗の10倍以上あれば、出力はほぼ安定します。",
+  use: "分圧回路は読み取り用の入力ピンには使えますが、モジュールの電源には使えません。",
+  outro: "下のノードラボで電流則を確かめ、続いて分圧回路ラボを試してみましょう。",
+}
 
 /** R with a subscript digit, for inline use. */
 function Rn({ n, c }: { n: string; c?: string }) {
@@ -86,23 +175,24 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const pair = enter(t, b.two, 0.5)
   return (
     <>
       <T x={50} y={12} size={6.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        分压器与基尔霍夫定律
+        {txt.title}
       </T>
       <T x={17} y={31} size={6.4} weight={600} color={VOLT} o={enter(t, b.v5, 0.4)} dy={rise(b.v5, 1)} className="tabular">
         <M>5 V</M>
       </T>
       <T x={17} y={38.5} size={2.8} color={MUTED} o={enter(t, b.v5 + 0.1, 0.4)}>
-        电源
+        {txt.supply}
       </T>
       <T x={83} y={31} size={6.4} weight={600} color={VOLT} o={enter(t, b.v33, 0.4)} dy={rise(b.v33, 1)} className="tabular">
         <M>3.3 V</M>
       </T>
       <T x={83} y={38.5} size={2.8} color={MUTED} o={enter(t, b.v33 + 0.1, 0.4)}>
-        引脚最多承受
+        {txt.pinMax}
       </T>
       <Svg>
         <Draw d={`M30 31 H36 ${zig(36, 31, 48, 31, 5, 1.6)} ${zig(52, 31, 64, 31, 5, 1.6)} M48 31 H52 M64 31 H70`} p={pair} />
@@ -138,6 +228,7 @@ function DividerPic({ x, wires, tap, phase = 0, dots = 0, tapEnd = 26 }: { x: nu
 // ── build ────────────────────────────────────────────────────────────────────
 
 function Build({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const wires = enter(t, b.build - 0.3, 0.8)
   const phase = still ? 0 : integ((s) => 7 * enter(s, b.ser, 0.6), b.ser, Math.max(t, b.ser))
   const x = 36
@@ -167,10 +258,10 @@ function Build({ t, b, still }: StageProps) {
         <sub style={{ fontSize: "0.6em" }}>out</sub>
       </T>
       <T x={x + 38} y={NODE + 6} size={2.6} anchor="start" color={MUTED} o={enter(t, b.out, 0.45)}>
-        输出
+        {txt.output}
       </T>
       <T x={x + 10.5} y={(R2A + R2B) / 2} size={2.8} anchor="start" color={VOLT} o={low}>
-        <Rn n="2" c={VOLT} /> 上的电压
+        <Rn n="2" c={VOLT} /> {txt.voltageAcross}
       </T>
     </>
   )
@@ -179,6 +270,7 @@ function Build({ t, b, still }: StageProps) {
 // ── Vout = Vin × R2 / (R1 + R2) ──────────────────────────────────────────────
 
 function Formula({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const barP = enter(t, b.ratio, 0.8)
   return (
     <>
@@ -187,7 +279,7 @@ function Formula({ t, b }: Pick<StageProps, "t" | "b">) {
           <span className="relative" style={{ opacity: enter(t, b.vo - 0.1, 0.4) }}>
             <V c={VOLT}>V</V>
             <sub style={{ fontSize: "0.6em" }}>out</sub>
-            <Sub>输出电压</Sub>
+            <Sub>{txt.vout}</Sub>
           </span>
           <span style={{ opacity: enter(t, b.vo + 0.3, 0.4) }}>
             <M>=</M>
@@ -195,7 +287,7 @@ function Formula({ t, b }: Pick<StageProps, "t" | "b">) {
           <span className="relative" style={{ opacity: enter(t, b.vi, 0.4) }}>
             <V c={VOLT}>V</V>
             <sub style={{ fontSize: "0.6em" }}>in</sub>
-            <Sub>输入电压</Sub>
+            <Sub>{txt.vin}</Sub>
           </span>
           <span style={{ opacity: enter(t, b.vi + 0.3, 0.4) }}>
             <M>×</M>
@@ -216,7 +308,7 @@ function Formula({ t, b }: Pick<StageProps, "t" | "b">) {
         <Rn n="2" c={VOLT} />
       </T>
       <T x={50} y={48.5} size={2.8} color={MUTED} o={enter(t, b.ratio + 0.9, 0.5)}>
-        <Rn n="2" /> 占总电阻的比例
+        <Rn n="2" /> {txt.ratioOfTotal}
       </T>
     </>
   )
@@ -286,6 +378,7 @@ const BASE = 46
 const VS = 5.4 // stage units per volt
 
 function Kvl({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const up = easeInOut((t - b.lap) / 0.7)
   const s1 = easeInOut((t - b.k167) / 0.6)
   const s2 = easeInOut((t - b.k333) / 0.6)
@@ -294,7 +387,7 @@ function Kvl({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={50} y={9} size={2.8} color={MUTED} o={enter(t, b.kvl - 0.1, 0.5)}>
-        沿回路走一圈
+        {txt.aroundLoop}
       </T>
       <Svg>
         <path d={`M12 ${BASE} H88`} stroke={LINE} strokeWidth={0.25} opacity={enter(t, b.kvl - 0.1, 0.5)} />
@@ -314,7 +407,7 @@ function Kvl({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>5 V</M>
       </T>
       <T x={28} y={15} size={3} color={MUTED} o={enter(t, b.lap + 0.3, 0.4)}>
-        电池升高
+        {txt.batRise}
       </T>
       <T x={78} y={BASE - 5 * VS + h1 / 2} size={3} anchor="start" color={VOLT} weight={600} o={enter(t, b.k167, 0.4)} className="tabular">
         <span className="inline-flex items-center gap-[0.3em]">
@@ -327,7 +420,7 @@ function Kvl({ t, b }: Pick<StageProps, "t" | "b">) {
         </span>
       </T>
       <T x={68} y={15} size={3} color={MUTED} o={enter(t, b.k167, 0.4)}>
-        电阻降低
+        {txt.resDrop}
       </T>
       <T x={48} y={32} size={7} o={enter(t, b.k5 - 0.1, 0.4)}>
         <M>=</M>
@@ -339,6 +432,7 @@ function Kvl({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── KCL ──────────────────────────────────────────────────────────────────────
 
 function Kcl({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const base = still ? 0 : integ((s) => enter(s, b.inn, 0.6), b.inn, Math.max(t, b.inn))
   const outBase = still ? 0 : integ((s) => enter(s, b.outc, 0.6), b.outc, Math.max(t, b.outc))
   const w = enter(t, b.kcl - 0.3, 0.8)
@@ -358,7 +452,7 @@ function Kcl({ t, b, still }: StageProps) {
         <Flow x0={nodeX} y0={41} x1={90} y1={41} phase={outBase * 2 * 1.2 + 11} o={enter(t, b.outc, 0.4)} />
       </Svg>
       <T x={nodeX} y={36} size={2.8} anchor="start" color={MUTED} o={enter(t, b.node, 0.4)} dy={0}>
-        <span style={{ marginLeft: "3.5cqw" }}>节点</span>
+        <span style={{ marginLeft: "3.5cqw" }}>{txt.node}</span>
       </T>
       <T x={28} y={24.5} size={4} weight={600} color={AMP} o={enter(t, b.inn, 0.4)} className="tabular">
         <M>5 mA</M>
@@ -381,6 +475,7 @@ function Kcl({ t, b, still }: StageProps) {
 // ── a load pulls the output down ─────────────────────────────────────────────
 
 function Load({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const x = 26
   const wires = enter(t, b.ld - 0.3, 0.8)
   const phase = still ? 0 : integ(() => 7, b.ld - 0.3, Math.max(t, b.ld - 0.3))
@@ -406,7 +501,7 @@ function Load({ t, b, still }: StageProps) {
         <M>20 kΩ</M>
       </T>
       <T x={x + 34} y={(R2A + R2B) / 2 - 2.8} size={2.8} anchor="start" o={loadP}>
-        负载 <V>R</V>
+        {txt.load} <V>R</V>
         <sub style={{ fontSize: "0.6em" }}>L</sub>
       </T>
       <T x={x + 34} y={(R2A + R2B) / 2 + 2.8} size={2.8} anchor="start" o={loadP} className="tabular">
@@ -416,14 +511,14 @@ function Load({ t, b, still }: StageProps) {
         <M>20 kΩ ∥ 10 kΩ ≈ 6.67 kΩ</M>
       </T>
       <T x={78} y={15} size={2.6} anchor="start" color={MUTED} o={enter(t, b.ld, 0.5)}>
-        输出 <V c={VOLT}>V</V>
+        {txt.output} <V c={VOLT}>V</V>
         <sub style={{ fontSize: "0.6em" }}>out</sub>
       </T>
       <T x={95} y={24} size={5.4} anchor="end" weight={600} color={VOLT} o={enter(t, b.ld, 0.5)} className="tabular">
         <M>{vout.toFixed(2)} V</M>
       </T>
       <T x={95} y={31} size={3} anchor="end" weight={600} color={BAD} o={enter(t, b.drop + 0.4, 0.5)}>
-        <M>↓</M> 被拉低
+        <M>↓</M> {txt.pulledDown}
       </T>
     </>
   )
@@ -441,6 +536,7 @@ const vOut = (r: number) => {
 }
 
 function Ten({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const axes = enter(t, b.ten - 0.3, 0.7)
   const curve = enter(t, b.ten - 0.1, 1.2)
   const pts: string[] = []
@@ -469,7 +565,7 @@ function Ten({ t, b }: Pick<StageProps, "t" | "b">) {
         3.33 V
       </T>
       <T x={GX + 1} y={gy(4) - 4} size={2.4} anchor="start" color={MUTED} o={axes}>
-        输出 <V c={VOLT}>V</V>
+        {txt.output} <V c={VOLT}>V</V>
         <sub style={{ fontSize: "0.6em" }}>out</sub>
       </T>
       {([1, 10, 100] as const).map((r) => (
@@ -478,19 +574,19 @@ function Ten({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={gx(100) + 6} y={GY} size={2.4} anchor="start" color={MUTED} o={axes}>
-        负载 ÷ <Rn n="2" />
+        {txt.loadDiv} <Rn n="2" />
       </T>
       <T x={gx(1)} y={gy(3.33) - 3} size={2.4} color={MUTED} o={enter(t, b.ten, 0.5)}>
-        空载
+        {txt.unloaded}
       </T>
       <T x={gx(10) + 1.5} y={gy(vOut(10)) + 11} size={3} weight={600} anchor="start" o={mark}>
-        十倍
+        {txt.tenTimes}
       </T>
       <T x={90} y={22} size={4.2} weight={600} color={GOOD} o={band}>
-        基本稳住
+        {txt.mostlySteady}
       </T>
       <T x={90} y={29} size={2.8} color={MUTED} o={enter(t, b.tenx + 0.3, 0.5)} className="tabular">
-        只低 3%
+        {txt.only3Pct}
       </T>
     </>
   )
@@ -499,9 +595,10 @@ function Ten({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── ADC yes, power supply no ─────────────────────────────────────────────────
 
 function Use({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const cards = [
-    { x: 27, ok: true, title: "给读数的引脚", sub: "12 V 电池 → 3 V，送进 ADC", at: b.adc, text: b.use - 0.1 },
-    { x: 73, ok: false, title: "给模块供电", sub: "耗电一变，输出就乱跳", at: b.nopow - 0.3, text: b.nopow - 1.2 },
+    { x: 27, ok: true, title: txt.adcTitle, sub: txt.adcSub, at: b.adc, text: b.use - 0.1 },
+    { x: 73, ok: false, title: txt.powTitle, sub: txt.powSub, at: b.nopow - 0.3, text: b.nopow - 1.2 },
   ]
   return (
     <>
@@ -532,20 +629,21 @@ function Use({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── outro ────────────────────────────────────────────────────────────────────
 
 function Outro({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const chip = "rounded-full border border-input px-[1em] py-[0.5em]"
   return (
     <>
       <T x={50} y={17} size={6} weight={600} o={enter(t, b.outro - 0.25, 0.5)} dy={rise(b.outro - 0.25)}>
-        动手试试
+        {txt.tryIt}
       </T>
       <T x={50} y={26} size={2.8} color={MUTED} o={enter(t, b.outro + 0.4, 0.5)}>
-        用下面的两个实验台
+        {txt.useTwoLabs}
       </T>
       <T x={30} y={36} size={2.8} color={AMP} className={chip} o={enter(t, b.d1 - 0.1, 0.5)} dy={rise(b.d1, 1)}>
-        节点实验台：电流定律
+        {txt.nodeLab}
       </T>
       <T x={70} y={36} size={2.8} color={VOLT} className={chip} o={enter(t, b.d2 - 0.1, 0.5)} dy={rise(b.d2, 1)}>
-        分压器实验台
+        {txt.divLab}
       </T>
       <Svg>
         <g opacity={enter(t, b.d1 + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -565,5 +663,6 @@ export const film: FilmDef = {
 }
 
 export default function VoltageDividerFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

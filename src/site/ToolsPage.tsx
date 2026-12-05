@@ -225,6 +225,90 @@ const COPY = {
     adc: { vref: "Reference voltage", bits: "Bits", steps: "Steps", lsb: "Each step (1 LSB)" },
     astable: { frequency: "Frequency", high: "Time high", low: "Time low", duty: "Duty cycle" },
   },
+  ja: {
+    shorthand: "入力欄は工学表記に対応しています：4.7k、100n、2.4G、20mA、4k7 のいずれも入力できます。",
+    back: "ツール一覧に戻る",
+    reset: "リセット",
+    mode: "計算対象",
+    needNumber: "数値を入力してください",
+    needPositive: "4.7k のように 0 より大きい値を入力してください",
+    taughtIn: "関連レッスン：",
+    missing: "そのツールは見つかりません",
+    backToTools: "ツールボックスに戻る",
+    list: "ツール一覧",
+    toolbox: "ツールボックス",
+    pair: (a: React.ReactNode, b: React.ReactNode) => (
+      <>
+        {a}、{b}
+      </>
+    ),
+    ohm: { findI: "電流 I を求める", findV: "電圧 V を求める", findR: "抵抗 R を求める", voltage: "電圧", current: "電流", resistance: "抵抗", power: "電力" },
+    led: {
+      supply: "電源電圧",
+      vf: "LED順方向電圧 Vf",
+      target: "目標電流",
+      tooLow: "電源電圧はLEDの順方向電圧（Vf）より高くする必要があります",
+      exact: "計算値",
+      standard: "標準系列値（E24）",
+      actual: "実際の電流",
+      dissipation: "抵抗の消費電力",
+    },
+    divider: {
+      findOut: "出力電圧を求める",
+      pick: "R1 を決める",
+      vin: "入力電圧",
+      r1: "上側抵抗 R1",
+      r2: "下側抵抗 R2",
+      vout: "目標出力電圧",
+      out: "出力電圧",
+      current: "分圧電流",
+      zout: "出力インピーダンス（R1 ∥ R2）",
+      cantStepUp: "分圧回路は電圧を下げることしかできません。出力は入力より低く設定してください",
+      r1Exact: "R1（計算値）",
+      r1Standard: "R1（標準値 E24）",
+      actual: "実際の出力電圧",
+    },
+    rc: { resistance: "抵抗", capacitance: "静電容量", tau: "時定数 τ", full: "ほぼ満充電（5τ）", cutoff: "カットオフ周波数" },
+    lc: { inductance: "インダクタンス", capacitance: "静電容量", f0: "共振周波数", z0: "特性インピーダンス Z₀" },
+    seriesParallel: {
+      formula: (parallel: React.ReactNode) => <>直列は和、並列は {parallel}</>,
+      series: "直列",
+      parallel: "並列",
+    },
+    battery: {
+      formula: "時間 = 容量 ÷ 平均電流",
+      capacity: "容量 (mAh)",
+      current: "平均電流",
+      days: (n: string) => `${n} 日`,
+      hours: (n: string) => `${n} 時間`,
+      minutes: (n: string) => `${n} 分`,
+      ideal: "理論上の駆動時間",
+      derated: "実効容量80%で計算",
+    },
+    decibel: {
+      formula: (voltage: React.ReactNode, power: React.ReactNode, dbm: React.ReactNode) => (
+        <>
+          電圧比 {voltage}、電力比 {power}、{dbm}
+        </>
+      ),
+      toDb: "倍率 → dB",
+      fromDb: "dB → 倍率",
+      fromDbm: "dBm → W",
+      ratio: "倍率",
+      asVoltage: "電圧比として",
+      asPower: "電力比として",
+      db: "デシベル",
+      voltageRatio: "電圧比",
+      powerRatio: "電力比",
+      times: (n: string) => `${n} 倍`,
+      dbm: "電力 (dBm)",
+      power: "電力",
+      rms50: "50 Ω 負荷時の実効電圧",
+    },
+    wavelength: { frequency: "周波数", lambda: "波長 λ", half: "λ/2（半波長ダイポール）", quarter: "λ/4（モノポール）" },
+    adc: { vref: "基準電圧", bits: "ビット数", steps: "分解能（ステップ数）", lsb: "1ステップ（1 LSB）" },
+    astable: { frequency: "発振周波数", high: "High時間", low: "Low時間", duty: "デューティ比" },
+  },
 }
 
 type Words = typeof COPY.zh
@@ -507,7 +591,7 @@ function makeCalcs(t: Words): Record<string, CalcDef> {
   }
 }
 
-const CALCS = { zh: makeCalcs(COPY.zh), en: makeCalcs(COPY.en) }
+const CALCS = { zh: makeCalcs(COPY.zh), en: makeCalcs(COPY.en), ja: makeCalcs(COPY.ja) }
 
 /** Tools that are a lesson widget rather than a calculator. They take a key to keep their state under. */
 const WIDGETS: Record<string, React.ComponentType<{ keepAs?: string }>> = {

@@ -1,10 +1,117 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, T, easeInOut, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, T, easeInOut, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { Box, LINE, MUTED, Outro, along, head, polyD, stepPath, vzig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "CAN、RS-485 与 USB 一览",
+    outroHint: "拖动干扰的大小，看差分怎样把噪声抵消",
+    devA: "设备 A",
+    devB: "设备 B",
+    longDist: "几米，甚至上千米",
+    noise: "干扰",
+    signal: "信号",
+    received: "收到",
+    misread: "叠在一起，有的位读错了",
+    lineA: "A 线",
+    lineB: "B 线",
+    twisted: "双绞线",
+    oppVolt: "一对相反的电压",
+    cancelled: "同样的干扰相减，抵消了",
+    longPair: "长长的一对线",
+    reflected: "到了尽头，反射回来",
+    veryLong: "线很长",
+    absorbed: "两端各一只，把信号吃掉",
+    rsSub: "差分版的串口：同样的帧，换成一对线",
+    nodeN: (n: number) => `节点 ${n}`,
+    manyNodes: "一条总线，挂几十个节点",
+    canSub: "谁先开口？数值小的赢",
+    canNodes: ["节点 A", "节点 B", "节点 C"],
+    quit: "退出",
+    bus: "总线",
+    canWin: "节点 B 胜出，其余自动让路",
+    pc: "电脑",
+    host: "主机",
+    usbDevs: ["键盘", "U 盘", "鼠标"],
+    usbAns: "设备：回答",
+    usbAsk: "主机：问",
+    usbWait: "设备：等着被问",
+    stops: ["板内", "几米", "几百米", "上千米"],
+    dist: "距离",
+    nearTitle: "前面三种：板内、短距离",
+    farTitle: "长距离：差分总线",
+  },
+  ja: {
+    title: "CAN・RS-485・USB の概要",
+    outroHint: "ノイズの大きさを変えて、差動で打ち消される様子を見よう",
+    devA: "機器 A",
+    devB: "機器 B",
+    longDist: "数メートル、時には千メートル",
+    noise: "ノイズ",
+    signal: "信号",
+    received: "受信",
+    misread: "重なってビットを誤読",
+    lineA: "A 線",
+    lineB: "B 線",
+    twisted: "ツイストペア",
+    oppVolt: "逆向きの電圧ペア",
+    cancelled: "同じノイズを引き算して相殺",
+    longPair: "長い1対の配線",
+    reflected: "終端で反射して戻る",
+    veryLong: "長い配線",
+    absorbed: "両端に1つずつ、信号を吸収",
+    rsSub: "差動版のシリアル通信：同じフレームを1対の線で",
+    nodeN: (n: number) => `ノード ${n}`,
+    manyNodes: "1本のバスに数十台のノード",
+    canSub: "誰が先に送る？数値が小さい方が勝つ",
+    canNodes: ["ノード A", "ノード B", "ノード C"],
+    quit: "離脱",
+    bus: "バス",
+    canWin: "ノード B が勝ち、他は自動で譲る",
+    pc: "PC",
+    host: "ホスト",
+    usbDevs: ["キーボード", "USB メモリ", "マウス"],
+    usbAns: "デバイス：応答",
+    usbAsk: "ホスト：問い合わせ",
+    usbWait: "デバイス：待機中",
+    stops: ["基板内", "数 m", "数百 m", "約 1 km"],
+    dist: "距離",
+    nearTitle: "前の3種類：基板内・近距離",
+    farTitle: "長距離：差動バス",
+  },
+}
+
+const CAPTIONS_JA = [
+  "基板上のインターフェースは遠くまで届きません。",
+  "配線が長くなるとノイズが増えるため、別の方法が必要です。",
+  "通常の信号は1本の線を使うため、ノイズが乗ると受信側で見分けられません。",
+  "差動信号は2本の線に逆向きの電圧を流し、受信側は両者の差だけを見ます。",
+  "より合わせた2本の線には同じノイズが乗るため、引き算すると打ち消されます。",
+  "配線が長いと終端で信号が反射するため、両端に 120 Ω の抵抗を並列に入れます。",
+  "RS-485 は差動版のシリアル通信で、1本の線に数十台のノードをつなげます。",
+  "CAN バスは自動車で使われ、複数ノードが同時に送ろうとしたとき調停で順番を決めます。",
+  "USB も1対の差動線を使い、PC がホストとなってデバイスは尋ねられたときだけ答えます。",
+  "使い分けは、基板内の短距離なら前の3つ、長距離なら差動バスを選びます。",
+  "下の実験でノイズの大きさを変えて、差動信号がどうノイズを消すか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "基板上のインターフェースは遠くまで届きません。配線が長くなるとノイズが増えるため、別の方法が必要です。",
+  single: "通常の信号は1本の線を使うため、ノイズが乗ると受信側で見分けられません。",
+  diff: "差動信号は2本の線に逆向きの電圧を流し、受信側は両者の差だけを見ます。",
+  cancel: "より合わせた2本の線には同じノイズが乗るため、引き算すると打ち消されます。",
+  term: "配線が長いと終端で信号が反射するため、両端に 120 Ω の抵抗を並列に入れます。",
+  rs485: "RS-485 は差動版のシリアル通信で、1本の線に数十台のノードをつなげます。",
+  can: "CAN バスは自動車で使われ、複数ノードが同時に送ろうとしたとき調停で順番を決めます。",
+  usb: "USB も1対の差動線を使い、PC がホストとなってデバイスは尋ねられたときだけ答えます。",
+  choose: "使い分けは、基板内の短距離なら前の3つ、長距離なら差動バスを選びます。",
+  outro: "下の実験でノイズの大きさを変えて、差動信号がどうノイズを消すか見てみましょう。",
+}
 
 const VOLT = trace.voltage
 const AMP = trace.current
@@ -22,6 +129,7 @@ const SEC = trace.second
  *   → how to choose, by distance → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -60,7 +168,7 @@ function Stage({ t, b, still }: StageProps) {
       <Scene o={choose}>
         <Choose t={t} b={b} />
       </Scene>
-      <Outro t={t} b={b} still={still} hint="拖动干扰的大小，看差分怎样把噪声抵消" tryAt={b.tryit} />
+      <Outro t={t} b={b} still={still} hint={c.outroHint} tryAt={b.tryit} />
     </>
   )
 }
@@ -78,6 +186,7 @@ const LS = 9 // units per bit
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const dev = enter(t, 1.8, 0.6)
   const cable = enter(t, b.intro + 1.6, 0.8)
   const meas = enter(t, b.longW, 0.5)
@@ -101,19 +210,19 @@ function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at
         </g>
       </Svg>
       <T x={50} y={10} size={5.2} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        CAN、RS-485 与 USB 一览
+        {c.title}
       </T>
       <T x={15} y={31} size={2.8} weight={600} o={dev}>
-        设备 A
+        {c.devA}
       </T>
       <T x={85} y={31} size={2.8} weight={600} o={dev}>
-        设备 B
+        {c.devB}
       </T>
       <T x={50} y={41.5} size={2.8} color={MUTED} o={meas}>
-        几米，甚至上千米
+        {c.longDist}
       </T>
       <T x={50} y={24.5} size={2.8} weight={600} color={BAD} o={amp}>
-        干扰
+        {c.noise}
       </T>
     </>
   )
@@ -122,6 +231,7 @@ function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at
 // ── single-ended ─────────────────────────────────────────────────────────────
 
 function Single({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const l1 = enter(t, b.single + 0.1, 0.5)
   const cur1 = lin(t, b.single + 0.3, b.oneW + 1.4, 0, 8)
   const l2 = enter(t, b.noise - 0.2, 0.5)
@@ -168,16 +278,16 @@ function Single({ t, b }: Pick<StageProps, "t" | "b">) {
         })}
       </Svg>
       <T x={LX0 - 2} y={C1} size={2.6} anchor="end" weight={600} color={VOLT} o={l1}>
-        信号
+        {c.signal}
       </T>
       <T x={LX0 - 2} y={C2} size={2.6} anchor="end" weight={600} color={BAD} o={l2}>
-        干扰
+        {c.noise}
       </T>
       <T x={LX0 - 2} y={C3} size={2.6} anchor="end" weight={600} o={l3}>
-        收到
+        {c.received}
       </T>
       <T x={LX0 + 4 * LS} y={51} size={2.8} weight={600} color={BAD} o={lost}>
-        叠在一起，有的位读错了
+        {c.misread}
       </T>
     </>
   )
@@ -186,6 +296,7 @@ function Single({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── differential ─────────────────────────────────────────────────────────────
 
 function Diff({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const A = { hi: 13, lo: 19 }
   const B = { hi: 26, lo: 32 }
   const D = { hi: 38, lo: 46 }
@@ -234,22 +345,22 @@ function Diff({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={LX0 - 2} y={(A.hi + A.lo) / 2} size={2.6} anchor="end" weight={600} color={VOLT} o={ab}>
-        A 线
+        {c.lineA}
       </T>
       <T x={LX0 - 2} y={(B.hi + B.lo) / 2} size={2.6} anchor="end" weight={600} color={SEC} o={ab}>
-        B 线
+        {c.lineB}
       </T>
       <T x={LX0 - 2} y={(D.hi + D.lo) / 2} size={2.6} anchor="end" weight={600} color={AMP} o={dd}>
         A − B
       </T>
       <T x={67} y={5.5} size={2.6} anchor="end" color={MUTED} o={tw}>
-        双绞线
+        {c.twisted}
       </T>
       <T x={50} y={9} size={2.8} color={MUTED} o={enter(t, b.pair, 0.4) * (1 - tw)}>
-        一对相反的电压
+        {c.oppVolt}
       </T>
       <T x={50} y={50.5} size={2.8} weight={600} color={GOOD} o={canc}>
-        同样的干扰相减，抵消了
+        {c.cancelled}
       </T>
     </>
   )
@@ -258,6 +369,7 @@ function Diff({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── termination ──────────────────────────────────────────────────────────────
 
 function Term({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const Y1 = 22
   const Y2 = 34
   const on = enter(t, b.term, 0.6)
@@ -300,13 +412,13 @@ function Term({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={50} y={9} size={3} color={MUTED} o={on}>
-        长长的一对线
+        {c.longPair}
       </T>
       <T x={RE - 3} y={Y1 - 4.5} size={2.8} weight={600} color={BAD} o={refl} anchor="end">
-        到了尽头，反射回来
+        {c.reflected}
       </T>
       <T x={50} y={46.5} size={2.6} color={MUTED} o={on}>
-        线很长
+        {c.veryLong}
       </T>
       {[LE, RE].map((cx) => (
         <T key={cx} x={cx === LE ? cx - 2.6 : cx + 2.6} y={(Y1 + Y2) / 2} size={2.8} weight={600} anchor={cx === LE ? "end" : "start"} o={res} className="tabular">
@@ -317,7 +429,7 @@ function Term({ t, b, still }: StageProps) {
         {""}
       </T>
       <T x={50} y={50.5} size={3} weight={600} color={GOOD} o={res}>
-        两端各一只，把信号吃掉
+        {c.absorbed}
       </T>
     </>
   )
@@ -326,6 +438,7 @@ function Term({ t, b, still }: StageProps) {
 // ── RS-485 ───────────────────────────────────────────────────────────────────
 
 function Rs485({ t, b, still }: StageProps) {
+  const c2 = useCopy(COPY)
   const A = 22
   const B = 29
   const on = enter(t, b.rs485, 0.5)
@@ -359,7 +472,7 @@ function Rs485({ t, b, still }: StageProps) {
         RS-485
       </T>
       <T x={50} y={15} size={2.8} color={MUTED} o={sub}>
-        差分版的串口：同样的帧，换成一对线
+        {c2.rsSub}
       </T>
       <T x={7} y={A} size={2.4} anchor="end" weight={600} color={VOLT} o={on}>
         A
@@ -369,11 +482,11 @@ function Rs485({ t, b, still }: StageProps) {
       </T>
       {C.map((c, i) => (
         <T key={c} x={c} y={41.5} size={2.6} color={i === cur ? undefined : MUTED} weight={i === cur ? 600 : 400} o={node(i)}>
-          {`节点 ${i + 1}`}
+          {c2.nodeN(i + 1)}
         </T>
       ))}
       <T x={50} y={51} size={2.8} color={MUTED} o={enter(t, b.nodes, 0.5)}>
-        一条总线，挂几十个节点
+        {c2.manyNodes}
       </T>
     </>
   )
@@ -382,8 +495,8 @@ function Rs485({ t, b, still }: StageProps) {
 // ── CAN arbitration ──────────────────────────────────────────────────────────
 
 const IDS = [[1, 0, 1, 1, 0], [1, 0, 0, 1, 0], [1, 1, 0, 0, 0]]
-const NAMES = ["节点 A", "节点 B", "节点 C"]
 function Can({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const X = [44, 54, 64, 74, 84]
   const Y = [20, 28, 36]
   const BUS_Y = 46
@@ -408,7 +521,7 @@ function Can({ t, b }: Pick<StageProps, "t" | "b">) {
         CAN
       </T>
       <T x={50} y={13.5} size={2.6} color={MUTED} o={sub}>
-        谁先开口？数值小的赢
+        {c.canSub}
       </T>
       {IDS.map((id, n) =>
         id.map((v, i) => {
@@ -422,12 +535,12 @@ function Can({ t, b }: Pick<StageProps, "t" | "b">) {
       )}
       {IDS.map((_, n) => (
         <T key={n} x={36} y={Y[n]} size={2.6} anchor="end" weight={n === 1 && winner > 0.5 ? 600 : 400} color={LOSS[n] < 5 && t > colT(Math.min(4, LOSS[n])) + 0.2 ? "var(--faint-foreground)" : undefined} o={enter(t, b.can + 0.8, 0.5)}>
-          {NAMES[n]}
+          {c.canNodes[n]}
         </T>
       ))}
       {([[0, 2], [2, 1]] as const).map(([n, i]) => (
         <T key={n} x={X[i] + 5.2} y={Y[n] - 3} size={2.1} anchor="start" weight={600} color={BAD} o={enter(t, colT(i) + 0.3, 0.3)}>
-          退出
+          {c.quit}
         </T>
       ))}
       {busBits.map((v, i) => (
@@ -436,10 +549,10 @@ function Can({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={36} y={BUS_Y} size={2.6} anchor="end" weight={600} color={AMP} o={enter(t, b.can + 0.8, 0.5)}>
-        总线
+        {c.bus}
       </T>
       <T x={50} y={51} size={2.6} weight={600} color={GOOD} o={winner}>
-        节点 B 胜出，其余自动让路
+        {c.canWin}
       </T>
     </>
   )
@@ -448,6 +561,7 @@ function Can({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── USB ──────────────────────────────────────────────────────────────────────
 
 function Usb({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const YC = [14, 31, 48]
   const host = enter(t, b.usb, 0.5)
   const hostHi = enter(t, b.hostW - 0.1, 0.3)
@@ -482,21 +596,21 @@ function Usb({ t, b }: Pick<StageProps, "t" | "b">) {
         {pos && <circle cx={pos[0]} cy={pos[1]} r={1.1} fill={ans ? AMP : VOLT} stroke="none" />}
       </Svg>
       <T x={18} y={31} size={3.2} weight={600} o={host}>
-        电脑
+        {c.pc}
       </T>
       <T x={18} y={37.5} size={2.4} color={hostHi > 0.5 ? VOLT : MUTED} weight={hostHi > 0.5 ? 600 : 400} o={host}>
-        {hostHi > 0.5 ? "主机" : "USB"}
+        {hostHi > 0.5 ? c.host : "USB"}
       </T>
       {YC.map((y, i) => (
         <T key={i} x={81} y={y} size={2.8} color={MUTED} o={dev(i)}>
-          {["键盘", "U 盘", "鼠标"][i]}
+          {c.usbDevs[i]}
         </T>
       ))}
       <T x={39} y={27} size={2.4} color={MUTED} o={links}>
         D+  D−
       </T>
       <T x={50} y={51} size={2.8} color={MUTED} o={enter(t, b.asked - 0.3, 0.5)}>
-        {ans ? "设备：回答" : pos ? "主机：问" : "设备：等着被问"}
+        {ans ? c.usbAns : pos ? c.usbAsk : c.usbWait}
       </T>
     </>
   )
@@ -504,14 +618,15 @@ function Usb({ t, b }: Pick<StageProps, "t" | "b">) {
 
 // ── choosing ─────────────────────────────────────────────────────────────────
 
-const STOPS: { x: number; label: string; items: string[]; far: boolean }[] = [
-  { x: 18, label: "板内", items: ["I²C", "SPI"], far: false },
-  { x: 40, label: "几米", items: ["UART"], far: false },
-  { x: 64, label: "几百米", items: ["CAN"], far: true },
-  { x: 86, label: "上千米", items: ["RS-485"], far: true },
+const STOPS: { x: number; items: string[]; far: boolean }[] = [
+  { x: 18, items: ["I²C", "SPI"], far: false },
+  { x: 40, items: ["UART"], far: false },
+  { x: 64, items: ["CAN"], far: true },
+  { x: 86, items: ["RS-485"], far: true },
 ]
 
 function Choose({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const near = enter(t, b.shortW - 0.1, 0.5)
   const far = enter(t, b.longD - 0.1, 0.5)
   const o = (f: boolean) => (f ? far : near)
@@ -529,12 +644,12 @@ function Choose({ t, b }: Pick<StageProps, "t" | "b">) {
         ))}
       </Svg>
       <T x={8} y={44.5} size={2.6} anchor="start" color={MUTED} o={ax}>
-        距离
+        {c.dist}
       </T>
-      {STOPS.map((s) => (
+      {STOPS.map((s, idx) => (
         <React.Fragment key={s.x}>
           <T x={s.x} y={43} size={2.8} weight={600} color={s.far ? SEC : undefined} o={enter(t, b.choose + 0.5, 0.5)}>
-            {s.label}
+            {c.stops[idx]}
           </T>
           {s.items.map((it, i) => (
             <T
@@ -553,10 +668,10 @@ function Choose({ t, b }: Pick<StageProps, "t" | "b">) {
         </React.Fragment>
       ))}
       <T x={29} y={9} size={2.8} color={MUTED} o={near}>
-        前面三种：板内、短距离
+        {c.nearTitle}
       </T>
       <T x={75} y={9} size={2.8} weight={600} color={SEC} o={far}>
-        长距离：差分总线
+        {c.farTitle}
       </T>
     </>
   )
@@ -571,5 +686,6 @@ export const film: FilmDef = {
 }
 
 export default function BusesOverviewFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

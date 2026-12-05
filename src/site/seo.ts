@@ -48,6 +48,21 @@ const WORDS = {
     glossary: "Glossary",
     glossaryDescription: "Every term and abbreviation in the course, in a sentence or two, with the lesson that explains it.",
   },
+  ja: {
+    toolbox: "ツールボックス",
+    toolboxTitle: "電子回路の計算ツール",
+    toolboxDescription: (titles: string[]) => `電子回路の計算ツール：${titles.join("、")}。`,
+    toolboxSummary: (titles: string[]) => `${titles.join("、")}など。値を変えるとすぐに結果がわかります。`,
+    toolCount: (n: number) => `${n} 個のツール`,
+    toolDescription: (title: string, lesson?: string) => `${title}：Ohmwork ツールボックスのオンライン計算ツール。値を変えるとすぐに結果がわかります。${lesson ? `仕組みは「${lesson}」のレッスンで解説しています。` : ""}`,
+    toolSummary: (lesson?: string) => `値を変えるとすぐに結果がわかるオンライン計算ツール。${lesson ? `仕組みは「${lesson}」で解説しています。` : ""}`,
+    reference: "リファレンス",
+    symbols: "回路図記号一覧",
+    symbolsCard: "回路図記号",
+    symbolsDescription: "回路図でよく使われる記号の形、参照記号（リファレンス文字）、読み方をまとめました。",
+    glossary: "用語集",
+    glossaryDescription: "講座に出てくる用語や略語を1〜2文で解説し、関連レッスンへのリンクを載せています。",
+  },
 } satisfies Record<Locale, unknown>
 
 

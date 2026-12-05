@@ -1,7 +1,8 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, easeInOut, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, easeInOut, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { MUTED, Outro, riseOf } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -12,6 +13,107 @@ const GOOD = trace.good
 const BAD = trace.power
 const BORDER = "var(--border)"
 
+const COPY = {
+  zh: {
+    filmTitle: "链路预算与常见无线技术",
+    title: "链路预算",
+    subtitle: "信号走到对面，还剩多少",
+    hint: "拖动下面的距离和额外损耗滑块，看余量",
+    tx: "发射机",
+    rx: "接收机",
+    dbmCards: ["对讲机", "蓝牙常用", "蓝牙接收极限"],
+    spanTitle: "功率跨度：差了三万亿倍",
+    dbmBase: "以 1 mW 为基准的分贝",
+    billTitle: "一条链路 = 一串加减",
+    billChips: ["接收功率", "发射功率", "天线增益", "路径损耗", "其他损耗"],
+    billAll: "全是加减法",
+    fspl: "自由空间路径损耗",
+    perDouble: "距离每翻一倍",
+    clear: "听得清",
+    unclear: "听不清",
+    bleSens: "蓝牙灵敏度",
+    weakest: "接收机能听清的最弱信号",
+    weakerSig: "越来越弱的信号",
+    techs: [
+      { name: "无线网", speed: "上百 Mbit/s" },
+      { name: "蓝牙", speed: "约 1 Mbit/s" },
+      { name: "LoRa", speed: "约 0.3 kbit/s" },
+    ],
+    farther: "灵敏度越低，传得越远",
+    rate: "速率",
+    tx0: "发射",
+    pathLoss: "路径损耗",
+    rxGot: "收到",
+    margin: "余量",
+    sensLabel: "灵敏度",
+    wallLoss: "承重墙",
+    leave10: "最好留",
+    leave10Suffix: "以上",
+  },
+  ja: {
+    filmTitle: "リンクバジェットと無線技術",
+    title: "リンクバジェット",
+    subtitle: "信号が相手へ届くまでにどれだけ残るか",
+    hint: "下の距離と追加損失スライダーを動かしてマージンを見てみよう",
+    tx: "送信機",
+    rx: "受信機",
+    dbmCards: ["トランシーバー", "BLE で一般的", "BLE 受信限界"],
+    spanTitle: "電力の幅：3兆倍の差",
+    dbmBase: "1 mW を基準としたデシベル",
+    billTitle: "1本の回線 = 足し算と引き算の列",
+    billChips: ["受信電力", "送信電力", "アンテナ利得", "経路損失", "その他損失"],
+    billAll: "すべて足し算と引き算",
+    fspl: "自由空間経路損失",
+    perDouble: "距離が2倍になるごとに",
+    clear: "聴き取れる",
+    unclear: "聴き取れない",
+    bleSens: "BLE 受信感度",
+    weakest: "受信機が聴き取れる最小信号",
+    weakerSig: "どんどん弱くなる信号",
+    techs: [
+      { name: "Wi-Fi", speed: "数百 Mbit/s" },
+      { name: "BLE", speed: "約 1 Mbit/s" },
+      { name: "LoRa", speed: "約 0.3 kbit/s" },
+    ],
+    farther: "感度が低いほど遠くまで届く",
+    rate: "速度",
+    tx0: "送信",
+    pathLoss: "経路損失",
+    rxGot: "受信",
+    margin: "マージン",
+    sensLabel: "受信感度",
+    wallLoss: "耐力壁",
+    leave10: "最低",
+    leave10Suffix: "以上を確保",
+  },
+}
+
+const CAPTIONS_JA = [
+  "この課では収支を計算します。送信機を出た信号が最後にどれだけ残るかを見てみましょう。",
+  "電力の桁の幅が大きすぎるため dBm で表します。0 dBm は 1 mW です。",
+  "3 dB 足すと電力は2倍、10 dB 足すと10倍になります。",
+  "こうして回線全体が1枚の足し算と引き算の収支表になります。",
+  "最大の項目は経路損失で、距離が2倍になるごとに 6 dB 増えます。",
+  "受信機にも下限があり、受信感度と呼びます。Bluetooth は約 −95 dBm です。",
+  "帯域幅が狭く変調が単純なほど遠くまで聴こえ、通信速度は遅くなります。",
+  "10 m 先の Bluetooth では −60 dBm を受信でき、マージンは 35 dB あります。",
+  "さらに耐力壁を2枚挟むとマージンは 5 dB しか残りません。10 dB 以上は確保したいところです。",
+  "下の距離と損失のスライダーを動かして、マージンがどう変わるか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "この課では収支を計算します。送信機を出た信号が最後にどれだけ残るかを見てみましょう。",
+  dbm: "電力の桁の幅が大きすぎるため dBm で表します。0 dBm は 1 mW です。",
+  rule: "3 dB 足すと電力は2倍、10 dB 足すと10倍になります。",
+  bill: "こうして回線全体が1枚の足し算と引き算の収支表になります。",
+  path: "最大の項目は経路損失で、距離が2倍になるごとに 6 dB 増えます。",
+  sens: "受信機にも下限があり、受信感度と呼びます。Bluetooth は約 −95 dBm です。",
+  tech: "帯域幅が狭く変調が単純なほど遠くまで聴こえ、通信速度は遅くなります。",
+  margin: "10 m 先の Bluetooth では −60 dBm を受信でき、マージンは 35 dB あります。",
+  walls: "さらに耐力壁を2枚挟むとマージンは 5 dB しか残りません。10 dB 以上は確保したいところです。",
+  outro: "下の距離と損失のスライダーを動かして、マージンがどう変わるか確かめてみましょう。",
+}
+
 /*
  * 链路预算, ~60 s. Scenes, each keyed to the words that introduce it:
  *   title (a transmitter, a fading wave, a receiver) → dBm: a trillion-fold range squeezed onto a ruler
@@ -20,6 +122,7 @@ const BORDER = "var(--border)"
  *   → the budget as a waterfall: 0 dBm − 60 dB, 35 dB left; two concrete walls leave 5 dB → "drag the sliders".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   // the old scene has faded out by the time the next line starts and the new one fades in from there,
   // so two scenes never sit on top of each other
@@ -38,10 +141,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={13} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          链路预算
+          {c.title}
         </T>
         <T x={50} y={22} size={3} color={MUTED} o={enter(t, b.intro + 1.1)} dy={rise(b.intro + 1.1, 1)}>
-          信号走到对面，还剩多少
+          {c.subtitle}
         </T>
         <Title t={t} b={b} still={still} />
       </Scene>
@@ -67,7 +170,7 @@ function Stage({ t, b, still }: StageProps) {
         <Budget t={t} b={b} still={still} />
       </Scene>
 
-      <Outro t={t} b={b} still={still} hint="拖动下面的距离和额外损耗滑块，看余量" />
+      <Outro t={t} b={b} still={still} hint={c.hint} />
     </>
   )
 }
@@ -78,6 +181,7 @@ function Mast({ x, y, h = 12 }: { x: number; y: number; h?: number }) {
 }
 
 function Title({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const e = enter(t, b.intro + 0.5, 0.6)
   const tx = 14
   const rx = 86
@@ -101,10 +205,10 @@ function Title({ t, b, still }: StageProps) {
         })}
       </Svg>
       <T x={tx} y={48} size={2.4} color={MUTED} o={enter(t, b.intro + 0.8)}>
-        发射机
+        {c.tx}
       </T>
       <T x={rx} y={48} size={2.4} color={MUTED} o={enter(t, b.intro + 3.2)}>
-        接收机
+        {c.rx}
       </T>
     </>
   )
@@ -113,17 +217,18 @@ function Title({ t, b, still }: StageProps) {
 // ── dBm ──────────────────────────────────────────────────────────────────────
 
 function Dbm({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const cards = [
-    { x: 18, w: "1 W", d: "30 dBm", sub: "对讲机", at: b.dbm + 0.2 },
-    { x: 50, w: "1 mW", d: "0 dBm", sub: "蓝牙常用", at: b.one },
-    { x: 82, w: "0.3 pW", d: "−95 dBm", sub: "蓝牙接收极限", at: b.dbm + 0.5 },
+    { x: 18, w: "1 W", d: "30 dBm", sub: c.dbmCards[0], at: b.dbm + 0.2 },
+    { x: 50, w: "1 mW", d: "0 dBm", sub: c.dbmCards[1], at: b.one },
+    { x: 82, w: "0.3 pW", d: "−95 dBm", sub: c.dbmCards[2], at: b.dbm + 0.5 },
   ]
   const conv = enter(t, b.dbmw + 0.1, 0.5)
   return (
     <>
       <T x={50} y={9} size={3.2} color={MUTED} o={enter(t, b.dbm)} dy={rise(b.dbm, 1)}>
-        功率跨度：差了三万亿倍
+        {c.spanTitle}
       </T>
       <Svg>
         <Draw d="M30 25 H39 M61 25 H67.5" p={enter(t, b.dbm + 0.4, 0.6)} strokeWidth={0.25} />
@@ -152,7 +257,7 @@ function Dbm({ t, b, still }: StageProps) {
         <M>= 1 mW</M>
       </T>
       <T x={50} y={48} size={2.6} color={MUTED} o={enter(t, b.dbmw + 0.6)}>
-        以 1 mW 为基准的分贝
+        {c.dbmBase}
       </T>
     </>
   )
@@ -207,13 +312,14 @@ function Rule({ t, b, still }: StageProps) {
 // ── the bill ─────────────────────────────────────────────────────────────────
 
 function Bill({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const chips = [
-    { w: "接收功率", u: "dBm", c: AMP, sign: "" },
-    { w: "发射功率", u: "dBm", c: VOLT, sign: "=" },
-    { w: "天线增益", u: "dBi", c: GOOD, sign: "+" },
-    { w: "路径损耗", u: "dB", c: BAD, sign: "−" },
-    { w: "其他损耗", u: "dB", c: BAD, sign: "−" },
+    { w: c.billChips[0], u: "dBm", c: AMP, sign: "" },
+    { w: c.billChips[1], u: "dBm", c: VOLT, sign: "=" },
+    { w: c.billChips[2], u: "dBi", c: GOOD, sign: "+" },
+    { w: c.billChips[3], u: "dB", c: BAD, sign: "−" },
+    { w: c.billChips[4], u: "dB", c: BAD, sign: "−" },
   ]
   const cw = 15.5
   const gap = 4.5
@@ -221,35 +327,35 @@ function Bill({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={11} size={2.8} color={MUTED} o={enter(t, b.bill)} dy={rise(b.bill, 1)}>
-        一条链路 = 一串加减
+        {c.billTitle}
       </T>
       <Svg>
-        {chips.map((c, i) => {
+        {chips.map((ch, i) => {
           const o = enter(t, b.bill + 0.2 + i * 0.45, 0.45)
-          return <rect key={i} x={x0 + i * (cw + gap)} y={22} width={cw} height={9} rx={1} stroke={c.c} strokeWidth={0.4} opacity={o} />
+          return <rect key={i} x={x0 + i * (cw + gap)} y={22} width={cw} height={9} rx={1} stroke={ch.c} strokeWidth={0.4} opacity={o} />
         })}
       </Svg>
-      {chips.map((c, i) => {
+      {chips.map((ch, i) => {
         const o = enter(t, b.bill + 0.2 + i * 0.45, 0.45)
         const cx = x0 + i * (cw + gap) + cw / 2
         return (
           <React.Fragment key={i}>
-            <T x={cx} y={26.5} size={2.5} weight={500} color={c.c} o={o} dy={rise(b.bill + 0.2 + i * 0.45, 1)}>
-              {c.w}
+            <T x={cx} y={26.5} size={2.5} weight={500} color={ch.c} o={o} dy={rise(b.bill + 0.2 + i * 0.45, 1)}>
+              {ch.w}
             </T>
             <T x={cx} y={36} size={2.2} color={MUTED} o={o}>
-              {c.u}
+              {ch.u}
             </T>
-            {c.sign && (
+            {ch.sign && (
               <T x={x0 + i * (cw + gap) - gap / 2} y={26.5} size={4.2} o={o}>
-                <M>{c.sign}</M>
+                <M>{ch.sign}</M>
               </T>
             )}
           </React.Fragment>
         )
       })}
       <T x={50} y={46} size={5} weight={600} o={enter(t, b.bll, 0.5)} dy={rise(b.bll, 1)}>
-        全是加减法
+        {c.billAll}
       </T>
     </>
   )
@@ -258,6 +364,7 @@ function Bill({ t, b, still }: StageProps) {
 // ── path loss ────────────────────────────────────────────────────────────────
 
 function Path({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const tx = 8
   const y = 26
@@ -298,10 +405,10 @@ function Path({ t, b, still }: StageProps) {
         <M>+6 dB</M>
       </T>
       <T x={18} y={8} size={2.8} color={MUTED} o={enter(t, b.path)} dy={rise(b.path, 1)}>
-        自由空间路径损耗
+        {c.fspl}
       </T>
       <T x={44} y={8} size={2.8} color={MUTED} o={enter(t, b.dbl)} dy={rise(b.dbl, 1)}>
-        距离每翻一倍
+        {c.perDouble}
       </T>
     </>
   )
@@ -333,6 +440,7 @@ function Ladder({ t, at, ticks }: { t: number; at: number; ticks: number[] }) {
 }
 
 function Sens({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const line = enter(t, b.ble - 0.3, 0.8)
   const y = LY(-95)
@@ -348,16 +456,16 @@ function Sens({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={54} y={12} size={3.4} weight={600} color={GOOD} o={line} dy={rise(b.ble, 1)}>
-        听得清
+        {c.clear}
       </T>
       <T x={54} y={y + 8} size={3.4} weight={600} color={BAD} o={line}>
-        听不清
+        {c.unclear}
       </T>
       <T x={90} y={y - 3.2} size={3} anchor="end" weight={600} color={AMP} o={enter(t, b.ble, 0.5)} className="tabular">
-        蓝牙灵敏度 <M>−95 dBm</M>
+        {c.bleSens} <M>−95 dBm</M>
       </T>
       <T x={60} y={5} size={2.8} color={MUTED} o={enter(t, b.sens + 0.3)} dy={rise(b.sens + 0.3, 1)}>
-        接收机能听清的最弱信号
+        {c.weakest}
       </T>
       <Svg>
         <g opacity={enter(t, b.sens + 0.2, 0.5) * (1 - enter(t, b.ble + 0.5, 0.5))}>
@@ -366,7 +474,7 @@ function Sens({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={37} y={my} size={2.4} anchor="start" color={AMP} o={enter(t, b.sens + 0.2, 0.5) * (1 - enter(t, b.ble + 0.5, 0.5))}>
-        越来越弱的信号
+        {c.weakerSig}
       </T>
     </>
   )
@@ -375,11 +483,12 @@ function Sens({ t, b, still }: StageProps) {
 // ── three technologies on one ladder ─────────────────────────────────────────
 
 function Tech({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const rows = [
-    { v: -75, name: "无线网", c: VOLT, at: b.tech, speed: "上百 Mbit/s", sat: b.slow },
-    { v: -95, name: "蓝牙", c: AMP, at: b.narrow, speed: "约 1 Mbit/s", sat: b.slow + 0.25 },
-    { v: -137, name: "LoRa", c: trace.second, at: b.simple, speed: "约 0.3 kbit/s", sat: b.slow + 0.5 },
+    { v: -75, name: c.techs[0].name, c: VOLT, at: b.tech, speed: c.techs[0].speed, sat: b.slow },
+    { v: -95, name: c.techs[1].name, c: AMP, at: b.narrow, speed: c.techs[1].speed, sat: b.slow + 0.25 },
+    { v: -137, name: c.techs[2].name, c: trace.second, at: b.simple, speed: c.techs[2].speed, sat: b.slow + 0.5 },
   ]
   return (
     <>
@@ -400,10 +509,10 @@ function Tech({ t, b, still }: StageProps) {
         </React.Fragment>
       ))}
       <T x={70} y={9} size={3.2} weight={600} o={enter(t, b.far, 0.5)} dy={rise(b.far, 1)}>
-        灵敏度越低，传得越远
+        {c.farther}
       </T>
       <T x={94} y={LY(-75) - 4.6} size={2.4} anchor="end" color={MUTED} o={enter(t, b.slow - 0.1, 0.5)}>
-        速率
+        {c.rate}
       </T>
     </>
   )
@@ -414,6 +523,7 @@ function Tech({ t, b, still }: StageProps) {
 const BY = (dbm: number) => 10 + 0.4 * -dbm
 
 function Budget({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const sensY = BY(-95)
   const tx = 10
@@ -449,34 +559,34 @@ function Budget({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={tx} y={5.5} size={2.3} color={VOLT} o={enter(t, b.margin + 0.8, 0.5)}>
-        发射 <M>0 dBm</M>
+        {c.tx0} <M>0 dBm</M>
       </T>
       <T x={pl} y={BY(-60) + 4.5} size={2.3} color={BAD} o={enter(t, b.margin + 1.8, 0.5)}>
-        路径损耗
+        {c.pathLoss}
       </T>
       <T x={pl} y={BY(-60) + 8.5} size={2.3} weight={600} color={BAD} o={enter(t, b.margin + 1.8, 0.5)} className="tabular">
         <M>−60 dB</M>
       </T>
       <T x={r1} y={BY(-60) - 4} size={2.3} color={AMP} o={enter(t, b.rx, 0.5)} dy={rise(b.rx, 1)}>
-        收到 <M>−60 dBm</M>
+        {c.rxGot} <M>−60 dBm</M>
       </T>
       <T x={46} y={(BY(-60) + sensY) / 2} size={3.2} anchor="start" weight={600} color={GOOD} o={m1} dy={rise(b.mrg, 1)} className="tabular">
-        余量 <M>35 dB</M>
+        {c.margin} <M>35 dB</M>
       </T>
       <T x={6} y={sensY + 4} size={2.3} anchor="start" color={AMP} o={enter(t, b.margin + 0.8, 0.6)}>
-        灵敏度 <M>−95 dBm</M>
+        {c.sensLabel} <M>−95 dBm</M>
       </T>
       <T x={wl} y={BY(-60) - 4} size={2.3} color={BAD} o={w} dy={rise(b.wls, 1)}>
-        承重墙 <M>−30 dB</M>
+        {c.wallLoss} <M>−30 dB</M>
       </T>
       <T x={r2} y={BY(-90) - 4} size={2.3} color={AMP} o={w}>
-        收到 <M>−90 dBm</M>
+        {c.rxGot} <M>−90 dBm</M>
       </T>
       <T x={77} y={43.5} size={3.2} anchor="start" weight={600} color={BAD} o={enter(t, b.five - 0.1, 0.5)} dy={rise(b.five, 1)} className="tabular">
-        余量 <M>5 dB</M>
+        {c.margin} <M>5 dB</M>
       </T>
       <T x={90} y={11} size={2.8} anchor="end" weight={600} color={GOOD} o={ok} dy={rise(b.ten2, 1)}>
-        最好留 <M>10 dB</M> 以上
+        {c.leave10} <M>10 dB</M> {c.leave10Suffix}
       </T>
     </>
   )
@@ -491,5 +601,6 @@ export const film: FilmDef = {
 }
 
 export default function LinkBudgetFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.filmTitle, CAPTIONS_JA, LINES_JA)} />
 }

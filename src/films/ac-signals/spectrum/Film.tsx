@@ -1,7 +1,8 @@
 import { Fragment } from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { TAU, curve, hArrow } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -13,6 +14,99 @@ const MUTED = "var(--muted-foreground)"
 const BORDER = "var(--border)"
 const FAINT = "var(--faint-foreground)"
 
+const COPY = {
+  zh: {
+    title: "频谱与分贝",
+    tryIt: "动手试试",
+    dragSlider: "拖动下面实验台的谐波滑块",
+    sameSignal: "同一个信号",
+    byTime: "按时间看",
+    byFreq: "按频率看",
+    time: "时间",
+    freq: "频率",
+    voltage: "电压",
+    fund: "基波",
+    h3: "三倍",
+    h5: "五倍",
+    noEven: "没有偶数次",
+    posFreq: "位置 = 频率",
+    hgtAmp: "高度 = 幅度",
+    steepMore: "边沿越陡，高频越多",
+    bw: "带宽",
+    keepTo: (n: number) => `只留到第 ${n} 次谐波`,
+    notSquare: "方波不方了",
+    steepEdge: "一个陡峭的边沿",
+    riseTimePrefix: "上升时间 ",
+    highFreq: "高频成分",
+    reaches350: "延伸到 350 MHz",
+    linearScale: "线性刻度",
+    dbScale: "分贝刻度",
+    hugeSpan: "相差上万倍：小的几乎看不见",
+    perStep20: "每高一格是 20 分贝",
+    vToDb: "电压的变化，换成分贝",
+    vDouble: "电压翻倍",
+    vTen: "放大十倍",
+  },
+  ja: {
+    title: "スペクトルとデシベル",
+    tryIt: "試してみよう",
+    dragSlider: "下のラボの高調波スライダーを動かしてみよう",
+    sameSignal: "同じ1つの信号",
+    byTime: "時間で見る",
+    byFreq: "周波数で見る",
+    time: "時間",
+    freq: "周波数",
+    voltage: "電圧",
+    fund: "基本波",
+    h3: "3倍",
+    h5: "5倍",
+    noEven: "偶数次なし",
+    posFreq: "位置 = 周波数",
+    hgtAmp: "高さ = 振幅",
+    steepMore: "エッジが急なほど高周波が多い",
+    bw: "帯域幅",
+    keepTo: (n: number) => `第 ${n} 次高調波まで残す`,
+    notSquare: "方形波が丸まる",
+    steepEdge: "急峻なエッジ",
+    riseTimePrefix: "立ち上がり時間 ",
+    highFreq: "高周波成分",
+    reaches350: "350 MHz まで伸びる",
+    linearScale: "線形目盛り",
+    dbScale: "デシベル目盛り",
+    hugeSpan: "何万倍もの差：小さい成分がほぼ見えない",
+    perStep20: "1目盛りごとに 20 dB",
+    vToDb: "電圧の変化をデシベルで表す",
+    vDouble: "電圧 2 倍",
+    vTen: "電圧 10 倍",
+  },
+}
+
+const CAPTIONS_JA = [
+  "同じ1つの信号でも、時間で見る方法と周波数で見る方法があります。",
+  "フーリエは、どんな周期波形もいくつかの正弦波の重ね合わせであることを発見しました。",
+  "方形波は基本波に3倍・5倍の高調波を層のように足し合わせて作られます。",
+  "含まれるのは奇数次高調波だけで、n 次高調波の振幅は基本波の 1/n です。",
+  "スペクトルでは各正弦波を縦棒で描き、位置が周波数、高さが振幅を表します。",
+  "エッジが急なほど高周波成分が多くなり、帯域幅が足りないと方形波が丸くなります。",
+  "立ち上がり時間 1 ns のエッジでは、高周波成分が 350 MHz まで伸びます。",
+  "各成分の大きさは何千・何万倍も異なるため、デシベルを使って表します。",
+  "電圧が 2 倍になると 6 dB、10 倍になると 20 dB です。",
+  "下のラボで高調波の個数を動かし、方形波がどう作られるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "同じ1つの信号でも、時間で見る方法と周波数で見る方法があります。",
+  ln_sum: "フーリエは、どんな周期波形もいくつかの正弦波の重ね合わせであることを発見しました。",
+  sq: "方形波は基本波に3倍・5倍の高調波を層のように足し合わせて作られます。",
+  ln_odd: "含まれるのは奇数次高調波だけで、n 次高調波の振幅は基本波の 1/n です。",
+  bars: "スペクトルでは各正弦波を縦棒で描き、位置が周波数、高さが振幅を表します。",
+  edge: "エッジが急なほど高周波成分が多くなり、帯域幅が足りないと方形波が丸くなります。",
+  rise: "立ち上がり時間 1 ns のエッジでは、高周波成分が 350 MHz まで伸びます。",
+  ln_db: "各成分の大きさは何千・何万倍も異なるため、デシベルを使って表します。",
+  rule: "電圧が 2 倍になると 6 dB、10 倍になると 20 dB です。",
+  outro: "下のラボで高調波の個数を動かし、方形波がどう作られるか見てみましょう。",
+}
+
 /*
  * 频谱与分贝, ~70 s. Scenes, each keyed to its words:
  *   one signal two ways (wave beside its bars) → harmonics stack up into a square wave while the
@@ -20,6 +114,7 @@ const FAINT = "var(--faint-foreground)"
  *   frequency → linear bars versus decibel bars → +6 dB and +20 dB → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   // each scene holds until its last result has been seen; the next one draws in as it goes
   const intro = span(t, 0.25, b.ln_sum + 0.3)
@@ -52,10 +147,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面实验台的谐波滑块
+          {c.dragSlider}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -79,6 +174,7 @@ function squareSum(theta: number, n: number, w: (k: number) => number = () => 1)
 // ── one signal, two ways ────────────────────────────────────────────────────
 
 function Intro({ t, b, still, rise }: P) {
+  const c = useCopy(COPY)
   const mv = still ? 0 : t
   const o1 = enter(t, b.intro + 0.6, 0.6)
   const o2 = enter(t, b.freq - 0.3, 0.6)
@@ -86,7 +182,7 @@ function Intro({ t, b, still, rise }: P) {
   return (
     <>
       <T x={50} y={9} size={5} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        同一个信号
+        {c.sameSignal}
       </T>
       <Svg>
         <g stroke={BORDER} opacity={o1}>
@@ -105,16 +201,16 @@ function Intro({ t, b, still, rise }: P) {
         </g>
       </Svg>
       <T x={26} y={18} size={3.6} weight={600} color={VOLT} o={o1}>
-        按时间看
+        {c.byTime}
       </T>
       <T x={76} y={18} size={3.6} weight={600} color={AMP} o={o2}>
-        按频率看
+        {c.byFreq}
       </T>
       <T x={26} y={50} size={2.2} color={MUTED} o={o1}>
-        时间 <V>t</V>
+        {c.time} <V>t</V>
       </T>
       <T x={76} y={50} size={2.2} color={MUTED} o={o2}>
-        频率 <V>f</V>
+        {c.freq} <V>f</V>
       </T>
     </>
   )
@@ -125,6 +221,7 @@ function Intro({ t, b, still, rise }: P) {
 const HK = [1, 3, 5, 7, 9, 11, 13]
 
 function Build({ t, b, still, rise }: P) {
+  const c = useCopy(COPY)
   const mv = still ? 0 : t
   const at: Record<number, number> = {
     1: b.ln_sum + 0.8,
@@ -164,7 +261,7 @@ function Build({ t, b, still, rise }: P) {
         })}
       </Svg>
       <T x={wx0 + 1} y={49} size={2.2} anchor="start" color={MUTED} o={enter(t, b.ln_sum + 0.4)}>
-        电压 <V c={VOLT}>V</V>
+        {c.voltage} <V c={VOLT}>V</V>
       </T>
       {HK.map((k, i) => (
         <T key={k} x={bx(i)} y={50.3} size={2} color={MUTED} o={enter(t, at[k] + 0.2)} className="tabular">
@@ -172,25 +269,25 @@ function Build({ t, b, still, rise }: P) {
         </T>
       ))}
       <T x={bx(0)} y={47 - 30 - 3} size={2.4} weight={600} color={AMP} o={enter(t, b.fund)}>
-        基波
+        {c.fund}
       </T>
       <T x={bx(1)} y={47 - 10 - 3} size={2.4} weight={600} color={AMP} o={enter(t, b.h3 + 0.1)}>
-        三倍
+        {c.h3}
       </T>
       <T x={bx(2)} y={47 - 6 - 3} size={2.4} weight={600} color={AMP} o={enter(t, b.h5 + 0.1)}>
-        五倍
+        {c.h5}
       </T>
       <T x={78} y={12} size={2.6} color={MUTED} o={enter(t, b.odd)}>
-        没有偶数次
+        {c.noEven}
       </T>
       <T x={84} y={19} size={2.6} weight={600} color={AMP} o={enter(t, b.inv)} dy={rise(b.inv, 1)}>
         <M>1, 1/3, 1/5, 1/7 …</M>
       </T>
       <T x={62.5} y={50.3} size={2.2} anchor="end" color={MUTED} o={enter(t, b.pos)}>
-        位置 = 频率
+        {c.posFreq}
       </T>
       <T x={92} y={26} size={2.2} anchor="end" color={MUTED} o={enter(t, b.hgt)}>
-        高度 = 幅度
+        {c.hgtAmp}
       </T>
     </>
   )
@@ -199,6 +296,7 @@ function Build({ t, b, still, rise }: P) {
 // ── fewer harmonics, rounder edges ──────────────────────────────────────────
 
 function Edge({ t, b, still, rise }: P) {
+  const c = useCopy(COPY)
   const mv = still ? 0 : t
   const n = Math.round(glide(t, b.bw - 0.3, 31, 3, 2.4))
   const nOdd = n % 2 ? n : n + 1
@@ -220,16 +318,16 @@ function Edge({ t, b, still, rise }: P) {
         </g>
       </Svg>
       <T x={36} y={11} size={2.8} weight={600} anchor="start" color={HEAT} o={enter(t, b.steep - 0.2)} dy={rise(b.steep, 1)}>
-        边沿越陡，高频越多
+        {c.steepMore}
       </T>
       <T x={20} y={47} size={2.4} anchor="end" color={MUTED} o={enter(t, b.bw - 0.5)}>
-        带宽
+        {c.bw}
       </T>
       <T x={50} y={51.2} size={2.4} color={MUTED} o={enter(t, b.bw - 0.2)} className="tabular">
-        只留到第 {nOdd} 次谐波
+        {c.keepTo(nOdd)}
       </T>
       <T x={84} y={9} size={3.4} weight={600} color={VOLT} o={enter(t, b.round) * (n < 15 ? 1 : 0)} dy={rise(b.round, 1)}>
-        方波不方了
+        {c.notSquare}
       </T>
     </>
   )
@@ -238,6 +336,7 @@ function Edge({ t, b, still, rise }: P) {
 // ── rise time sets the highest frequency ────────────────────────────────────
 
 function RiseTime({ t, b, rise }: P) {
+  const c = useCopy(COPY)
   const edge = enter(t, b.rise, 0.8)
   const bars = Array.from({ length: 26 }, (_, i) => i)
   const reach = enter(t, b.r350 - 0.4, 1.4)
@@ -260,19 +359,19 @@ function RiseTime({ t, b, rise }: P) {
         <Draw d="M59.5 21 H92.5 M59.5 19.8 V22.2 M92.5 19.8 V22.2" p={reach} stroke={HEAT} strokeWidth={0.3} />
       </Svg>
       <T x={26} y={13} size={3.2} weight={600} o={edge} dy={rise(b.rise, 1)}>
-        一个陡峭的边沿
+        {c.steepEdge}
       </T>
       <T x={22} y={50.2} size={2.6} weight={600} color={HEAT} o={enter(t, b.r1)} className="tabular">
         <M>
-          上升时间 <V>t</V>
+          {c.riseTimePrefix}<V>t</V>
           <sub style={{ fontSize: "0.6em" }}>r</sub> = 1 ns
         </M>
       </T>
       <T x={76} y={14} size={3.2} weight={600} color={AMP} o={edge}>
-        高频成分
+        {c.highFreq}
       </T>
       <T x={76} y={50.2} size={2.6} weight={600} color={HEAT} o={enter(t, b.r350)} className="tabular">
-        <M>延伸到 350 MHz</M>
+        <M>{c.reaches350}</M>
       </T>
       <T x={76} y={27} size={3.4} o={enter(t, b.r350 + 0.2)} dy={rise(b.r350 + 0.2, 1)}>
         <span className="inline-flex items-center gap-[0.25em]">
@@ -293,6 +392,7 @@ function RiseTime({ t, b, rise }: P) {
 // ── linear bars become decibel bars ─────────────────────────────────────────
 
 function Decibels({ t, b, rise }: P) {
+  const c = useCopy(COPY)
   const vals = [1, 10, 100, 1000, 10000]
   const sw = easeInOut((t - (b.db - 0.2)) / 0.8)
   const X = [18, 34, 50, 66, 82]
@@ -303,10 +403,10 @@ function Decibels({ t, b, rise }: P) {
   return (
     <>
       <T x={50} y={9} size={3.4} weight={600} o={enter(t, b.ln_db + 0.1) * (1 - sw)} dy={rise(b.ln_db, 1)}>
-        线性刻度
+        {c.linearScale}
       </T>
       <T x={50} y={9} size={3.4} weight={600} color={VOLT} o={sw}>
-        分贝刻度
+        {c.dbScale}
       </T>
       <Svg>
         <path d={`M8 ${BASE} H92`} stroke={BORDER} opacity={enter(t, b.ln_db, 0.5)} />
@@ -329,10 +429,10 @@ function Decibels({ t, b, rise }: P) {
         )
       })}
       <T x={50} y={50.5} size={2.6} color={MUTED} o={enter(t, b.big) * (1 - sw)}>
-        相差上万倍：小的几乎看不见
+        {c.hugeSpan}
       </T>
       <T x={50} y={50.5} size={2.6} color={MUTED} o={sw}>
-        每高一格是 20 分贝
+        {c.perStep20}
       </T>
     </>
   )
@@ -341,15 +441,16 @@ function Decibels({ t, b, rise }: P) {
 // ── +6 dB and +20 dB ────────────────────────────────────────────────────────
 
 function Rule({ t, b, rise }: P) {
+  const c = useCopy(COPY)
   const rows = [
-    { y: 20, label: "电压翻倍", times: "× 2", db: 6, at: b.d6 },
-    { y: 38, label: "放大十倍", times: "× 10", db: 20, at: b.d20 },
+    { y: 20, label: c.vDouble, times: "× 2", db: 6, at: b.d6 },
+    { y: 38, label: c.vTen, times: "× 10", db: 20, at: b.d20 },
   ]
   const K = 2.0
   return (
     <>
       <T x={50} y={8} size={3} color={MUTED} o={enter(t, b.rule + 0.8)}>
-        电压的变化，换成分贝
+        {c.vToDb}
       </T>
       {rows.map((r) => (
         <Fragment key={r.label}>
@@ -385,5 +486,6 @@ export const film: FilmDef = {
 }
 
 export default function SpectrumFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

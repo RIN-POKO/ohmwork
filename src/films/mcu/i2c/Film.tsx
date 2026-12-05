@@ -1,9 +1,94 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, T, easeInOut, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, T, easeInOut, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { Box, LINE, MUTED, Outro, Sw, along, gnd, head, stepPath, vzig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "I²C 总线",
+    outroHint: "拨一拨地址，看一次传输怎么走",
+    names: ["主机", "屏幕", "温度", "加速度"],
+    sclLine: "SCL 时钟线",
+    sdaLine: "SDA 数据线",
+    master: "主机",
+    slave: "从机",
+    matched: "对上号",
+    replied: "回应",
+    idleHigh: "空闲：两根线都是高",
+    startRule: "SCL 为高时，SDA 由高变低",
+    start: "起始",
+    addr7: "7 位地址",
+    rw: "读写",
+    ack: "应答",
+    stop: "停止",
+    holdRule: "SCL 为高：SDA 不许动",
+    slavePullLow: "从机拉低",
+    pullupR: "上拉电阻",
+    devOnlyLow: "器件：只会拉低",
+    bus: "总线",
+    hi: "高",
+    lo: "低",
+    pullLowFast: "拉低：一下就到",
+    pullHighSlow: "拉高：电阻慢慢充",
+    biggerRSlower: "电阻越大，边沿越慢",
+  },
+  ja: {
+    title: "I²C バス",
+    outroHint: "アドレスを変えて、1回の通信の流れを見よう",
+    names: ["マスター", "液晶", "温度", "加速度"],
+    sclLine: "SCL クロック線",
+    sdaLine: "SDA データ線",
+    master: "マスター",
+    slave: "スレーブ",
+    matched: "一致",
+    replied: "応答",
+    idleHigh: "アイドル：両方の線が High",
+    startRule: "SCL が High のとき SDA が High→Low",
+    start: "スタート",
+    addr7: "7ビットアドレス",
+    rw: "R/W",
+    ack: "ACK",
+    stop: "ストップ",
+    holdRule: "SCL が High：SDA は動かさない",
+    slavePullLow: "スレーブが Low に引く",
+    pullupR: "プルアップ抵抗",
+    devOnlyLow: "デバイス：Low に引くだけ",
+    bus: "バス",
+    hi: "H",
+    lo: "L",
+    pullLowFast: "Low 引き下げ：一瞬で下がる",
+    pullHighSlow: "High 引き上げ：抵抗でゆっくり充電",
+    biggerRSlower: "抵抗が大きいほど立ち上がりが遅い",
+  },
+}
+
+const CAPTIONS_JA = [
+  "基板上にセンサーがたくさんあると、マイコンのピンが足りなくなります。",
+  "I²C は2本の線だけでそれらをすべてつなぎます。",
+  "1本はデータ線、もう1本はクロック線で、すべてのデバイスを並列につなぎます。",
+  "通信を始めるのがマスター、それ以外がスレーブで、各スレーブに固有のアドレスがあります。",
+  "マスターが最初にアドレスを呼び出し、一致したスレーブだけが応答します。",
+  "開始時は、クロック線が High のままデータ線を High から Low に引きます。これがスタート条件です。",
+  "その後はクロックごとにデータ線に1ビットずつ流し、クロックが High の間はデータを動かしません。",
+  "9番目のクロックで受信側がデータ線を Low に引き、応答（ACK）を返します。",
+  "2本の線はいずれもオープンドレインで Low に引くことしかできず、High はプルアップ抵抗に任せます。",
+  "下の実験でアドレスを変えて、1回の通信がどう進むか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "基板上にセンサーがたくさんあると、マイコンのピンが足りなくなります。I²C は2本の線だけでそれらをすべてつなぎます。",
+  lines: "1本はデータ線、もう1本はクロック線で、すべてのデバイスを並列につなぎます。",
+  master: "通信を始めるのがマスター、それ以外がスレーブで、各スレーブに固有のアドレスがあります。",
+  call: "マスターが最初にアドレスを呼び出し、一致したスレーブだけが応答します。",
+  start: "開始時は、クロック線が High のままデータ線を High から Low に引きます。これがスタート条件です。",
+  bits: "その後はクロックごとにデータ線に1ビットずつ流し、クロックが High の間はデータを動かしません。",
+  ack: "9番目のクロックで受信側がデータ線を Low に引き、応答を返します。",
+  pullup: "2本の線はいずれもオープンドレインで Low に引くことしかできず、High はプルアップ抵抗に任せます。",
+  outro: "下の実験でアドレスを変えて、1回の通信がどう進むか見てみましょう。",
+}
 
 const VOLT = trace.voltage
 const AMP = trace.current
@@ -17,6 +102,7 @@ const CLK = trace.second
  *   → open-drain: the device only pulls low, the pull-up resistor lifts the line slowly → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -35,7 +121,7 @@ function Stage({ t, b, still }: StageProps) {
       <Scene o={pull}>
         <PullUp t={t} b={b} still={still} />
       </Scene>
-      <Outro t={t} b={b} still={still} hint="拨一拨地址，看一次传输怎么走" tryAt={b.tryit} />
+      <Outro t={t} b={b} still={still} hint={c.outroHint} tryAt={b.tryit} />
     </>
   )
 }
@@ -45,10 +131,10 @@ function Stage({ t, b, still }: StageProps) {
 const SCL_Y = 21
 const SDA_Y = 27
 const CENTERS = [30, 48, 66, 84]
-const NAMES = ["主机", "屏幕", "温度", "加速度"]
 const ADDRS = ["", "0x3C", "0x48", "0x68"]
 
 function Bus({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, d?: number) => number }) {
+  const c2 = useCopy(COPY)
   const lines = enter(t, b.two, 0.8)
   const par = (i: number) => enter(t, b.par + i * 0.18, 0.4)
   const dev = (i: number) => enter(t, b.devs + (i === 0 ? -0.8 : i * 0.25), 0.5)
@@ -82,27 +168,27 @@ function Bus({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, 
         <circle cx={back[0]} cy={SDA_Y + 3} r={0.8} fill={AMP} stroke="none" opacity={answered * (1 - enter(t, b.reply + 1.2, 0.3))} />
       </Svg>
       <T x={50} y={9} size={6.4} weight={600} o={enter(t, 0.3, 0.6) * (1 - enter(t, b.lines - 0.1, 0.4))} dy={rise(0.3)}>
-        I²C 总线
+        {c2.title}
       </T>
       <T x={20} y={SCL_Y} size={2.4} anchor="end" weight={600} color={CLK} o={enter(t, b.scl, 0.4) * lines}>
-        SCL 时钟线
+        {c2.sclLine}
       </T>
       <T x={20} y={SDA_Y} size={2.4} anchor="end" weight={600} color={VOLT} o={enter(t, b.sda, 0.4) * lines}>
-        SDA 数据线
+        {c2.sdaLine}
       </T>
       {CENTERS.map((c, i) => (
         <T key={c} x={c} y={40.5} size={2.6} weight={i === 0 ? 600 : 400} color={i === 0 ? undefined : MUTED} o={dev(i) * dim(i)}>
-          {NAMES[i]}
+          {c2.names[i]}
         </T>
       ))}
       <T x={30} y={32.2} size={2.4} weight={600} color={VOLT} o={enter(t, b.mst, 0.3) * 0 + enter(t, b.mst, 0.3)} dy={0}>
         {""}
       </T>
       <T x={30} y={49} size={2.4} weight={600} color={VOLT} o={enter(t, b.mst, 0.4)}>
-        主机
+        {c2.master}
       </T>
       <T x={66} y={49} size={2.4} color={MUTED} o={enter(t, b.slv, 0.4) * (1 - enter(t, b.addr, 0.3)) } >
-        从机
+        {c2.slave}
       </T>
       {[1, 2, 3].map((i) => (
         <T key={i} x={CENTERS[i]} y={49} size={2.4} color={i === 2 && matched > 0.5 ? GOOD : MUTED} weight={i === 2 && matched > 0.5 ? 600 : 400} o={enter(t, b.addr + (i - 1) * 0.2, 0.4) * dim(i) * (i === 2 ? 1 : 1)} className="tabular">
@@ -115,10 +201,10 @@ function Bus({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, 
         </T>
       )}
       <T x={66} y={SCL_Y - 3.2} size={2.4} weight={600} color={GOOD} o={matched * (1 - enter(t, b.reply + 1.2, 0.3))}>
-        对上号
+        {c2.matched}
       </T>
       <T x={39.5} y={SDA_Y + 6.2} size={2.4} weight={600} color={AMP} o={answered * (1 - enter(t, b.reply + 1.2, 0.3))}>
-        回应
+        {c2.replied}
       </T>
     </>
   )
@@ -149,6 +235,7 @@ const SDA_HI = 33
 const SDA_LO = 41
 
 function Transfer({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const lin = (a: number, c: number, from: number, to: number) => lerp(from, to, Math.min(1, Math.max(0, (t - a) / Math.max(0.01, c - a))))
   const cur =
     t < b.fall - 0.1
@@ -197,25 +284,25 @@ function Transfer({ t, b }: Pick<StageProps, "t" | "b">) {
         SDA
       </T>
       <T x={50} y={9} size={3} color={MUTED} o={enter(t, b.start + 0.1, 0.4) * (1 - enter(t, b.fall - 0.2, 0.3))}>
-        空闲：两根线都是高
+        {c.idleHigh}
       </T>
       <T x={50} y={49.5} size={2.8} color={MUTED} o={enter(t, b.fall, 0.4) * (1 - enter(t, b.bits - 0.1, 0.4))}>
-        SCL 为高时，SDA 由高变低
+        {c.startRule}
       </T>
       <T x={cx(1.25)} y={10} size={2.4} weight={600} o={sp(b.startC, 1)} color={VOLT}>
-        起始
+        {c.start}
       </T>
       <T x={cx(5.5)} y={10} size={2.4} color={MUTED} o={sp(b.bitW - 0.4, 1) * (cur > 3 ? 1 : 0)}>
-        7 位地址
+        {c.addr7}
       </T>
       <T x={cx(9.5)} y={10} size={2.4} color={MUTED} o={enter(t, b.nine - 0.6, 0.4) * (cur > 9.1 ? 1 : 0)}>
-        读写
+        {c.rw}
       </T>
       <T x={cx(10.5)} y={10} size={2.4} weight={600} color={GOOD} o={enter(t, b.nine, 0.4)}>
-        应答
+        {c.ack}
       </T>
       <T x={cx(12.2)} y={10} size={2.4} color={MUTED} o={enter(t, b.ackW + 1.3, 0.4)}>
-        停止
+        {c.stop}
       </T>
       {[...ADDR_BITS, 0].map((v, k) => (
         <T key={k} x={cx(2.5 + k)} y={47} size={3} weight={600} color={k === 8 ? GOOD : VOLT} o={enter(t, lerp(b.bits, b.nine - 0.2, k / 8) + 0.3, 0.25) * (cur > 3 + k - 0.3 ? 1 : 0) * (k === 8 ? ack : 1)} className="tabular">
@@ -223,10 +310,10 @@ function Transfer({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={cx(5.5)} y={13.4} size={2.2} color={CLK} o={bands * 0.9}>
-        SCL 为高：SDA 不许动
+        {c.holdRule}
       </T>
       <T x={cx(10.5)} y={SDA_LO + 6.3} size={2.2} color={GOOD} o={ack * 0.0} >
-        从机拉低
+        {c.slavePullLow}
       </T>
     </>
   )
@@ -235,6 +322,7 @@ function Transfer({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── open-drain and the pull-up ───────────────────────────────────────────────
 
 function PullUp({ t, b, still }: StageProps) {
+  const c2 = useCopy(COPY)
   const RC = 0.4
   const lows: [number, number][] = [[b.od + 0.9, b.od + 2.0], [b.pu + 0.9, b.pu + 1.7]]
   const vAt = (s: number) => {
@@ -289,28 +377,28 @@ function PullUp({ t, b, still }: StageProps) {
         3.3 V
       </T>
       <T x={29} y={17} size={2.6} anchor="start" weight={rr > 0.5 ? 600 : 400} color={rr > 0.5 ? undefined : MUTED} o={left}>
-        上拉电阻
+        {c2.pullupR}
       </T>
       <T x={29} y={38} size={2.4} anchor="start" color={MUTED} o={left}>
-        器件：只会拉低
+        {c2.devOnlyLow}
       </T>
       <T x={44} y={24.5} size={2.4} color={MUTED} o={left}>
-        总线
+        {c2.bus}
       </T>
       <T x={51} y={18} size={2.2} anchor="end" color={MUTED} o={lane}>
-        高
+        {c2.hi}
       </T>
       <T x={51} y={34} size={2.2} anchor="end" color={MUTED} o={lane}>
-        低
+        {c2.lo}
       </T>
       <T x={73} y={12} size={2.6} color={MUTED} o={lane * (1 - rr)}>
-        拉低：一下就到
+        {c2.pullLowFast}
       </T>
       <T x={73} y={12} size={2.6} weight={600} color={VOLT} o={rr}>
-        拉高：电阻慢慢充
+        {c2.pullHighSlow}
       </T>
       <T x={73} y={44} size={2.4} color={MUTED} o={enter(t, b.pu + 0.8)}>
-        电阻越大，边沿越慢
+        {c2.biggerRSlower}
       </T>
     </>
   )
@@ -325,5 +413,6 @@ export const film: FilmDef = {
 }
 
 export default function I2cFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

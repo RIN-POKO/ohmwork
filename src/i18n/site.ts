@@ -61,4 +61,30 @@ const en: SiteText = {
   },
 }
 
-export const SITE_TEXT = { zh, en }
+const ja: SiteText = {
+  nav: {
+    tools: "ツールボックス",
+    symbols: "回路図記号一覧",
+    toolsKeywords: ["tools", "calculator", "計算ツール", "電卓"],
+    symbolsKeywords: ["symbol", "回路図記号", "シンボル"],
+  },
+  search: { tools: "ツール" },
+  home: {
+    title: "動かして試せば、回路が見えてくる",
+    lead: (lessons) => `すべての概念に、ドラッグして調整できる実験ラボを用意しました。電圧や電流の基礎からセンサー、無線・RF、プリント基板の設計まで、全 ${lessons} 課を順を追って学べます。`,
+    toolsText: "カラーコード、分圧、LED電流制限抵抗、フィルタなど、よく使う計算ツールをまとめました。",
+    symbolsText: "回路図に描かれる記号の形、名前、端子の見分け方を確認できます。",
+    glossaryText: "講座に出てくる用語や略語を、1〜2文で手早く調べられます。",
+  },
+  kit: {
+    switchOpen: "スイッチを開く",
+    switchClose: "スイッチを閉じる",
+    view: "表示",
+    flat: "平面",
+    solid: "立体",
+    solidLoading: "3D表示を読み込んでいます",
+    solidFailed: "この端末では3D表示を描画できないため、平面図を表示しています。",
+  },
+}
+
+export const SITE_TEXT = { zh, en, ja }

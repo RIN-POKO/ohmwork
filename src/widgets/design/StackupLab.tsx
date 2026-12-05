@@ -108,6 +108,32 @@ const COPY = {
     fourNote: "A four-layer board makes the two middle layers solid ground and power planes. Every signal trace has unbroken ground right underneath it, and power no longer needs traces running everywhere. The next lesson explains why that ground matters so much.",
     twoNote: "A two-layer board is the cheapest, and good enough for most low-speed circuits. Traces and ground all have to share these two layers, so by custom the bottom layer is kept as one solid ground pour as far as possible.",
   },
+  ja: {
+    layers: {
+      "2": ["ソルダーレジスト（緑）", "表面銅箔：配線とパッド", "FR-4 基材", "裏面銅箔", "ソルダーレジスト"],
+      "4": ["ソルダーレジスト（緑）", "L1 表面：信号", "プリプレグ", "L2：GND プレーン", "FR-4 コア材", "L3：電源プレーン", "プリプレグ", "L4 裏面：信号", "ソルダーレジスト"],
+    } as Record<Layers, string[]>,
+    title: "PCB の断面構造",
+    hint: "2層基板と4層基板を切り替えて、上から下への積層構造を確認します。図は縮尺どおりではありません。",
+    four: "4層基板の断面：信号、GND プレーン、電源プレーン、信号。1本のビアが4層を貫通する",
+    two: "2層基板の断面：上下2層の銅箔が FR-4 基材を挟み、1本のビアが両層をつなぐ",
+    silk: "シルク",
+    via: "ビア",
+    pad: "パッド",
+    count: "層数",
+    twoLayer: "2層基板",
+    fourLayer: "4層基板",
+    copper: "銅箔層",
+    four4: "4 層",
+    two2: "2 層",
+    fourStack: "信号 – GND – 電源 – 信号",
+    twoStack: "表面と裏面の両方で配線",
+    thickness: "一般的な総板厚",
+    weight: "一般的な銅箔厚",
+    inner: "内層は 0.5 oz の場合もあり",
+    fourNote: "4層基板では内側の2層を全面ベタの GND と電源プレーンにします。すべての信号線の真下に途切れのない GND があり、電源もあちこち配線を引き回さずに済みます。次のレッスンでこの GND がなぜそれほど重要かを学びます。",
+    twoNote: "2層基板は最も安価で、ほとんどの低速回路に十分です。配線と GND がこの2層を共有するため、裏面はできるだけ広いベタ GND として残すのが慣例です。",
+  },
 }
 
 const copper = (x0: number, x1: number, y: number) => <rect key={`${x0}-${y}`} x={x0} y={y} width={x1 - x0} height={9} fill={COPPER} stroke="none" />

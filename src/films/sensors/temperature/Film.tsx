@@ -1,10 +1,117 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Box, HArrow, HEAT, LINE, MUTED, Outro, VOLT, riseFn, sceneO } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "温度传感器",
+    outroHint: "拖动实验台里的温度，看分压的电压怎么变",
+    uses: ["电池充电", "打印机喷头", "芯片防过热"],
+    thermistor: "热敏电阻",
+    heating: "加热",
+    resistance: "阻值",
+    falling: "越来越小",
+    resAxis: "阻值 ",
+    logAxis: "纵轴：对数坐标",
+    linAxis: "纵轴：线性坐标",
+    temp: "温度",
+    diff150: "差 150 倍",
+    fixedR: "固定电阻",
+    midpoint: "中点",
+    mcu: "单片机",
+    mcuNoR: "只认电压，读不了电阻",
+    mcuReadV: "读这个电压",
+    tempUpVUp: "温度升高，电压升高",
+    midVolt: "中点电压 ",
+    mostSens: "最灵敏",
+    eq25a: "等于 25 °C 时",
+    eq25b: "热敏电阻的阻值",
+    current: "电流",
+    ambient: "周围",
+    reading: "读数",
+    tooHigh: "偏高",
+    bFormula: "要算的 B 值公式",
+    digChip: "数字温度芯片",
+    oneWire: "一根线",
+    rng: ["−10", " 到 ", " 之间"],
+    readTemp: "直接读出温度",
+    hotTitle: "更高温，更精密",
+    thermocouple: "热电偶",
+    furnace: "炉子、窑：上千度",
+    pt100: "铂电阻",
+    linearStable: "几乎是直线，长期稳定",
+  },
+  ja: {
+    title: "温度センサー",
+    outroHint: "下のラボで温度を動かして、分圧の電圧がどう変わるか見よう",
+    uses: ["バッテリー充電", "プリンタノズル", "IC の過熱保護"],
+    thermistor: "サーミスタ",
+    heating: "加熱",
+    resistance: "抵抗値",
+    falling: "どんどん小さく",
+    resAxis: "抵抗 ",
+    logAxis: "縦軸：対数スケール",
+    linAxis: "縦軸：線形スケール",
+    temp: "温度",
+    diff150: "150倍の差",
+    fixedR: "固定抵抗",
+    midpoint: "中点",
+    mcu: "マイコン",
+    mcuNoR: "電圧しか読めない",
+    mcuReadV: "この電圧を読む",
+    tempUpVUp: "温度が上がると電圧も上がる",
+    midVolt: "中点電圧 ",
+    mostSens: "最も高感度",
+    eq25a: "25 °C のときの",
+    eq25b: "サーミスタの抵抗値",
+    current: "電流",
+    ambient: "周囲",
+    reading: "読み取り",
+    tooHigh: "高め",
+    bFormula: "計算が必要な B 定数式",
+    digChip: "デジタル温度 IC",
+    oneWire: "1本の線",
+    rng: ["−10", " ～ ", " の間"],
+    readTemp: "温度を直接読み取る",
+    hotTitle: "より高温、より高精度",
+    thermocouple: "熱電対",
+    furnace: "炉や窯：1000 °C 以上",
+    pt100: "白金測温抵抗体",
+    linearStable: "ほぼ直線で長期安定",
+  },
+}
+
+const CAPTIONS_JA = [
+  "温度は最もよく測られる物理量で、一番安価な方法はサーミスタを使うことです。",
+  "温度が高いほど抵抗値が小さくなるタイプを NTC と呼びます。",
+  "抵抗値は直線ではなく、−20 °C で 100 kΩ 以上、100 °C では約 700 Ω まで下がります。",
+  "150倍もの差があるため、グラフを描くときは縦軸を対数にします。",
+  "マイコンは抵抗を直接読めないため、固定抵抗と直列に分圧して中点の電圧を読みます。",
+  "固定抵抗はいくつにすべきでしょうか。",
+  "測りたい温度での NTC 自身の抵抗値に合わせると、そこが最も高感度になります。",
+  "自己発熱にも注意が必要です。電流が流れて発熱すると、読み取り値が高めにズレます。",
+  "計算を省きたい場合はデジタル温度 IC（DS18B20）を使えば、1本の線で −10 ～ 85 °C を ±0.5 °C 精度で読めます。",
+  "1000 °C を超える炉には熱電対、精密測定には白金測温抵抗体（PT100）を使います。",
+  "下の実験で温度を動かして、分圧出力がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "温度は最もよく測られる物理量で、一番安価な方法はサーミスタを使うことです。",
+  ntc: "温度が高いほど抵抗値が小さくなるタイプを NTC と呼びます。",
+  curve: "抵抗値は直線ではなく、氷点下20度で100キロオーム以上、100度では約700オームまで下がります。",
+  log: "150倍もの差があるため、グラフを描くときは縦軸を対数にします。",
+  div: "マイコンは抵抗を直接読めないため、固定抵抗と直列に分圧して中点の電圧を読みます。",
+  pick: "固定抵抗は、測りたい温度での NTC 自身の抵抗値に合わせると、そこが最も高感度になります。",
+  self: "自己発熱にも注意が必要です。電流が流れて発熱すると、読み取り値が高めにズレます。",
+  chip: "計算を省きたい場合はデジタル温度 IC を使えば、1本の線でマイナス10度から85度まで精度 0.5度で読めます。",
+  hi: "1000度を超える炉には熱電対、精密測定には白金測温抵抗体を使います。",
+  outro: "下の実験で温度を動かして、分圧出力がどう変わるか見てみましょう。",
+}
 
 const RES = trace.second
 
@@ -21,6 +128,7 @@ const ntc = (c: number) => 10 * Math.exp(3950 * (1 / (c + 273.15) - 1 / 298.15))
 const kfmt = (k: number) => (k >= 10 ? k.toFixed(0) : k.toFixed(1))
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const A = span(t, 0.25, b.curve - 0.15, 0.4, 0.3)
   const B = span(t, b.curve - 0.3, b.div + 0.05, 0.3, 0.3)
   const C = span(t, b.div + 0.1, b.pick - 0.15, 0.3, 0.3)
@@ -54,7 +162,7 @@ function Stage({ t, b, still }: StageProps) {
         <Hot t={t} b={b} still={still} />
       </Scene>
       <Scene o={outro}>
-        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint="拖动实验台里的温度，看分压的电压怎么变" />
+        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint={c.outroHint} />
       </Scene>
     </>
   )
@@ -63,6 +171,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── title: heat it, the resistance falls ─────────────────────────────────────
 
 function Heat({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseFn(t, still)
   const temp = glide(t, b.hot, 25, 80, 1.6)
   const frac = (temp - 0) / 100
@@ -75,7 +184,7 @@ function Heat({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={9} size={7} weight={600} o={titleO} dy={rise(0.3)}>
-        温度传感器
+        {c.title}
       </T>
       <Svg>
         <g opacity={enter(t, 0.5, 0.6)}>
@@ -93,7 +202,7 @@ function Heat({ t, b, still }: StageProps) {
         </g>
         <HArrow x0={31} x1={50} y={30} p={enter(t, b.hot - 0.2, 0.6)} color={HEAT} />
       </Svg>
-      {["电池充电", "打印机喷头", "芯片防过热"].map((w, i) => (
+      {c.uses.map((w, i) => (
         <T key={w} x={68} y={22 + i * 8} size={3} color={MUTED} o={span(t, 1.4 + i * 1.1, b.therm - 0.1, 0.5, 0.35)} dy={rise(1.4 + i * 1.1, 1)}>
           {w}
         </T>
@@ -102,19 +211,19 @@ function Heat({ t, b, still }: StageProps) {
         <M>{Math.round(temp)} °C</M>
       </T>
       <T x={58} y={45} size={2.6} o={th} dy={rise(b.therm, 1)}>
-        热敏电阻
+        {c.thermistor}
       </T>
       <T x={40.5} y={26} size={2.2} color={HEAT} o={enter(t, b.hot - 0.1, 0.5)}>
-        加热
+        {c.heating}
       </T>
       <T x={82} y={20} size={2.4} color={MUTED} o={th}>
-        阻值
+        {c.resistance}
       </T>
       <T x={82} y={28} size={4.6} weight={600} color={RES} o={th} className="tabular">
         <M>{kfmt(r)} kΩ</M>
       </T>
       <T x={82} y={36} size={2.4} color={MUTED} o={enter(t, b.low, 0.5)}>
-        越来越小
+        {c.falling}
       </T>
       <T
         x={82}
@@ -139,6 +248,7 @@ const PY1 = 10
 const px = (c: number) => PX0 + ((c + 20) / 120) * (PX1 - PX0)
 
 function RvsT({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c2Copy = useCopy(COPY)
   const k = easeInOut((t - (b.logw - 0.9)) / 1.2)
   const py = (r: number) => {
     const lin = PY0 - (r / 105) * (PY0 - PY1)
@@ -173,13 +283,13 @@ function RvsT({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={PX0 - 1.5} y={PY1 - 1} size={2.4} anchor="end" color={MUTED} o={axes}>
-        阻值 <V c={RES}>R</V>
+        {c2Copy.resAxis}<V c={RES}>R</V>
       </T>
       <T x={PX1 + 3} y={PY1 - 4.5} size={2.4} anchor="end" color={MUTED} o={axes}>
-        {k > 0.5 ? "纵轴：对数坐标" : "纵轴：线性坐标"}
+        {k > 0.5 ? c2Copy.logAxis : c2Copy.linAxis}
       </T>
       <T x={50} y={PY0 + 7} size={2.4} color={MUTED} o={axes}>
-        温度
+        {c2Copy.temp}
       </T>
       {([-20, 25, 100] as const).map((c) => (
         <T key={c} x={px(c)} y={PY0 + 3.2} size={2} color={MUTED} o={axes} className="tabular">
@@ -193,7 +303,7 @@ function RvsT({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>100 °C：0.7 kΩ</M>
       </T>
       <T x={px(100) + 5.5} y={(py(ntc(-20)) + py(ntc(100))) / 2} size={3.2} anchor="start" weight={600} color={HEAT} o={times * (1 - k)}>
-        差 150 倍
+        {c2Copy.diff150}
       </T>
     </>
   )
@@ -202,6 +312,7 @@ function RvsT({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── the divider ─────────────────────────────────────────────────────────────
 
 function Divider({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const temp = glide(t, b.mid + 0.2, 25, 80, 1.0)
   const rt = ntc(temp)
   const vout = (3.3 * 10) / (rt + 10)
@@ -241,19 +352,19 @@ function Divider({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>3.3 V</M>
       </T>
       <T x={X - 6} y={21} size={2.6} anchor="end" o={parts}>
-        热敏电阻
+        {c.thermistor}
       </T>
       <T x={X - 6} y={39} size={2.6} anchor="end" o={parts}>
-        固定电阻
+        {c.fixedR}
       </T>
       <T x={47} y={27.6} size={2.4} weight={600} color={VOLT} o={tap}>
-        中点
+        {c.midpoint}
       </T>
       <T x={71} y={27.5} size={2.8} weight={600} o={mcu}>
-        单片机
+        {c.mcu}
       </T>
       <T x={71} y={33.5} size={2.4} color={MUTED} o={mcu}>
-        {t < b.div + 1.9 ? "只认电压，读不了电阻" : "读这个电压"}
+        {t < b.div + 1.9 ? c.mcuNoR : c.mcuReadV}
       </T>
       <T x={71} y={45} size={5} weight={600} color={VOLT} o={volt} className="tabular">
         <M>{vout.toFixed(2)} V</M>
@@ -262,7 +373,7 @@ function Divider({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>{Math.round(temp)} °C</M>
       </T>
       <T x={71} y={17} size={2} color={MUTED} o={enter(t, b.mid + 0.2, 0.5)}>
-        温度升高，电压升高
+        {c.tempUpVUp}
       </T>
     </>
   )
@@ -271,6 +382,7 @@ function Divider({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── the S-curve and where it is steepest ────────────────────────────────────
 
 function SCurve({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c2 = useCopy(COPY)
   const X0 = 12
   const X1 = 64
   const Y0 = 44
@@ -301,28 +413,28 @@ function SCurve({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={X0 + 1} y={Y1 - 4} size={2.4} anchor="start" color={MUTED} o={axes}>
-        中点电压 <V c={VOLT}>V</V>
+        {c2.midVolt}<V c={VOLT}>V</V>
       </T>
       <T x={X1 + 3} y={Y0 + 3.6} size={2.4} anchor="end" color={MUTED} o={axes}>
-        温度
+        {c2.temp}
       </T>
       <T x={sx(25)} y={Y0 + 3.2} size={2} color={MUTED} o={axes} className="tabular">
         <M>25 °C</M>
       </T>
       <T x={sx(25) + 2.5} y={sy(vo(25)) + 4.5} size={2.6} anchor="start" weight={600} color={HEAT} o={st}>
-        最灵敏
+        {c2.mostSens}
       </T>
       <T x={82} y={20} size={2.4} color={MUTED} o={enter(t, b.pickw, 0.5)}>
-        固定电阻
+        {c2.fixedR}
       </T>
       <T x={82} y={27} size={5} weight={600} o={enter(t, b.pickw, 0.5)} className="tabular">
         <M>10 kΩ</M>
       </T>
       <T x={82} y={37} size={2.4} color={MUTED} o={st}>
-        等于 25 °C 时
+        {c2.eq25a}
       </T>
       <T x={82} y={41} size={2.4} color={MUTED} o={st}>
-        热敏电阻的阻值
+        {c2.eq25b}
       </T>
     </>
   )
@@ -331,6 +443,7 @@ function SCurve({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── self-heating ────────────────────────────────────────────────────────────
 
 function SelfHeat({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const ph = still ? 0 : t * 2.2
   const parts = enter(t, b.self + 0.1, 0.5)
   const heat = enter(t, b.selfw, 0.6)
@@ -354,25 +467,25 @@ function SelfHeat({ t, b, still }: StageProps) {
         })}
       </Svg>
       <T x={50} y={31} size={2.6} o={parts}>
-        热敏电阻
+        {c.thermistor}
       </T>
       <T x={32} y={18.2} size={2.4} color={AMP} o={enter(t, b.self + 0.4, 0.5)}>
-        电流
+        {c.current}
       </T>
       <T x={26} y={44} size={2.6} color={MUTED} o={enter(t, b.selfw, 0.5)}>
-        周围
+        {c.ambient}
       </T>
       <T x={26} y={49.5} size={4.2} weight={600} o={enter(t, b.selfw, 0.5)} className="tabular">
         <M>25.0 °C</M>
       </T>
       <T x={74} y={44} size={2.6} color={MUTED} o={enter(t, b.selfw + 0.7, 0.5)}>
-        读数
+        {c.reading}
       </T>
       <T x={74} y={49.5} size={4.2} weight={600} color={HEAT} o={enter(t, b.selfw + 0.7, 0.5)} className="tabular">
         <M>25.4 °C</M>
       </T>
       <T x={50} y={44} size={2.6} color={HEAT} o={enter(t, b.selfw + 1.2, 0.5)}>
-        偏高
+        {c.tooHigh}
       </T>
     </>
   )
@@ -381,6 +494,7 @@ function SelfHeat({ t, b, still }: StageProps) {
 // ── digital chip on one wire ────────────────────────────────────────────────
 
 function Chip({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const ph = still ? 0 : t * 6
   const formula = span(t, b.chip - 0.1, b.chipw - 0.35, 0.4, 0.35)
   const strike = enter(t, b.chip + 0.7, 0.4)
@@ -406,7 +520,7 @@ function Chip({ t, b, still }: StageProps) {
         </span>
       </T>
       <T x={50} y={21} size={2.4} color={MUTED} o={formula}>
-        要算的 B 值公式
+        {c.bFormula}
       </T>
       <Svg>
         <Box x={12} y={24} w={24} h={16} o={chip} />
@@ -420,25 +534,25 @@ function Chip({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={24} y={30} size={2.8} weight={600} o={chip}>
-        数字温度芯片
+        {c.digChip}
       </T>
       <T x={24} y={35.5} size={2.2} color={MUTED} o={chip}>
         DS18B20
       </T>
       <T x={76} y={32} size={2.8} weight={600} o={chip}>
-        单片机
+        {c.mcu}
       </T>
       <T x={50} y={27.5} size={2.4} color={AMP} weight={600} o={wire}>
-        一根线
+        {c.oneWire}
       </T>
       <T x={24} y={45.5} size={2.2} color={MUTED} o={enter(t, b.rng, 0.5)} className="tabular">
-        <M>−10</M> 到 <M>85 °C</M> 之间
+        <M>{c.rng[0]}</M>{c.rng[1]}<M>85 °C</M>{c.rng[2]}
       </T>
       <T x={24} y={50} size={2.6} color={MUTED} o={enter(t, b.acc, 0.5)} className="tabular">
         <M>±0.5 °C</M>
       </T>
       <T x={76} y={46} size={2.6} color={MUTED} o={enter(t, b.wire + 0.9, 0.5)}>
-        直接读出温度
+        {c.readTemp}
       </T>
     </>
   )
@@ -447,6 +561,7 @@ function Chip({ t, b, still }: StageProps) {
 // ── thermocouple and platinum resistor ──────────────────────────────────────
 
 function Hot({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseFn(t, still)
   const tc = enter(t, b.tc, 0.5)
   const pt = enter(t, b.pt, 0.5)
@@ -454,7 +569,7 @@ function Hot({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={9} size={3.4} weight={600} o={enter(t, b.hi, 0.5)} dy={rise(b.hi, 1)}>
-        更高温，更精密
+        {c.hotTitle}
       </T>
       <Svg>
         <Box x={8} y={16} w={40} h={26} o={enter(t, b.hi + 0.3, 0.5)} />
@@ -472,19 +587,19 @@ function Hot({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={28} y={21} size={3} weight={600} o={tc} dy={rise(b.tc, 1)}>
-        热电偶
+        {c.thermocouple}
       </T>
       <T x={28} y={46.5} size={2.4} color={MUTED} o={enter(t, b.tc + 0.4, 0.5)}>
-        炉子、窑：上千度
+        {c.furnace}
       </T>
       <T x={72} y={21} size={3} weight={600} o={pt} dy={rise(b.pt, 1)}>
-        铂电阻
+        {c.pt100}
       </T>
       <T x={84} y={32.5} size={2.4} anchor="end" color={MUTED} o={enter(t, b.pt + 0.3, 0.5)} className="tabular">
         <M>100 Ω</M>
       </T>
       <T x={72} y={46.5} size={2.4} color={MUTED} o={enter(t, b.pt + 0.4, 0.5)}>
-        几乎是直线，长期稳定
+        {c.linearStable}
       </T>
     </>
   )
@@ -499,5 +614,6 @@ export const film: FilmDef = {
 }
 
 export default function TemperatureFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

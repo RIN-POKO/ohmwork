@@ -67,6 +67,30 @@ const COPY = {
         `EN passes the threshold at ${rel}, but IO0 doesn't fall until ${gap}: when the chip leaves reset IO0 is still high, so it runs the old program as usual. esptool gets no reply and reports “Failed to connect”. Make the capacitor on EN bigger, or hold down the BOOT button and upload again.`,
     },
   },
+  ja: {
+    title: "EN のコンデンサと「Failed to connect」",
+    hint: "t = 0 で EN が離され、その直後に IO0 が Low に引かれます。この 2 つの間隔はパソコンやドライバ次第で保証できません。コンデンサと遅延時間を動かして、リセット解除の瞬間に IO0 が落ちているか確認しましょう。",
+    plot: "EN と IO0 の時間に対する電圧変化",
+    time: "時間 (ms)",
+    volts: "電圧 (V)",
+    en: "EN",
+    io0: "IO0",
+    threshold: "しきい値 75%",
+    release: "リセット解除",
+    c: "EN のコンデンサ",
+    gap: "IO0 が遅れて落ちる時間",
+    tau: "τ = R11 × C",
+    tRel: "EN がしきい値を通過",
+    tIo0: "IO0 が立ち下がる",
+    result: "結果",
+    download: "書き込みモード",
+    fail: "接続できない",
+    notes: {
+      ok: (gap: string, rel: string, margin: string) => `IO0 は ${gap} で落ち、EN は ${rel} までしきい値を超えないため ${margin} の余裕があります。チップはリセット解除時に IO0 が Low だと読み取り、書き込みモードに入ります。`,
+      fail: (gap: string, rel: string) =>
+        `EN が ${rel} でしきい値を超えたのに IO0 は ${gap} まで落ちないため、リセット解除時に IO0 がまだ High のままで元のプログラムが動いてしまいます。esptool は応答を得られず「Failed to connect」を出します。EN のコンデンサを大きくするか、BOOT ボタンを押しながら書き込んでください。`,
+    },
+  },
 }
 
 export function Esp32EnLab() {

@@ -1,13 +1,73 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Sub, Svg, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Sub, Svg, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const VOLT = trace.voltage
 const AMP = trace.current
 const MUTED = "var(--muted-foreground)"
+
+const COPY = {
+  zh: {
+    title: "欧姆定律",
+    example: "举个例子",
+    trick: "口算窍门",
+    volt: "伏特",
+    kohm: "千欧",
+    ma: "毫安",
+    tryIt: "动手试试",
+    dragSlider: "拖动下面实验台的滑块",
+    voltage: "电压",
+    resistance: "电阻",
+    current: "电流",
+    yearOhm: "1827 年 · 欧姆",
+  },
+  ja: {
+    title: "オームの法則",
+    example: "具体例",
+    trick: "暗算のコツ",
+    volt: "ボルト",
+    kohm: "キロオーム",
+    ma: "ミリアンペア",
+    tryIt: "試してみよう",
+    dragSlider: "下のラボのスライダーを動かしてみましょう",
+    voltage: "電圧",
+    resistance: "抵抗",
+    current: "電流",
+    yearOhm: "1827年 · オーム",
+  },
+}
+
+const CAPTIONS_JA = [
+  "このレッスンでは、講座全体で最もよく使う1つの公式を学びます。",
+  "抵抗を電池の両端につなぐと、電圧が電流を押し出して抵抗の中を流れます。",
+  "電圧を2倍にすると押す力が強くなり、電流も2倍になります。",
+  "抵抗を2倍にすると通り道が狭くなり、電流は半分になります。",
+  "1827年、オームはこの関係を「電流は電圧を抵抗で割った値に等しい」という公式にまとめました。",
+  "式を変形すると3つの形になります。",
+  "3つのうち2つがわかれば、残りの1つを求められます。",
+  "たとえば 5 V の電源に 1 kΩ の抵抗をつなぐと、電流は 5 mA になります。",
+  "暗算のコツがあります。ボルトをキロオームで割ると、そのままミリアンペアになります。",
+  "電圧と電流をグラフにすると、原点を通る直線になります。",
+  "抵抗が小さいほど、直線の傾きは急になります。",
+  "下のスライダーを動かして、自分の手で確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "このレッスンでは、講座全体で最もよく使う1つの公式を学びます。",
+  loop: "抵抗を電池の両端につなぐと、電圧が電流を押し出して抵抗の中を流れます。",
+  vup: "電圧を2倍にすると押す力が強くなり、電流も2倍になります。",
+  rup: "抵抗を2倍にすると通り道が狭くなり、電流は半分になります。",
+  law: "1827年、オームはこの関係を「電流は電圧を抵抗で割った値に等しい」という公式にまとめました。",
+  forms: "式を変形すると3つの形になります。3つのうち2つがわかれば、残りの1つを求められます。",
+  example: "たとえば 5 V の電源に 1 kΩ の抵抗をつなぐと、電流は 5 mA になります。",
+  trick: "暗算のコツがあります。ボルトをキロオームで割ると、そのままミリアンペアになります。",
+  graph: "電圧と電流をグラフにすると、原点を通る直線になります。抵抗が小さいほど傾きは急になります。",
+  outro: "下のスライダーを動かして、自分の手で確かめてみましょう。",
+}
 
 /*
  * 欧姆定律, 60 s. Scenes, each keyed to the words that introduce it:
@@ -16,6 +76,7 @@ const MUTED = "var(--muted-foreground)"
  *   → a worked example → the volts-over-kilohms trick → the I–V line → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -31,7 +92,7 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title} dy={lift(b.loop - 0.45)}>
         <T x={50} y={22} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          欧姆定律
+          {c.title}
         </T>
         <T x={50} y={36} size={4.8} o={enter(t, b.intro + 1.1)} dy={rise(b.intro + 1.1)}>
           <span className="inline-flex items-center gap-[0.28em]">
@@ -52,7 +113,7 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={example}>
         <T x={50} y={12} size={2.6} color={MUTED} o={enter(t, b.example)}>
-          举个例子
+          {c.example}
         </T>
         <T x={50} y={28} size={6.4}>
           <span className="inline-flex items-center gap-[0.3em]">
@@ -90,23 +151,23 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={trick}>
         <T x={50} y={11} size={2.6} o={enter(t, b.trick)} className="rounded-full border border-input px-[0.9em] py-[0.45em] text-muted-foreground">
-          口算窍门
+          {c.trick}
         </T>
         <T x={50} y={25} size={7}>
           <span className="inline-flex items-center gap-[0.32em]">
-            <Piece o={enter(t, b.tV)} word="伏特">
+            <Piece o={enter(t, b.tV)} word={c.volt}>
               <M c={VOLT}>V</M>
             </Piece>
             <Piece o={enter(t, b.tV + 0.25)}>
               <M>÷</M>
             </Piece>
-            <Piece o={enter(t, b.tK)} word="千欧">
+            <Piece o={enter(t, b.tK)} word={c.kohm}>
               <M>kΩ</M>
             </Piece>
             <Piece o={enter(t, b.tmA - 0.15)}>
               <M>=</M>
             </Piece>
-            <Piece o={enter(t, b.tmA)} word="毫安">
+            <Piece o={enter(t, b.tmA)} word={c.ma}>
               <M c={AMP} className="font-semibold">
                 mA
               </M>
@@ -127,10 +188,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面实验台的滑块
+          {c.dragSlider}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -185,6 +246,7 @@ function zigzag(x: number, y0: number, y1: number, amp = 1.6, pitch = 1) {
 }
 
 function Circuit({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const cells = enter(t, b.v2, 0.5)
   const rLen = glide(t, b.r2, 12, 24, 0.7)
   const y0 = MID - rLen / 2
@@ -253,11 +315,11 @@ function Circuit({ t, b, still }: StageProps) {
         I
       </T>
 
-      <Row y={18} label="电压" letter="V" color={VOLT} o={bat} value={`${Math.round(volts)} V`} badge={{ text: "×2", o: span(t, b.v2, b.r2 - 0.3) }} />
-      <Row y={28} label="电阻" letter="R" o={r} value={`${kohm % 1 > 0.02 && kohm % 1 < 0.98 ? kohm.toFixed(1) : Math.round(kohm)} kΩ`} badge={{ text: "×2", o: enter(t, b.r2) }} />
+      <Row y={18} label={c.voltage} letter="V" color={VOLT} o={bat} value={`${Math.round(volts)} V`} badge={{ text: "×2", o: span(t, b.v2, b.r2 - 0.3) }} />
+      <Row y={28} label={c.resistance} letter="R" o={r} value={`${kohm % 1 > 0.02 && kohm % 1 < 0.98 ? kohm.toFixed(1) : Math.round(kohm)} kΩ`} badge={{ text: "×2", o: enter(t, b.r2) }} />
       <Row
         y={38}
-        label="电流"
+        label={c.current}
         letter="I"
         color={AMP}
         o={dots}
@@ -287,6 +349,7 @@ function Row({ y, label, letter, color, o, value, badge }: { y: number; label: s
 // ── the formula and its three forms ─────────────────────────────────────────
 
 function Law({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const move = still ? (t > b.forms ? 1 : 0) : easeInOut((t - b.forms) / 0.8)
   const cx = lerp(50, 70, move)
@@ -317,7 +380,7 @@ function Law({ t, b, still }: StageProps) {
         o={span(t, b.law - 0.1, b.forms)}
         dy={rise(b.law - 0.1)}
       >
-        1827 年 · 欧姆
+        {c.yearOhm}
       </T>
       <T x={50} y={33} size={2.6} color={MUTED} o={span(t, b.law + 0.4, b.write - 0.3, 0.4, 0.3)}>
         Georg Simon Ohm
@@ -330,7 +393,7 @@ function Law({ t, b, still }: StageProps) {
         <span className="inline-flex items-center gap-[0.28em]">
           <span className="relative" style={{ opacity: enter(t, b.lawI) }}>
             <V c={AMP}>I</V>
-            {words > 0.01 && <span style={{ opacity: words }}><Sub>电流</Sub></span>}
+            {words > 0.01 && <span style={{ opacity: words }}><Sub>{c.current}</Sub></span>}
           </span>
           <span style={{ opacity: enter(t, b.lawI + 0.2) }}>
             <M>=</M>
@@ -339,13 +402,13 @@ function Law({ t, b, still }: StageProps) {
             top={
               <span className="relative" style={{ opacity: enter(t, b.lawV) }}>
                 <V c={VOLT}>V</V>
-                {words > 0.01 && <span style={{ opacity: words }}><Sub side="right">电压</Sub></span>}
+                {words > 0.01 && <span style={{ opacity: words }}><Sub side="right">{c.voltage}</Sub></span>}
               </span>
             }
             bottom={
               <span className="relative" style={{ opacity: enter(t, b.lawR) }}>
                 <V>R</V>
-                {words > 0.01 && <span style={{ opacity: words }}><Sub side="right">电阻</Sub></span>}
+                {words > 0.01 && <span style={{ opacity: words }}><Sub side="right">{c.resistance}</Sub></span>}
               </span>
             }
             bar={enter(t, b.lawR - 0.25, 0.4)}
@@ -402,6 +465,7 @@ const XS = 52 / 10 // stage units per volt
 const YS = 35 / 20 // stage units per mA
 
 function Graph({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.axes, 0.6)
   const lines: { ohm: number; label: string; color: string; at: number }[] = [
     { ohm: 1000, label: "1 kΩ", color: AMP, at: b.line - 0.1 },
@@ -430,10 +494,10 @@ function Graph({ t, b }: Pick<StageProps, "t" | "b">) {
         })}
       </Svg>
       <T x={81.5} y={OY} size={2.4} anchor="start" color={MUTED} o={enter(t, b.axes + 0.4)}>
-        电压 <V c={VOLT}>V</V>
+        {c.voltage} <V c={VOLT}>V</V>
       </T>
       <T x={OX} y={6.2} size={2.4} color={MUTED} o={enter(t, b.axes + 0.4)}>
-        电流 <V c={AMP}>I</V>
+        {c.current} <V c={AMP}>I</V>
       </T>
       {(
         [
@@ -476,5 +540,6 @@ export const film: FilmDef = {
 }
 
 export default function OhmsLawFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

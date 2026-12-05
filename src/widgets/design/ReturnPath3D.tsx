@@ -44,6 +44,15 @@ const COPY = {
     label: (share: number, slot: boolean) =>
       `3D view: the signal trace on the top layer runs from A around to B, the ground plane is the layer below, and the return current flows in the plane from B back to A. About ${share}% of it runs right under the trace${slot ? ", and a slot in the plane cuts across under the trace" : ""}.`,
   },
+  ja: {
+    trace: "信号線（表面）",
+    plane: "GND プレーン",
+    slot: "スリット",
+    bigger: "ループ拡大",
+    caption: "ドラッグで回転。2 層の間隔は誇張してあります。高周波では GND プレーン内のリターン電流が信号線の真下を通ります。",
+    label: (share: number, slot: boolean) =>
+      `立体図：表面の信号線が A から曲がって B へ進み、下の層の GND プレーンをリターン電流が B から A へ戻る。約 ${share}% が信号線の真下を通っている${slot ? "。GND プレーンには信号線の下を横切るスリットがある" : ""}。`,
+  },
 }
 
 const wx = (px: number) => (px - 160) / 100

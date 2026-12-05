@@ -1,9 +1,110 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { Capacitor, Crystal, Diode, Ground, Resistor, Switch } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, FG, GOOD, Hl, MUTED, SECOND, VOLT, riseAt } from "../../schematics/shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "拆一块 Raspberry Pi Pico",
+    diff33: "3.3 V 的芯片",
+    diffFlash: "外置闪存",
+    diffBb: "升降压电源",
+    openSch: "原理图公开",
+    each: "一块一块拆",
+    guess: "先猜一猜",
+    step: "再按「下一步」",
+    pwrTitle: "电源：一颗升降压芯片",
+    d1Schottky: "D1 肖特基",
+    buckBoost: "升降压",
+    toRp: "给 RP2040 和闪存",
+    buck: "降压",
+    boost: "升压",
+    out3v3: "3V3 输出",
+    liion42: "一节锂电池 4.2 V",
+    below33: "到 3.3 V 以下，换成升压",
+    senseTitle: "板子自己量电压",
+    oneThird: "三分之一",
+    adcReads: "ADC3 读到 1.4 V",
+    adcLimit: "5.5 V 分完只剩 1.83 V，在 ADC 的 3.3 V 以内",
+    bootTitle: "上电：bootrom 先看片选线",
+    flash: "闪存",
+    empty: "空的",
+    ssPin: "SS 片选",
+    pulledLow: "被拉低",
+    usbBoot: "USB 启动",
+    pcDrive: "电脑上：一个 U 盘",
+    clockTitle: "时钟：12 MHz 晶振",
+    need12: "要求正好 12 MHz",
+    otherFreq: "换别的频率，按住 BOOTSEL 也变不成 U 盘",
+  },
+  ja: {
+    title: "Raspberry Pi Pico を分解する",
+    diff33: "3.3 V のチップ",
+    diffFlash: "外付けフラッシュ",
+    diffBb: "昇降圧電源",
+    openSch: "回路図公開",
+    each: "ブロックごとに分解",
+    guess: "まず予想する",
+    step: "次に「次へ」を押す",
+    pwrTitle: "電源：1 個の昇降圧 IC",
+    d1Schottky: "D1 ショットキー",
+    buckBoost: "昇降圧",
+    toRp: "RP2040 とフラッシュへ",
+    buck: "降圧",
+    boost: "昇圧",
+    out3v3: "3V3 出力",
+    liion42: "リチウム電池 1 本 4.2 V",
+    below33: "3.3 V 未満で昇圧へ切替",
+    senseTitle: "基板が自分で電圧を測る",
+    oneThird: "3 分の 1",
+    adcReads: "ADC3 が 1.4 V を読む",
+    adcLimit: "5.5 V でも分圧後は 1.83 V、ADC の 3.3 V 範囲内",
+    bootTitle: "起動時：bootrom はまず CS 線を見る",
+    flash: "フラッシュ",
+    empty: "空",
+    ssPin: "SS チップセレクト",
+    pulledLow: "Low に引かれる",
+    usbBoot: "USB ブート",
+    pcDrive: "パソコン側：USB メモリ",
+    clockTitle: "クロック：12 MHz 水晶",
+    need12: "正確に 12 MHz が必要",
+    otherFreq: "別の周波数では BOOTSEL を押しても USB メモリにならない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "このレッスンでは、Raspberry Pi Pico を分解します。",
+  "Uno と同じく、この基板の回路図も公開されています。",
+  "ただし設計思想は大きく異なります。チップは 3.3 V、プログラムは外付けフラッシュ、電源は昇降圧 IC です。",
+  "まず電源から見ましょう。",
+  "USB の 5 V はショットキーダイオードを 1 つ通って VSYS になります。",
+  "VSYS は 1.8 V から 5.5 V まで使え、高ければ降圧、低ければ昇圧して常に 3.3 V を出します。",
+  "そのためリチウム電池 1 本でも、満充電から残量わずかな状態まで 3.3 V を維持できます。",
+  "基板は自分自身の電圧も測ります。VSYS を 3 分の 1 に分圧して ADC へ送ります。",
+  "電源投入時、チップ内の bootrom はまずフラッシュのチップセレクト線を見ます。",
+  "BOOTSEL を押しながら挿すとこの線が Low になり、パソコンに USB メモリが現れます。",
+  "フラッシュが空のときも同じで、0.5 秒以内にプログラムが見つからなければ自動で USB メモリになります。",
+  "隣にある 12 MHz の水晶は、USB ブートがそれを要求するためちょうど 12 MHz です。",
+  "それでは 1 ブロックずつ分解して読んでいきましょう。",
+  "各ブロックでまず予想し、それから「次へ」を押してください。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "このレッスンでは、Raspberry Pi Pico を分解します。Uno と同じく、この基板の回路図も公開されています。",
+  diff: "ただし設計思想は大きく異なります。チップは 3.3 V、プログラムは外付けフラッシュ、電源は昇降圧 IC です。",
+  power: "まず電源から見ましょう。USB の 5 V はショットキーダイオードを 1 つ通って VSYS になります。",
+  range: "VSYS は 1.8 V から 5.5 V まで使え、高ければ降圧、低ければ昇圧して常に 3.3 V を出します。",
+  battery: "そのためリチウム電池 1 本でも、満充電から残量わずかな状態まで 3.3 V を維持できます。",
+  sense: "基板は自分自身の電圧も測ります。VSYS を 3 分の 1 に分圧して ADC へ送ります。",
+  boot: "電源投入時、チップ内の bootrom はまずフラッシュのチップセレクト線を見ます。",
+  button: "BOOTSEL を押しながら挿すとこの線が Low になり、パソコンに USB メモリが現れます。",
+  blank: "フラッシュが空のときも同じで、0.5 秒以内にプログラムが見つからなければ自動で USB メモリになります。",
+  clock: "隣にある 12 MHz の水晶は、USB ブートがそれを要求するためちょうど 12 MHz です。",
+  outro: "それでは 1 ブロックずつ分解して読んでいきましょう。各ブロックでまず予想し、それから「次へ」を押してください。",
+}
 
 /*
  * 拆一块 Raspberry Pi Pico, ~80 s. Scenes, each keyed to its line:
@@ -56,23 +157,25 @@ function Board({ o, lit = {} }: { o: number; lit?: Partial<Record<Part | "led", 
 
 /** The three ways the Pico differs from the Uno, set around the board. */
 function Differences({ t, b, all }: { t: number; b: Record<string, number>; all?: number }) {
+  const c = useCopy(COPY)
   const at = (beat: number) => (all != null ? all : enter(t, beat))
   return (
     <>
       <T x={54} y={15} size={2.6} color={GOOD} o={at(b.v33)}>
-        3.3 V 的芯片
+        {c.diff33}
       </T>
       <T x={34} y={15} size={2.6} color={SECOND} o={at(b.flash)}>
-        外置闪存
+        {c.diffFlash}
       </T>
       <T x={34} y={46} size={2.6} color={VOLT} o={at(b.bb)}>
-        升降压电源
+        {c.diffBb}
       </T>
     </>
   )
 }
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => riseAt(t, at, still, d)
   const title = span(t, 0.25, b.diff - 0.45)
   const board = span(t, b.board - 0.2, b.power - 0.45)
@@ -87,12 +190,12 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={7.5} size={5.2} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          拆一块 Raspberry Pi Pico
+          {c.title}
         </T>
       </Scene>
       <Scene o={span(t, b.open - 0.1, b.power - 0.45)}>
         <T x={88} y={30} size={2.4} color={MUTED} o={enter(t, b.open)} dy={rise(b.open, 1)}>
-          原理图公开
+          {c.openSch}
         </T>
       </Scene>
 
@@ -127,13 +230,13 @@ function Stage({ t, b, still }: StageProps) {
         </Svg>
         <Differences t={t} b={b} all={1} />
         <T x={88} y={24} size={2.8} weight={600} o={enter(t, b.each)} dy={rise(b.each, 1)}>
-          一块一块拆
+          {c.each}
         </T>
         <T x={88} y={31} size={2.4} color={MUTED} o={enter(t, b.guess)}>
-          先猜一猜
+          {c.guess}
         </T>
         <T x={88} y={36.5} size={2.4} color={MUTED} o={enter(t, b.step)}>
-          再按「下一步」
+          {c.step}
         </T>
       </Scene>
     </>
@@ -162,6 +265,7 @@ const cellPath = CELL.map(([s, v], i) => `${i ? "L" : "M"}${CELL_X0 + s * CELL_W
 const CROSS_X = CELL_X0 + 0.95 * CELL_W
 
 function Power({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   // the whole chain is there faintly from the start of the line; each piece comes up as it is named
   const ghost = 0.3 * enter(t, b.power + 0.2)
   const usb = Math.max(ghost, enter(t, b.pUsb - 0.3))
@@ -173,7 +277,7 @@ function Power({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={5.5} size={3} weight={600}>
-        电源：一颗升降压芯片
+        {c.pwrTitle}
       </T>
       <Svg>
         {/* the chain, y 15: USB → D1 → VSYS → U2 → 3V3 */}
@@ -204,7 +308,7 @@ function Power({ t, b }: StageProps) {
         USB 5 V
       </T>
       <T x={26} y={19.5} size={2} color={MUTED} o={d1}>
-        D1 肖特基
+        {c.d1Schottky}
       </T>
       <T x={35} y={12.5} size={2.2} color={VOLT} o={enter(t, b.pVsys)}>
         VSYS
@@ -213,13 +317,13 @@ function Power({ t, b }: StageProps) {
         U2
       </T>
       <T x={47} y={16.8} size={2} color={MUTED} o={vsys}>
-        升降压
+        {c.buckBoost}
       </T>
       <T x={65} y={15} size={2.6} anchor="start" weight={600} color={GOOD} o={out}>
         3V3
       </T>
       <T x={71} y={15} size={2} anchor="start" color={MUTED} o={out}>
-        给 RP2040 和闪存
+        {c.toRp}
       </T>
 
       {/* plot labels */}
@@ -236,19 +340,19 @@ function Power({ t, b }: StageProps) {
         VSYS
       </T>
       <T x={30} y={32.5} size={2.4} color={VOLT} o={enter(t, b.down)}>
-        降压
+        {c.buck}
       </T>
       <T x={30} y={47} size={2.4} color={SECOND} o={enter(t, b.up)}>
-        升压
+        {c.boost}
       </T>
       <T x={24} y={38.5} size={2.2} anchor="start" color={GOOD} weight={steady > 0.5 ? 600 : 400} o={enter(t, b.keep)}>
-        3V3 输出
+        {c.out3v3}
       </T>
       <T x={CELL_X0} y={32.6} size={2.2} anchor="start" color={VOLT} o={enter(t, b.li)}>
-        一节锂电池 4.2 V
+        {c.liion42}
       </T>
       <T x={80} y={45.5} size={2.2} anchor="end" color={SECOND} o={enter(t, b.drain)}>
-        到 3.3 V 以下，换成升压
+        {c.below33}
       </T>
     </>
   )
@@ -257,13 +361,14 @@ function Power({ t, b }: StageProps) {
 // ── sense: VSYS ÷ 3 into ADC3 ──────────────────────────────────────────────────────────────────────
 
 function Sense({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const draw = enter(t, b.sense + 0.2, 0.8)
   const div = enter(t, b.divide)
   const adc = enter(t, b.adc)
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        板子自己量电压
+        {c.senseTitle}
       </T>
       <Svg>
         <g opacity={draw}>
@@ -291,16 +396,16 @@ function Sense({ t, b }: StageProps) {
         R6 100 kΩ
       </T>
       <T x={52} y={25.8} size={2.2} color={VOLT} o={div}>
-        三分之一
+        {c.oneThird}
       </T>
       <T x={63.5} y={28.5} size={2.6} anchor="start" weight={600} o={div}>
-        ADC3 读到 1.4 V
+        {c.adcReads}
       </T>
       <T x={63.5} y={33} size={2.2} anchor="start" color={MUTED} o={adc}>
         × 3 = 4.2 V
       </T>
       <T x={50} y={50} size={2.4} color={MUTED} o={adc}>
-        5.5 V 分完只剩 1.83 V，在 ADC 的 3.3 V 以内
+        {c.adcLimit}
       </T>
     </>
   )
@@ -309,6 +414,7 @@ function Sense({ t, b }: StageProps) {
 // ── boot: the bootrom, the chip select, BOOTSEL, a blank flash ─────────────────────────────────────
 
 function Boot({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const rom = enter(t, b.rom)
   const cs = enter(t, b.cs)
   const pressed = t >= b.press + 0.4 && t < b.blank
@@ -321,7 +427,7 @@ function Boot({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        上电：bootrom 先看片选线
+        {c.bootTitle}
       </T>
       <Svg>
         {/* RP2040 and the flash */}
@@ -355,13 +461,13 @@ function Boot({ t, b }: StageProps) {
         bootrom
       </T>
       <T x={78} y={20.2} size={2.4} weight={600}>
-        闪存
+        {c.flash}
       </T>
       <T x={78} y={24.4} size={2} color={empty > 0.5 ? SECOND : MUTED}>
-        {empty > 0.5 ? "空的" : "W25Q16"}
+        {empty > 0.5 ? c.empty : "W25Q16"}
       </T>
       <T x={40} y={18.6} size={2} color={csColor} o={Math.max(0.6, cs)}>
-        SS 片选
+        {c.ssPin}
       </T>
       <T x={53} y={25.5} size={1.8} anchor="start" color={MUTED}>
         1 kΩ
@@ -370,16 +476,16 @@ function Boot({ t, b }: StageProps) {
         BOOTSEL
       </T>
       <T x={60} y={18.6} size={2} weight={600} color={SECOND} o={low}>
-        被拉低
+        {c.pulledLow}
       </T>
       <T x={90} y={34} size={1.8} color={SECOND} o={timer}>
         0.5 s
       </T>
       <T x={24} y={42.5} size={2} anchor="start" color={AMP} o={drive}>
-        USB 启动
+        {c.usbBoot}
       </T>
       <T x={63} y={45} size={2.6} anchor="start" weight={600} color={AMP} o={drive}>
-        电脑上：一个 U 盘
+        {c.pcDrive}
       </T>
     </>
   )
@@ -388,13 +494,14 @@ function Boot({ t, b }: StageProps) {
 // ── clock: 12 MHz, because the USB boot needs it ───────────────────────────────────────────────────
 
 function Clock({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const draw = enter(t, b.clock + 0.2, 0.8)
   const twelve = enter(t, b.twelve)
   const needs = enter(t, b.needs)
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        时钟：12 MHz 晶振
+        {c.clockTitle}
       </T>
       <Svg>
         <g opacity={draw}>
@@ -427,13 +534,13 @@ function Clock({ t, b, still }: StageProps) {
         15 pF
       </T>
       <T x={65} y={22} size={2.6} anchor="start" weight={600} color={AMP} o={needs}>
-        USB 启动
+        {c.usbBoot}
       </T>
       <T x={65} y={26.5} size={2.2} anchor="start" color={MUTED} o={needs}>
-        要求正好 12 MHz
+        {c.need12}
       </T>
       <T x={50} y={46} size={2.4} color={MUTED} o={enter(t, b.needs + 0.4)}>
-        换别的频率，按住 BOOTSEL 也变不成 U 盘
+        {c.otherFreq}
       </T>
     </>
   )
@@ -448,5 +555,6 @@ export const film: FilmDef = {
 }
 
 export default function RaspberryPiPicoFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

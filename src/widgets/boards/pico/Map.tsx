@@ -33,6 +33,15 @@ const COPY = {
     headers: "Headers",
     blocks: { power: "Power", sense: "Voltage sensing", usb: "USB data lines", core: "Chip power", clock: "Clock", flash: "Flash and BOOTSEL" },
   },
+  ja: {
+    title: "基板全体：ブロックをクリックして移動",
+    hint: "Pico を分解するとこの数ブロックになります。読み終えたブロックにはチェックが付きます。",
+    label:
+      "Raspberry Pi Pico の機能ブロック図：USB ポートの VBUS が電源ブロックに入り昇降圧 IC 経由で RP2040 に 3.3 V を供給し、電圧検出ブロックが VBUS と VSYS を測定し、USB データ線が RP2040 に直結され、12 MHz 水晶が RP2040 にクロックを供給し、RP2040 が QSPI で外付けフラッシュ（隣に BOOTSEL ボタン）を読み、GPIO がピンヘッダへ出る",
+    usb: "USB ポート",
+    headers: "ピンヘッダ",
+    blocks: { power: "電源", sense: "電圧検出", usb: "USB データ線", core: "チップ給電", clock: "クロック", flash: "フラッシュと BOOTSEL" },
+  },
 }
 
 export function PicoMap() {

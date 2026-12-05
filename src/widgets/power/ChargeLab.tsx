@@ -126,6 +126,35 @@ const COPY = {
     term: "Termination current",
     termSub: "1/10 of the set current",
   },
+  ja: {
+    duration: DURATION.ja,
+    stage: { cc: "定電流充電", cv: "定電圧充電", done: "満充電" },
+    tooFast: (c: string, soc: string) =>
+      `${c}C 充電は多くのリチウム電池が許容する 1C を超えています。充電率がわずか ${soc} の時点で電圧が 4.2 V に達し、発熱が大きく劣化が早まるうえ、低温では金属リチウムが析出する危険もあります。`,
+    brisk: (c: string, soc: string) =>
+      `${c}C 充電では充電率 ${soc} で電圧が 4.2 V に達し、残りは定電圧区間でゆっくり補う必要があります。0.5C より電流を増やしても、総充電時間は比例しては短くなりません。`,
+    gentle: (c: string, soc: string) => `${c}C 充電は比較的穏やかです。定電流区間だけで ${soc} まで充電でき、発熱も少なく寿命に優しい条件です。`,
+    title: "リチウム電池の CC/CV 充電",
+    hint: "2000 mAh のリチウム電池を空から満充電まで充電します。充電電流を変えて、定電流と定電圧の2つの区間がそれぞれどれくらいかかるか見てみましょう。",
+    gauge: (soc: string, stage: string) => `充電率 ${soc}、${stage}`,
+    vLabel: "端子電圧 (V)",
+    vSeries: "端子電圧",
+    limit: "充電上限 4.2 V",
+    time: "時間 (h)",
+    iLabel: "充電電流 (A)",
+    iSeries: "充電電流",
+    toCv: "定電圧へ移行",
+    full: "満充電・停止",
+    iSet: "充電電流",
+    iSetValue: (i: string, c: string) => `${i}（${c}C）`,
+    cc: "定電流区間",
+    ccSub: (soc: string) => `${soc} まで充電`,
+    cv: "定電圧区間",
+    cvSub: (soc: string) => `さらに ${soc} を補充`,
+    total: "総充電時間",
+    term: "終止電流",
+    termSub: "設定電流の 1/10",
+  },
 }
 
 /** CC/CV charging of a lithium-ion cell: voltage and current against time, with a cursor that replays one charge. */

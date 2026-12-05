@@ -119,6 +119,26 @@ const COPY = {
     ser: "Theoretical symbol error rate",
     below: "below 0.01%",
   },
+  ja: {
+    good: (name: string) => `${name}：どの点の集まりも判定境界（破線）から十分離れており、受信機が誤判定することはほぼありません。SNR に余裕があるため、より密な変調方式にして高速化できます。`,
+    edge: (name: string) => `${name}：点の集まりの端が判定境界に触れ始めています。ときどき隣のマスに入り込み、別のシンボルと誤認されます（赤い ×）。散発的な誤りなら誤り訂正符号で修復できます。`,
+    overlap: (name: string) => `${name}：隣り合う点の集まりが重なり、どれが送られたか判別できず誤りが大量に出ます。SNR を上げるか、点数の少ない方式へ落とす必要があります。`,
+    title: "コンスタレーション図とノイズ",
+    hint: "SNR を下げて点の集まりがいつ滲み合うか確認し、変調方式を切り替えて比べてみましょう。",
+    diagram: (name: string, points: number, snr: number, count: number) => `${name} コンスタレーション図：理想点 ${points} 個と、SNR ${snr} dB で受信したノイズ付きの点 ${count} 個`,
+    ideal: "理想位置と対応するビット",
+    received: "受信した点",
+    wrong: "誤判定した点",
+    scheme: "変調方式",
+    snr: "SNR（信号対雑音比）",
+    perSymbol: "1シンボルあたり",
+    bits: (n: number) => `${n} ビット`,
+    points: (n: number) => `${n} 点`,
+    errorsIn: (count: number) => `${count} シンボル中の誤り`,
+    errors: (n: number) => `${n} 個`,
+    ser: "理論シンボル誤り率",
+    below: "0.01% 未満",
+  },
 }
 
 /** A constellation diagram with noise: ideal points, what the receiver actually sees, and which symbols it gets wrong. */

@@ -12,6 +12,11 @@ const COPY = {
     ansi: "US (ANSI)",
     iec: "IEC / GB",
   },
+  ja: {
+    label: "同じ 10 kΩ 抵抗の2通りの描き方：左が米国規格（ANSI）の折れ線、右が IEC / JIS の長方形",
+    ansi: "米国規格（ANSI）",
+    iec: "IEC / JIS",
+  },
 }
 
 /*

@@ -52,6 +52,25 @@ const COPY = {
     dipoleTotal: "Half-wave dipole, total length",
     monopoleShort: "monopole",
   },
+  ja: {
+    coil: (m: string) => `モノポールで ${m} 必要になり携帯機器には収まらないため、通常はコイル状に巻いたりインダクタを入れたりして短縮します（効率と帯域幅は犠牲になります）。`,
+    whip: (m: string) => `モノポールは ${m}：外付けのホイップアンテナやスプリングアンテナにちょうどよい長さです。`,
+    pcb: (m: string) => `モノポールはわずか ${m}：PCB 上に直接パターンとして描いたり、セラミックチップアンテナを使ったりできます。`,
+    note: (where: string) => `${where} これは空気中にある細い導線での長さです。基板上に描いたり樹脂ケースに収めたりするとさらに少し短くなるため、最終的には実測で合わせます。`,
+    title: "アンテナ長計算",
+    hint: "周波数を選んで、半波長ダイポールと 1/4 波長モノポールの長さを比べてみましょう。",
+    drawing: (dipole: string, monopole: string) => `半波長ダイポール全長 ${dipole}、1/4 波長モノポール長 ${monopole}`,
+    dipole: "半波長ダイポール",
+    feed: "給電",
+    total: "全長",
+    monopole: "λ/4 モノポール",
+    ground: "グランドプレーン（もう半分を代用）",
+    frequency: "動作周波数",
+    presets: "主な周波数",
+    wavelength: "波長 λ",
+    dipoleTotal: "半波長ダイポール全長",
+    monopoleShort: "モノポール",
+  },
 }
 
 /** Frequency → how long to cut a half-wave dipole and a quarter-wave monopole. */

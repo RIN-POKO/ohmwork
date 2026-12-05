@@ -1,13 +1,141 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { M, Scene, Svg, T, V, clamp01, easeInOut, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { M, Scene, Svg, T, V, clamp01, easeInOut, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, MUTED, POWER, VOLT, Readout } from "../../basics/shared"
 import { Outro, PolyDots, StepChip, type Seg } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const GOOD = trace.good
+
+const COPY = {
+  zh: {
+    title: "电池与充电",
+    hint: "调内阻和电流，看能放出多少电",
+    liIon: "锂离子电池",
+    howLong: "用多久？",
+    howCharge: "怎么充回去？",
+    voltage: "电压",
+    full: "充满",
+    stopDis: "停止放电",
+    avg37: "3.7 V 平均",
+    vDrops: "电压会一路降",
+    capChip: "容量",
+    mahFormula: "毫安时 = 电流 × 时间",
+    dis5h: "放电 5 小时",
+    rateEx: "以 2500 mAh 的电池为例",
+    cRate: "倍率",
+    current: "电流",
+    h1: "1 小时",
+    m30: "30 分钟",
+    emptyIn: (t: string) => `${t}放完`,
+    rIntChip: "内阻",
+    cell: "电池",
+    load: "负载",
+    dropOnR: "内阻上掉的",
+    vTerm: "端电压",
+    vTermFormula: "端电压 = 4.2 V − I × r",
+    cFast: "降得快",
+    cFlat: "中间很平缓",
+    cCliff: "急剧下跌",
+    capDrawn: "放出的电量 →",
+    heavySink: "负载重：整条曲线下沉",
+    stranded: "取不出来",
+    cc: "恒流",
+    cv: "恒压",
+    iConst: "电流不变",
+    vClimb: "电压爬升",
+    iTaper: "电流减小",
+    stopTenth: "降到 1/10：停",
+    chargeTime: "充电时间 →",
+    over: "过充",
+    overSub: "高于 4.2 V",
+    under: "过放",
+    underSub: "低于 2.5 V",
+    short: "短路",
+    shortSub: "电流瞬间几十安",
+    boardChip: "保护板 + 正规的充电芯片",
+  },
+  ja: {
+    title: "電池と充電",
+    hint: "内部抵抗と電流を変えて、どれだけ電気を取り出せるか見てみましょう",
+    liIon: "リチウムイオン電池",
+    howLong: "どれくらい持つ？",
+    howCharge: "どうやって充電する？",
+    voltage: "電圧",
+    full: "満充電",
+    stopDis: "放電終止",
+    avg37: "3.7 V 平均",
+    vDrops: "電圧は下がり続ける",
+    capChip: "容量",
+    mahFormula: "mAh = 電流 × 時間",
+    dis5h: "5時間放電",
+    rateEx: "2500 mAh の電池の例",
+    cRate: "Cレート",
+    current: "電流",
+    h1: "1時間",
+    m30: "30分",
+    emptyIn: (t: string) => `${t}で空に`,
+    rIntChip: "内部抵抗",
+    cell: "電池",
+    load: "負荷",
+    dropOnR: "内部抵抗での降下",
+    vTerm: "端子電圧",
+    vTermFormula: "端子電圧 = 4.2 V − I × r",
+    cFast: "速く下がる",
+    cFlat: "中盤は平坦",
+    cCliff: "急激に低下",
+    capDrawn: "取り出した容量 →",
+    heavySink: "負荷が重い：曲線全体が下がる",
+    stranded: "取り出せない",
+    cc: "定電流",
+    cv: "定電圧",
+    iConst: "電流一定",
+    vClimb: "電圧上昇",
+    iTaper: "電流減少",
+    stopTenth: "1/10 まで低下：停止",
+    chargeTime: "充電時間 →",
+    over: "過充電",
+    overSub: "4.2 V 超",
+    under: "過放電",
+    underSub: "2.5 V 未満",
+    short: "短絡",
+    shortSub: "瞬時に数十アンペア",
+    boardChip: "保護基板 + 正規の充電IC",
+  },
+}
+
+const CAPTIONS_JA = [
+  "コンセントから離れた機器は、すべて電池で動いています。",
+  "まずは単セルのリチウム電池を見てみましょう。",
+  "電圧は一定ではなく、満充電で 4.2 V、3 V まで下がったら放電を止めます。",
+  "容量の単位は mAh です。",
+  "2500 mAh とは、500 mA で 5 時間放電できることを意味します。",
+  "電流はよくCレートで表し、1C なら1時間、2C なら30分で空になります。",
+  "電池には内部抵抗があるため、電流が大きいほど内部抵抗で電圧が落ち、端子電圧が下がります。",
+  "放電曲線は最初速く下がり、中盤は平坦で、空に近づくと急激に落ち込みます。",
+  "負荷が重いほど曲線全体が沈み込み、電池に電気が残っていても取り出せなくなります。",
+  "充電は2段階で行います。最初は定電流で、電圧がゆっくり上がります。",
+  "4.2 V に達すると定電圧に切り替わり、電流が徐々に減って10分の1になると停止します。",
+  "リチウム電池は過充電・過放電・短絡に弱いため、保護基板と正規の充電ICを組み合わせます。",
+  "下のラボで内部抵抗と電流を変えて、どれだけ電気を取り出せるか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "コンセントから離れた機器は、すべて電池で動いています。まずは単セルのリチウム電池を見てみましょう。",
+  volt: "電圧は一定ではなく、満充電で 4.2 V、3 V まで下がったら放電を止めます。",
+  cap: "容量の単位は mAh です。2500 mAh とは、500 mA で 5 時間放電できることを意味します。",
+  rate: "電流はよく倍率（Cレート）で表し、1C なら1時間、2C なら30分で空になります。",
+  res: "電池には内部抵抗があるため、電流が大きいほど内部抵抗で電圧が落ち、端子電圧が下がります。",
+  curve: "放電曲線は最初速く下がり、中盤は平坦で、空に近づくと急激に落ち込みます。",
+  load: "負荷が重いほど曲線全体が沈み込み、電池に電気が残っていても取り出せなくなります。",
+  cc: "充電は2段階で行います。最初は定電流で、電圧がゆっくり上がります。",
+  cv: "4.2 V に達すると定電圧に切り替わり、電流が徐々に減って10分の1になると停止します。",
+  safe: "リチウム電池は過充電・過放電・短絡に弱いため、保護基板と正規の充電ICを組み合わせます。",
+  outro: "下のラボで内部抵抗と電流を変えて、どれだけ電気を取り出せるか確かめてみましょう。",
+}
 
 /*
  * 电池与充电, ~62 s. Scenes, each keyed to the words that introduce it:
@@ -22,6 +150,7 @@ const GOOD = trace.good
  */
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
   const sc = (a: number, z: number) => span(t, a - 0.3, z - 0.25, 0.3, 0.3)
@@ -53,7 +182,7 @@ function Stage({ t, b, still }: StageProps) {
         <Safety t={t} b={b} still={still} />
       </Scene>
       <Scene o={enter(t, b.outro - 0.3, 0.4)}>
-        <Outro t={t} b={b} still={still} hint="调内阻和电流，看能放出多少电" />
+        <Outro t={t} b={b} still={still} hint={c.hint} />
       </Scene>
     </>
   )
@@ -73,11 +202,12 @@ function Cell({ x, y, w, h, level, color = VOLT, o = 1 }: { x: number; y: number
 // ── title ───────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const cell = enter(t, b.intro + 1.6, 0.8)
   return (
     <>
       <T x={50} y={13} size={7.5} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        电池与充电
+        {c.title}
       </T>
       <Svg>
         <Cell x={42} y={22} w={16} h={22} level={cell} o={cell} />
@@ -86,13 +216,13 @@ function Title({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => 
         </g>
       </Svg>
       <T x={50} y={47.5} size={3} weight={600} o={enter(t, b.bat, 0.5)}>
-        锂离子电池
+        {c.liIon}
       </T>
       <T x={26} y={33} size={2.6} color={MUTED} o={enter(t, b.intro + 1.2, 0.5)}>
-        用多久？
+        {c.howLong}
       </T>
       <T x={74} y={33} size={2.6} color={MUTED} o={enter(t, b.intro + 1.8, 0.5)}>
-        怎么充回去？
+        {c.howCharge}
       </T>
     </>
   )
@@ -101,6 +231,7 @@ function Title({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => 
 // ── voltage ─────────────────────────────────────────────────────────────────
 
 function Voltage({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const fall = easeInOut((t - (b.stop - 0.3)) / 2.4)
   const v = lerp(4.2, 3.0, fall)
   const level = (v - 3.0) / 1.2
@@ -112,7 +243,7 @@ function Voltage({ t, b }: StageProps) {
   const stopO = enter(t, b.stop - 0.2, 0.5)
   return (
     <>
-      <StepChip o={enter(t, b.volt + 0.15)}>电压</StepChip>
+      <StepChip o={enter(t, b.volt + 0.15)}>{c.voltage}</StepChip>
       <Svg>
         <Cell x={16} y={vy(4.2) - 1} w={20} h={29} level={sc * level + (1 - sc) * 1} color={VOLT} o={sc} />
         <g opacity={sc}>
@@ -129,22 +260,22 @@ function Voltage({ t, b }: StageProps) {
         <M>4.2 V</M>
       </T>
       <T x={67} y={SY0} size={2.6} anchor="start" color={MUTED} o={full}>
-        充满
+        {c.full}
       </T>
       <T x={58} y={SY1} size={2.8} anchor="start" weight={600} color={POWER} o={stopO} className="tabular">
         <M>3.0 V</M>
       </T>
       <T x={67} y={SY1} size={2.6} anchor="start" color={MUTED} o={stopO}>
-        停止放电
+        {c.stopDis}
       </T>
       <T x={58} y={vy(3.7)} size={2.3} anchor="start" color={MUTED} o={sc * 0.9} className="tabular">
-        <M>3.7 V 平均</M>
+        <M>{c.avg37}</M>
       </T>
       <T x={26} y={31} size={3.6} weight={600} color={VOLT} o={sc} className="tabular">
         <M>{v.toFixed(2)}</M>
       </T>
       <T x={26} y={49.5} size={2.4} color={MUTED} o={sc}>
-        电压会一路降
+        {c.vDrops}
       </T>
     </>
   )
@@ -153,6 +284,7 @@ function Voltage({ t, b }: StageProps) {
 // ── capacity ────────────────────────────────────────────────────────────────
 
 function Capacity({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const T0 = b.c2500 + 0.5
   const T1 = b.h5 + 1.2
   const p = easeInOut((t - T0) / (T1 - T0))
@@ -160,7 +292,7 @@ function Capacity({ t, b }: StageProps) {
   const tank = enter(t, b.cap - 0.1, 0.6)
   return (
     <>
-      <StepChip o={enter(t, b.cap - 0.1)}>容量</StepChip>
+      <StepChip o={enter(t, b.cap - 0.1)}>{c.capChip}</StepChip>
       <Svg>
         <Cell x={10} y={16} w={18} h={28} level={1 - p} color={AMP} o={tank} />
         <g opacity={enter(t, b.c2500 - 0.1, 0.5)}>
@@ -181,7 +313,7 @@ function Capacity({ t, b }: StageProps) {
         <M> mAh</M>
       </T>
       <T x={66} y={29} size={2.8} color={MUTED} o={enter(t, b.cap + 0.2, 0.5)}>
-        毫安时 = 电流 × 时间
+        {c.mahFormula}
       </T>
       <T x={22} y={49} size={2.6} anchor="start" color={AMP} o={enter(t, b.c2500 + 0.3, 0.5)} className="tabular">
         <M>500 mA</M>
@@ -190,7 +322,7 @@ function Capacity({ t, b }: StageProps) {
         <M>{hours.toFixed(1)} h</M>
       </T>
       <T x={44} y={46} size={2.4} anchor="start" color={MUTED} o={enter(t, b.h5 - 1.5, 0.5)}>
-        放电 5 小时
+        {c.dis5h}
       </T>
     </>
   )
@@ -199,18 +331,19 @@ function Capacity({ t, b }: StageProps) {
 // ── rate ────────────────────────────────────────────────────────────────────
 
 function Rate({ t, b }: StageProps) {
+  const cp = useCopy(COPY)
   const rows = [
-    { c: "1C", a: "2.5 A", time: "1 小时", len: 36, at: b.r1, color: AMP },
-    { c: "2C", a: "5 A", time: "30 分钟", len: 18, at: b.r2, color: VOLT },
+    { c: "1C", a: "2.5 A", time: cp.h1, len: 36, at: b.r1, color: AMP },
+    { c: "2C", a: "5 A", time: cp.m30, len: 18, at: b.r2, color: VOLT },
   ]
   return (
     <>
       <T x={50} y={9} size={2.6} color={MUTED} o={enter(t, b.rate - 0.1)}>
-        以 2500 mAh 的电池为例
+        {cp.rateEx}
       </T>
       <T x={50} y={18} size={3.8} o={enter(t, b.rate + 0.2, 0.5)}>
         <span className="inline-flex items-center gap-[0.4em]">
-          倍率 <M>=</M> 电流 <M>÷</M> 容量
+          {cp.cRate} <M>=</M> {cp.current} <M>÷</M> {cp.capChip}
         </span>
       </T>
       {rows.map((r, i) => {
@@ -232,7 +365,7 @@ function Rate({ t, b }: StageProps) {
               </g>
             </Svg>
             <T x={36 + r.len + 2} y={y} size={3} anchor="start" weight={600} o={enter(t, r.at + 0.4, 0.5)}>
-              {r.time}放完
+              {cp.emptyIn(r.time)}
             </T>
           </React.Fragment>
         )
@@ -254,6 +387,7 @@ const LOOP: Seg[] = [
 ]
 
 function Internal({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const ramp = easeInOut((t - (b.ir + 0.6)) / (b.low - b.ir - 0.2))
   const I = lerp(0.4, 4, ramp)
   const R = 0.08
@@ -265,7 +399,7 @@ function Internal({ t, b, still }: StageProps) {
   const phase = still ? 0 : t * (4 + I * 4)
   return (
     <>
-      <StepChip o={enter(t, b.res - 0.1)}>内阻</StepChip>
+      <StepChip o={enter(t, b.res - 0.1)}>{c.rIntChip}</StepChip>
       <Svg>
         <g opacity={box}>
           <path d="M8 22 V14 H46 V24 M46 36 V44 H8 V32" />
@@ -285,19 +419,19 @@ function Internal({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={20.5} y={27} size={2.4} anchor="start" color={POWER} o={rr}>
-        内阻 <V>r</V>
+        {c.rIntChip} <V>r</V>
       </T>
       <T x={17.5} y={21.5} size={2.4} anchor="start" color={MUTED} o={box}>
-        电池
+        {c.cell}
       </T>
       <T x={49.5} y={30} size={2.4} anchor="start" color={MUTED} o={box}>
-        负载
+        {c.load}
       </T>
-      <Readout y={18} label="电流" letter="I" color={AMP} o={box} value={`${I.toFixed(1)} A`} />
-      <Readout y={28} label="内阻上掉的" letter="" color={POWER} o={dr} value={`${drop.toFixed(2)} V`} />
-      <Readout y={38} label="端电压" letter="" color={VOLT} o={enter(t, b.low - 0.4, 0.5)} value={`${vt.toFixed(2)} V`} />
+      <Readout y={18} label={c.current} letter="I" color={AMP} o={box} value={`${I.toFixed(1)} A`} />
+      <Readout y={28} label={c.dropOnR} letter="" color={POWER} o={dr} value={`${drop.toFixed(2)} V`} />
+      <Readout y={38} label={c.vTerm} letter="" color={VOLT} o={enter(t, b.low - 0.4, 0.5)} value={`${vt.toFixed(2)} V`} />
       <T x={76} y={48.5} size={2.4} color={MUTED} o={enter(t, b.low - 0.4, 0.5)} className="tabular">
-        <M>端电压 = 4.2 V − I × r</M>
+        <M>{c.vTermFormula}</M>
       </T>
     </>
   )
@@ -309,6 +443,7 @@ const v0 = (x: number) => 3.5 + 0.65 * Math.exp(-x / 0.12) + 0.06 * (1 - x) - 0.
 const v1 = (x: number) => v0(x) - 0.5
 
 function Curve({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const OX = 18
   const OY = 44
   const XE = 86
@@ -330,9 +465,9 @@ function Curve({ t, b }: StageProps) {
   for (let x = 0; x <= 1; x += 0.005) if (v1(x) < 3.0) { xs = x; break }
   const P2 = easeInOut((t - (b.heavy - 0.1)) / 1.6)
   const labels = [
-    { at: b.c1, text: "降得快", x: 0.3, dy: -5 },
-    { at: b.c2, text: "中间很平缓", x: 0.5, dy: -4 },
-    { at: b.c3, text: "急剧下跌", x: 0.9, dy: -6 },
+    { at: b.c1, text: c.cFast, x: 0.3, dy: -5 },
+    { at: b.c2, text: c.cFlat, x: 0.5, dy: -4 },
+    { at: b.c3, text: c.cCliff, x: 0.9, dy: -6 },
   ]
   const fade = 1 - enter(t, b.heavy - 0.4, 0.4)
   return (
@@ -354,10 +489,10 @@ function Curve({ t, b }: StageProps) {
         <M>3.0 V</M>
       </T>
       <T x={XE} y={OY + 3.4} size={2.4} anchor="end" color={MUTED} o={axes}>
-        放出的电量 →
+        {c.capDrawn}
       </T>
       <T x={OX} y={8} size={2.4} color={MUTED} o={axes}>
-        电压
+        {c.voltage}
       </T>
       {labels.map((l) => (
         <T key={l.text} x={px(l.x)} y={py(v0(l.x)) + l.dy} size={2.5} weight={600} color={VOLT} o={enter(t, l.at, 0.4) * fade}>
@@ -365,10 +500,10 @@ function Curve({ t, b }: StageProps) {
         </T>
       ))}
       <T x={px(0.6)} y={py(4.05)} size={2.5} weight={600} color={POWER} o={enter(t, b.heavy, 0.5)}>
-        负载重：整条曲线下沉
+        {c.heavySink}
       </T>
       <T x={px((xs + 1) / 2)} y={py(3.0) + 2.5} size={2.4} weight={600} color={POWER} o={enter(t, b.stuck - 0.2, 0.5)}>
-        取不出来
+        {c.stranded}
       </T>
     </>
   )
@@ -377,6 +512,7 @@ function Curve({ t, b }: StageProps) {
 // ── charging ────────────────────────────────────────────────────────────────
 
 function Charge({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const OX = 14
   const OY = 44
   const XE = 88
@@ -416,28 +552,28 @@ function Charge({ t, b }: StageProps) {
         </g>
       </Svg>
       <T x={OX + (XC - OX) / 2} y={13} size={3} weight={600} color={AMP} o={enter(t, b.ccw - 0.2, 0.4)}>
-        恒流
+        {c.cc}
       </T>
       <T x={XC + (XF - XC) / 2 + 3} y={13} size={3} weight={600} color={VOLT} o={cvO}>
-        恒压
+        {c.cv}
       </T>
       <T x={XE} y={vy(4.2) - 2.4} size={2.2} anchor="end" color={VOLT} o={axes} className="tabular">
         <M>4.2 V</M>
       </T>
       <T x={OX + (XC - OX) * 0.72} y={iy(1) + 2.8} size={2.3} color={AMP} o={enter(t, b.ccw, 0.4)}>
-        电流不变
+        {c.iConst}
       </T>
       <T x={OX + 3} y={vy(3.45) + 3.2} size={2.3} anchor="start" color={VOLT} o={enter(t, b.climb - 0.2, 0.4)}>
-        电压爬升
+        {c.vClimb}
       </T>
       <T x={XC + 8} y={iy(0.55) - 3} size={2.3} anchor="start" color={AMP} o={enter(t, b.taper - 0.2, 0.4)}>
-        电流减小
+        {c.iTaper}
       </T>
       <T x={XF + 7} y={iy(0.1) - 3.8} size={2.3} anchor="end" color={POWER} o={enter(t, b.tenth - 0.2, 0.4)}>
-        降到 1/10：停
+        {c.stopTenth}
       </T>
       <T x={XE} y={OY + 3.4} size={2.4} anchor="end" color={MUTED} o={axes}>
-        充电时间 →
+        {c.chargeTime}
       </T>
     </>
   )
@@ -446,10 +582,11 @@ function Charge({ t, b }: StageProps) {
 // ── safety ──────────────────────────────────────────────────────────────────
 
 function Safety({ t, b, still }: StageProps) {
+  const cp = useCopy(COPY)
   const cols = [
-    { x: 20, at: b.over, label: "过充", sub: "高于 4.2 V" },
-    { x: 50, at: b.under, label: "过放", sub: "低于 2.5 V" },
-    { x: 80, at: b.short, label: "短路", sub: "电流瞬间几十安" },
+    { x: 20, at: b.over, label: cp.over, sub: cp.overSub },
+    { x: 50, at: b.under, label: cp.under, sub: cp.underSub },
+    { x: 80, at: b.short, label: cp.short, sub: cp.shortSub },
   ]
   const gy = (v: number) => lerp(40, 14, (v - 2.0) / 2.8)
   const board = enter(t, b.board - 0.3, 0.6)
@@ -497,7 +634,7 @@ function Safety({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={50} y={49.2} size={2.8} weight={600} color={GOOD} o={board}>
-        保护板 + 正规的充电芯片
+        {cp.boardChip}
       </T>
     </>
   )
@@ -512,5 +649,6 @@ export const film: FilmDef = {
 }
 
 export default function BatteriesFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

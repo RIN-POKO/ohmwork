@@ -1,8 +1,9 @@
 import type { ReactNode } from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Capacitor, Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Svg, Sym, T, V, Sub, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Svg, Sym, T, V, Sub, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { TAU, curve, hArrow, logX, sinePath, vArrow } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -16,6 +17,81 @@ const MUTED = "var(--muted-foreground)"
 const BORDER = "var(--border)"
 const FAINT = "var(--faint-foreground)"
 
+const COPY = {
+  zh: {
+    title: "RC 滤波器",
+    tryIt: "动手试试",
+    dragSlider: "拖动下面实验台的频率滑块",
+    input: "输入",
+    output: "输出",
+    resistor: "电阻",
+    capacitor: "电容",
+    short: "短路",
+    ratioLabel: "分压比",
+    lpDesc: "低通：低频通过，高频被挡",
+    hpDesc: "高通：高频通过，低频被挡",
+    outOverIn: "输出 ÷ 输入",
+    freq: "频率",
+    pass: "通过",
+    block: "被挡",
+    fcLabel: "截止频率",
+    largerLower: "越大，截止频率越低",
+    or: "或",
+    gainDb: "增益",
+    freqLog: "频率（对数刻度）",
+  },
+  ja: {
+    title: "RC フィルタ",
+    tryIt: "試してみよう",
+    dragSlider: "下のラボの周波数スライダーを動かしてみよう",
+    input: "入力",
+    output: "出力",
+    resistor: "抵抗",
+    capacitor: "コンデンサ",
+    short: "短絡",
+    ratioLabel: "分圧比",
+    lpDesc: "ローパス：低周波を通し高周波を遮断",
+    hpDesc: "ハイパス：高周波を通し低周波を遮断",
+    outOverIn: "出力 ÷ 入力",
+    freq: "周波数",
+    pass: "通過",
+    block: "遮断",
+    fcLabel: "カットオフ周波数",
+    largerLower: "が大きいほどカットオフ周波数は低くなる",
+    or: "または",
+    gainDb: "利得",
+    freqLog: "周波数（対数目盛り）",
+  },
+}
+
+const CAPTIONS_JA = [
+  "抵抗1本とコンデンサ1個だけで、フィルタを作ることができます。",
+  "実体は分圧回路ですが、分圧比が周波数によって変化する点が異なります。",
+  "コンデンサを出力側につなぐとローパスフィルタになり、低周波を通して高周波を遮断します。",
+  "周波数が高いほど容量性リアクタンスが小さくなり、信号を GND へ逃がすためです。",
+  "抵抗とコンデンサを入れ替えるとハイパスフィルタになり、低周波を遮断します。",
+  "通過と遮断の境目をカットオフ周波数と呼び、ここでの出力は入力の 0.707 倍になります。",
+  "カットオフ周波数は fc = 1 / (2πRC) で求められます。",
+  "1.5 kΩ と 100 nF を組み合わせると、カットオフ周波数は約 1 kHz です。",
+  "カットオフ周波数を過ぎると、周波数が 10 倍になるごとに出力は 1/10 に減衰します。",
+  "ボード線図に描くと、横軸が周波数、縦軸が利得となり、特性が一目でわかります。",
+  "下のラボで周波数を動かし、出力がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "抵抗1本とコンデンサ1個だけで、フィルタを作ることができます。",
+  ln_div: "実体は分圧回路ですが、分圧比が周波数によって変化する点が異なります。",
+  low: "コンデンサを出力側につなぐとローパスフィルタになり、低周波を通して高周波を遮断します。",
+  why: "周波数が高いほど容量性リアクタンスが小さくなり、信号を GND へ逃がすためです。",
+  ln_swap: "抵抗とコンデンサを入れ替えるとハイパスフィルタになり、低周波を遮断します。",
+  ln_fc: "通過と遮断の境目をカットオフ周波数と呼び、ここでの出力は入力の 0.707 倍になります。",
+  ln_form: "カットオフ周波数は fc = 1 / (2πRC) で求められます。",
+  ex: "1.5 kΩ と 100 nF を組み合わせると、カットオフ周波数は約 1 kHz です。",
+  ln_roll: "カットオフ周波数を過ぎると、周波数が 10 倍になるごとに出力は 1/10 に減衰します。",
+  ln_bode: "ボード線図に描くと、横軸が周波数、縦軸が利得となり、特性が一目でわかります。",
+  outro: "下のラボで周波数を動かし、出力がどう変わるか見てみましょう。",
+}
+
 /*
  * RC 滤波器, ~70 s. Scenes, each keyed to its words:
  *   one persistent bench (circuit left, input and output waves right): the circuit appears, becomes
@@ -24,6 +100,7 @@ const FAINT = "var(--faint-foreground)"
  *   the Bode plot with the ×10 / ÷10 steps → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const bench = span(t, 0.25, b.ln_fc - 0.45)
   const curveS = span(t, b.ln_fc - 0.2, b.ln_form - 0.45)
@@ -50,10 +127,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面实验台的频率滑块
+          {c.dragSlider}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -73,6 +150,7 @@ const lpGain = (r: number) => 1 / Math.sqrt(1 + r * r)
 const hpGain = (r: number) => r / Math.sqrt(1 + r * r)
 
 function Bench({ t, b, still, rise }: P) {
+  const c = useCopy(COPY)
   const mv = still ? 0 : t
   const ox = glide(t, b.ln_div - 0.1, 50, 27, 0.9)
   const swap = enter(t, b.swap, 0.7) // 0 = low-pass, 1 = high-pass
@@ -106,7 +184,7 @@ function Bench({ t, b, still, rise }: P) {
   return (
     <>
       <T x={50} y={9} size={5.6} weight={600} o={enter(t, 0.3, 0.6) * (1 - enter(t, b.ln_div - 0.3, 0.3))} dy={rise(0.3)}>
-        RC 滤波器
+        {c.title}
       </T>
 
       <Svg>
@@ -148,53 +226,53 @@ function Bench({ t, b, still, rise }: P) {
       </Svg>
 
       <T x={ox - 20} y={bat - 4.8} size={2.2} color={MUTED} o={circ}>
-        输入
+        {c.input}
       </T>
       <T x={ox + 20} y={bat - 4.8} size={2.2} color={MUTED} o={circ}>
-        输出
+        {c.output}
       </T>
       <T x={ox - 5} y={bat - 6.4} size={2.6} o={seriesR}>
-        电阻
+        {c.resistor}
       </T>
       <T x={ox - 5} y={bat - 6.4} size={2.6} color={CAP} o={seriesC}>
-        电容
+        {c.capacitor}
       </T>
       <T x={nodeX + 4.5} y={38} size={2.6} anchor="start" color={CAP} o={shuntC}>
-        电容
+        {c.capacitor}
       </T>
       <T x={nodeX + 4.5} y={38} size={2.6} anchor="start" o={shuntR}>
-        电阻
+        {c.resistor}
       </T>
       <T x={nodeX - 6.5} y={bat + 6.5} size={2.4} anchor="end" weight={600} color={HEAT} o={shortO}>
-        短路
+        {c.short}
       </T>
 
       <T x={27} y={14} size={3.2} o={enter(t, b.div, 0.5) * (1 - enter(t, b.lp - 0.4, 0.3))} dy={rise(b.div, 1)}>
         <span className="inline-flex items-center gap-[0.35em]">
-          <M>输出</M>
+          <M>{c.output}</M>
           <M>=</M>
-          <M>输入</M>
+          <M>{c.input}</M>
           <M>×</M>
-          <M c={VOLT}>分压比</M>
+          <M c={VOLT}>{c.ratioLabel}</M>
         </span>
       </T>
 
       {/* the filter's name, from the words that give it */}
       <Tag t={t} at={b.lp} off={b.ln_swap - 0.3} x={27} y={14}>
-        低通：低频通过，高频被挡
+        {c.lpDesc}
       </Tag>
       <Tag t={t} at={b.hp} off={b.ln_fc - 0.45} x={27} y={14}>
-        高通：高频通过，低频被挡
+        {c.hpDesc}
       </Tag>
 
       <T x={75} y={11} size={2.4} color={MUTED} o={wavesO}>
-        输入
+        {c.input}
       </T>
       <T x={75} y={30} size={2.4} color={VOLT} o={wavesO}>
-        输出
+        {c.output}
       </T>
       <T x={75} y={50.5} size={3.2} o={wavesO} className="tabular">
-        <M>输出 ÷ 输入 = </M>
+        <M>{c.outOverIn} = </M>
         <M c={VOLT} className="font-semibold">
           {gain.toFixed(2)}
         </M>
@@ -222,6 +300,7 @@ const gx = (r: number) => logX(r, 0.01, 100, GX0, GX1)
 const gy = (g: number) => GY0 - (GY0 - GY1) * g
 
 function Cutoff({ t, b, still, rise }: P) {
+  const c = useCopy(COPY)
   const base = b.ln_fc
   const drawn = enter(t, base + 0.2, 1.6)
   void still
@@ -249,19 +328,19 @@ function Cutoff({ t, b, still, rise }: P) {
         0
       </T>
       <T x={GX0 + 1} y={GY1 - 4.2} size={2.2} anchor="start" color={MUTED} o={enter(t, base)}>
-        输出 ÷ 输入
+        {c.outOverIn}
       </T>
       <T x={GX1} y={GY0 + 3.4} size={2.2} anchor="end" color={MUTED} o={enter(t, base)}>
-        频率 <V>f</V>
+        {c.freq} <V>f</V>
       </T>
       <T x={26} y={17} size={2.8} weight={600} color={GOOD} o={enter(t, base + 0.6)} dy={rise(base + 0.6, 1)}>
-        通过
+        {c.pass}
       </T>
       <T x={76} y={39} size={2.8} weight={600} color={HEAT} o={enter(t, base + 1.2)} dy={rise(base + 1.2, 1)}>
-        被挡
+        {c.block}
       </T>
       <T x={gx(1)} y={GY0 + 3.4} size={2.8} weight={600} color={AMP} o={enter(t, b.fc)}>
-        截止频率 <V>f</V>
+        {c.fcLabel} <V>f</V>
         <M>
           <sub style={{ fontSize: "0.6em" }}>c</sub>
         </M>
@@ -276,6 +355,7 @@ function Cutoff({ t, b, still, rise }: P) {
 // ── fc = 1 / 2πRC ───────────────────────────────────────────────────────────
 
 function Formula({ t, b, rise }: P) {
+  const c = useCopy(COPY)
   const base = b.ln_form
   return (
     <>
@@ -297,11 +377,11 @@ function Formula({ t, b, rise }: P) {
                 <M>2π</M>
                 <span className="relative inline-block" style={{ opacity: enter(t, b.form + 1.0) }}>
                   <V>R</V>
-                  <Sub>电阻</Sub>
+                  <Sub>{c.resistor}</Sub>
                 </span>
                 <span className="relative inline-block" style={{ opacity: enter(t, b.form + 1.5), marginLeft: "0.1em" }}>
                   <V c={CAP}>C</V>
-                  <Sub>电容</Sub>
+                  <Sub>{c.capacitor}</Sub>
                 </span>
               </span>
             }
@@ -310,7 +390,7 @@ function Formula({ t, b, rise }: P) {
         </span>
       </T>
       <T x={50} y={42} size={3} color={MUTED} o={enter(t, b.form + 2.0)} dy={rise(b.form + 2.0, 1)}>
-        <V>R</V> 或 <V c={CAP}>C</V> 越大，截止频率越低
+        <V>R</V> {c.or} <V c={CAP}>C</V> {c.largerLower}
       </T>
     </>
   )
@@ -360,6 +440,7 @@ const bx = (r: number) => logX(r, 0.01, 100, GX0, GX1)
 const by = (db: number) => 12 - db * 0.85
 
 function Bode({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   void still
   const drawn = enter(t, b.ln_roll + 0.3, 1.6)
   const path = curve(90, (u) => {
@@ -406,10 +487,10 @@ function Bode({ t, b, still }: StageProps) {
         <M>−40</M>
       </T>
       <T x={GX0 + 1} y={5.5} size={2.4} anchor="start" color={MUTED} o={enter(t, b.bode + 1.8)}>
-        增益 <M>dB</M>
+        {c.gainDb} <M>dB</M>
       </T>
       <T x={GX1} y={by(-40) + 3.6} size={2.4} anchor="end" color={MUTED} o={enter(t, b.ln_roll + 0.9)}>
-        频率（对数刻度）
+        {c.freqLog}
       </T>
       <T x={bx(1)} y={by(-40) + 3.6} size={2.2} color={AMP} o={enter(t, b.bode + 1.0)}>
         <V>f</V>
@@ -430,5 +511,6 @@ export const film: FilmDef = {
 }
 
 export default function RcFiltersFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

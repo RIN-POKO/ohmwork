@@ -21,4 +21,12 @@ export const TEXT: Partial<Record<Locale, TextOverrides>> = {
       lessonDescription: (summary, chapter, level, minutes) => `${summary} From “${chapter}”, ${level.toLowerCase()}, about ${minutes} minutes, with simulations you can drag.`,
     },
   },
+  ja: {
+    search: { placeholder: "レッスン、ツール、用語を検索" },
+    glossary: { placeholder: "例：インピーダンス、PWM、プルアップ" },
+    seo: {
+      chapterDescription: (summary, n) => `${summary} 全 ${n} 課、各レッスンに動かして試せるシミュレーション付き。`,
+      lessonDescription: (summary, chapter, level, minutes) => `${summary}「${chapter}」（${level}・約 ${minutes} 分）、ドラッグして試せるシミュレーション付き。`,
+    },
+  },
 }

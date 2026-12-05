@@ -173,6 +173,65 @@ const COPY = {
     frequencyView: "Frequency",
     solidCaption: "From the front you see the waveform they add up to. Turn to the side and each sine wave shrinks to a vertical line, longer for a bigger amplitude: that's the spectrum.",
   },
+  ja: {
+    added: "重ね合わせた高調波",
+    notYet: "まだ加えていない高調波",
+    barsAria: "各次高調波の振幅を表す棒グラフ",
+    harmonicAxis: "高調波次数 n（周波数 = n × 基本波周波数）",
+    ampDb: "高調波の振幅 (dB、波形のピークが 0 dB)",
+    ampLinear: "高調波の振幅（波形のピークが 1）",
+    bar: (n: number, a: string) => `第 ${n} 次高調波、振幅 ${a}`,
+    keptTo: (n: number) => `n = ${n} まで`,
+    names: { square: "方形波", saw: "のこぎり波", triangle: "三角波" } as Record<Shape, string>,
+    listShort: (ns: number[]) => `n = ${ns.join("・")}`,
+    listLong: (first: number[], last: number) => `n = ${first.join("・")} … ${last}`,
+    squareOne: (four: React.ReactNode) => (
+      <>
+        基本波のみ：振幅約 1.27（{four}）の正弦波1つだけです。方形波と同じ周波数ですが、角ばったところがまったくありません。
+      </>
+    ),
+    squareFew: (last: number) => `第 ${last} 次高調波まで加えた状態：立ち上がりが急になり、平らな部分に波打ちが残っています。方形波は奇数次高調波のみを含むため、偶数の位置は空いています。`,
+    squareMany: (last: number) => `第 ${last} 次高調波まで加えた状態：すでに方形波らしい形です。段差の両側に出る小さな角（オーバーシュート）は段差の高さの約 9% で、高調波を増やしても幅が狭まるだけで消えません。`,
+    sawOne: (falloff: React.ReactNode) => (
+      <>
+        基本波のみ。のこぎり波は奇数次・偶数次の両方を含み、振幅は {falloff} で減衰します。
+      </>
+    ),
+    sawFew: (last: number) => `第 ${last} 次高調波まで加えた状態：斜面はできてきましたが、急激に落ちる段差はまだ丸みを帯びています。変化が急なほど多くの高次高調波が必要です。`,
+    sawMany: (last: number) => `第 ${last} 次高調波まで加えた状態：斜面がまっすぐになりました。方形波と同じく、段差の両側の小さな角は高調波を増やしても消えません。`,
+    triangleOne: (error: string, falloff: React.ReactNode) => (
+      <>
+        基本波だけでも三角波にかなり近く、差はわずか {error} です。三角波には急な段差がなく、高調波が {falloff} で減衰するため高次成分は非常に弱くなります。
+      </>
+    ),
+    triangleMore: (last: number, error: string) => `第 ${last} 次高調波まで加えると差はわずか ${error} になります。三角波は折れ曲がりだけで段差がないため、少数の高調波で十分再現できます。`,
+    title: "正弦波を足して波形を作る",
+    hint: "高調波を1つずつ足していき、上のグラフの合成波形が理想波形にどう近づくか、下のスペクトルでどの棒が点灯するか見てみましょう。",
+    xLabel: "時間 (周期)",
+    yLabel: "電圧 (V)",
+    ideal: (name: string) => `理想の${name}`,
+    sum: (n: number) => `${n} 個の正弦波の和`,
+    target: "目標の波形",
+    square: "方形波",
+    saw: "のこぎり波",
+    triangle: "三角波",
+    upTo: "含める高調波の上限",
+    nth: (v: number) => `第 ${v} 次`,
+    axis: "スペクトルの縦軸",
+    linear: "線形",
+    db: "デシベル",
+    addedLabel: "合成済み",
+    sines: (n: number) => `${n} 個の正弦波`,
+    highest: "含まれる最高周波数",
+    highestSub: "基本波を 1 kHz とした場合",
+    error: "理想波形との差",
+    errorSub: "二乗平均平方根誤差",
+    views: "視点",
+    timeView: "時間領域",
+    angleView: "斜め",
+    frequencyView: "周波数領域",
+    solidCaption: "正面から見ると合成された波形です。横へ回すと各正弦波が1本の縦線に縮み、振幅が大きいほど長くなります。これがスペクトルです。",
+  },
 }
 
 /** The spectrum: one bar per harmonic. Harmonics above `upTo` are drawn faint: they are not in the sum. */

@@ -1,11 +1,125 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { Bjt, Lamp, Mosfet, Resistor } from "@/lab/schematic"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Sym, T, V, clamp01, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Sym, T, V, clamp01, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Arrow, FlowDots, HEAT, LINE, MUTED, Sb, VOLT, curvePts, polyD, type Pt } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "MOSFET",
+    loadI: "负载电流",
+    baseI: "基极电流",
+    base: "基极",
+    moreFeed: "负载越大，要喂得越多",
+    fet: "场效应管",
+    voltage: "电压",
+    gate: "栅极",
+    drain: "漏极",
+    source: "源极",
+    controlEnd: "控制端",
+    oxide: "绝缘层",
+    channel: "沟道",
+    vgsLabel: "栅极电压",
+    idLabel: "漏极电流",
+    vthLabel: "阈值电压",
+    justStart: "刚开始导通",
+    fullOn: "完全导通",
+    farFrom: "还差得远",
+    fewMohm: "几毫欧",
+    heatOn: "导通时管子的发热",
+    logicName: "逻辑电平管",
+    logicVth: "阈值约 1.5 V",
+    logicOpen: "全开",
+    logicHeat: "几乎不热",
+    stdName: "标准管",
+    stdVth: "阈值约 3 V",
+    stdOpen: "只开一半",
+    stdHeat: "烫得厉害",
+    conduction: "导通程度",
+    heating: "发热",
+    pin: "引脚",
+    load: "负载",
+    seriesRes: "串联电阻",
+    pullDown: "下拉电阻",
+    pdNote: "上电时栅极保持 0 V",
+    srNote: "限制充放电的瞬间电流",
+    tryIt: "动手试试",
+    dragVgs: "拖动下面的栅极电压",
+  },
+  ja: {
+    title: "MOSFET",
+    loadI: "負荷電流",
+    baseI: "ベース電流",
+    base: "ベース",
+    moreFeed: "負荷が大きいほど多く流す必要あり",
+    fet: "電界効果トランジスタ",
+    voltage: "電圧",
+    gate: "ゲート",
+    drain: "ドレイン",
+    source: "ソース",
+    controlEnd: "制御端子",
+    oxide: "絶縁層",
+    channel: "チャネル",
+    vgsLabel: "ゲート電圧",
+    idLabel: "ドレイン電流",
+    vthLabel: "しきい値電圧",
+    justStart: "導通開始",
+    fullOn: "完全導通",
+    farFrom: "まだ遠い",
+    fewMohm: "数 mΩ",
+    heatOn: "導通時の素子の発熱",
+    logicName: "ロジックレベル品",
+    logicVth: "しきい値 約 1.5 V",
+    logicOpen: "全開",
+    logicHeat: "ほぼ発熱なし",
+    stdName: "標準品",
+    stdVth: "しきい値 約 3 V",
+    stdOpen: "半開き",
+    stdHeat: "非常に熱い",
+    conduction: "導通状態",
+    heating: "発熱",
+    pin: "ピン",
+    load: "負荷",
+    seriesRes: "直列抵抗",
+    pullDown: "プルダウン抵抗",
+    pdNote: "起動時にゲートを 0 V に保つ",
+    srNote: "充放電の瞬間電流を制限",
+    tryIt: "試してみよう",
+    dragVgs: "下のゲート電圧を動かしてみましょう",
+  },
+}
+
+const CAPTIONS_JA = [
+  "BJT をスイッチに使うと、負荷が大きいほどベースに多くの電流を流し続ける必要があるのが難点です。",
+  "MOSFET は発想を変え、電圧で制御するため電流をほとんど必要としません。",
+  "端子はゲート、ドレイン、ソースの3つです。",
+  "ゲートが制御端子です。",
+  "ゲートの下には薄い絶縁層があります。",
+  "電圧をかけると、その下に電気を通すチャネルが形成されます。",
+  "しきい値電圧を超えるとチャネルができ始めますが、完全なオンにはまだ遠い状態です。",
+  "完全に導通すると、ドレインとソースの間は数ミリオームの小さな抵抗のようになります。",
+  "発熱は電流の2乗×抵抗で決まります。33 mΩ に 2 A 流すと 0.13 W です。",
+  "3.3 V で駆動すると、ロジックレベル品は全開になりますが標準品は半開きで激しく発熱します。",
+  "ゲートには2本の抵抗をつけます。誤動作を防ぐプルダウン抵抗と、ピンを守る直列抵抗です。",
+  "下のラボでゲート電圧を動かし、2種類の MOSFET がいつ全開になるか比べてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "BJT をスイッチに使うと、負荷が大きいほどベースに多くの電流を流し続ける必要があるのが難点です。",
+  idea: "MOSFET は発想を変え、電圧で制御するため電流をほとんど必要としません。",
+  pins: "端子はゲート、ドレイン、ソースの3つです。ゲートが制御端子です。",
+  channel: "ゲートの下には薄い絶縁層があり、電圧をかけるとその下に電気を通すチャネルが形成されます。",
+  thresh: "しきい値電圧を超えるとチャネルができ始めますが、完全なオンにはまだ遠い状態です。",
+  rds: "完全に導通すると、ドレインとソースの間は数ミリオームの小さな抵抗のようになります。",
+  heat: "発熱は電流の2乗×抵抗で決まります。33 mΩ に 2 A 流すと 0.13 W です。",
+  logic: "3.3 V で駆動すると、ロジックレベル品は全開になりますが標準品は半開きで激しく発熱します。",
+  gate: "ゲートには2本の抵抗をつけます。誤動作を防ぐプルダウン抵抗と、ピンを守る直列抵抗です。",
+  outro: "下のラボでゲート電圧を動かし、2種類の MOSFET がいつ全開になるか比べてみましょう。",
+}
 
 /*
  * MOSFET, 68 s. Scenes, each keyed to the words that introduce it:
@@ -68,6 +182,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── title: the BJT's trouble ─────────────────────────────────────────────────
 
 function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const sym = enter(t, b.intro + 0.2, 0.7)
   const grow = glide(t, b.more - 0.2, 0.3, 1, 1.4)
   const ph = still ? 0 : Math.max(0, t - b.bjt) * (6 + 8 * enter(t, b.more, 0.8))
@@ -76,7 +191,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
   return (
     <>
       <T x={50} y={8} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        MOSFET
+        {c.title}
       </T>
       <Svg>
         <Sym x={30} y={34} scale={0.55} opacity={sym}>
@@ -94,18 +209,18 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         <rect x={58.3} y={40.3} width={35.4 * grow * 0.1 + 0.4} height={3.4} rx={0.8} fill={AMP} stroke="none" opacity={bars} />
       </Svg>
       <T x={58} y={22} size={2.6} anchor="start" color={MUTED} o={bars}>
-        负载电流 <V c={AMP}>I</V>
+        {c.loadI} <V c={AMP}>I</V>
         <Sb>C</Sb>
       </T>
       <T x={58} y={36} size={2.6} anchor="start" color={MUTED} o={bars}>
-        基极电流 <V c={AMP}>I</V>
+        {c.baseI} <V c={AMP}>I</V>
         <Sb>B</Sb>
       </T>
       <T x={8} y={41} size={2.6} color={MUTED} o={flow} anchor="start">
-        基极
+        {c.base}
       </T>
       <T x={76} y={52} size={2.6} color={MUTED} o={enter(t, b.more, 0.5)}>
-        负载越大，要喂得越多
+        {c.moreFeed}
       </T>
     </>
   )
@@ -114,6 +229,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
 // ── a voltage, three legs ────────────────────────────────────────────────────
 
 function Legs({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const sym = enter(t, b.idea - 0.2, 0.7)
   return (
     <>
@@ -137,25 +253,25 @@ function Legs({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => n
         </g>
       </Svg>
       <T x={50} y={5} size={3.2} weight={600} o={enter(t, b.idea + 0.1)} dy={rise(b.idea, 1)}>
-        场效应管
+        {c.fet}
       </T>
       <T x={6} y={16} size={2.8} weight={600} color={VOLT} o={enter(t, b.volt)}>
-        电压
+        {c.voltage}
       </T>
       <T x={23} y={24.5} size={3} weight={600} color={AMP} o={enter(t, b.zero, 0.4)} dy={rise(b.zero, 1)} className="tabular">
         <M>≈ 0 mA</M>
       </T>
       <T x={23} y={36} size={3.4} weight={600} o={enter(t, b.g)}>
-        栅极 <V c={MUTED}>G</V>
+        {c.gate} <V c={MUTED}>G</V>
       </T>
       <T x={62} y={9} size={3.4} weight={600} anchor="start" o={enter(t, b.d)}>
-        漏极 <V c={MUTED}>D</V>
+        {c.drain} <V c={MUTED}>D</V>
       </T>
       <T x={62} y={51} size={3.4} weight={600} anchor="start" o={enter(t, b.s)}>
-        源极 <V c={MUTED}>S</V>
+        {c.source} <V c={MUTED}>S</V>
       </T>
       <T x={23} y={42} size={2.8} color={VOLT} o={enter(t, b.ctrl, 0.4)}>
-        控制端
+        {c.controlEnd}
       </T>
     </>
   )
@@ -164,6 +280,7 @@ function Legs({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => n
 // ── cross-section: the gate opens a channel ─────────────────────────────────
 
 function Channel({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const parts = enter(t, b.channel - 0.2, 0.7)
   const vg = glide(t, b.vg, 0, 4, 1.8)
   const chan = clamp01(vg / 4)
@@ -187,22 +304,22 @@ function Channel({ t, b, still }: StageProps) {
         <FlowDots pts={[[36, 31.4], [64, 31.4]]} phase={ph} gap={4} o={clamp01((chan - 0.5) * 2)} r={0.5} />
       </Svg>
       <T x={27} y={12.5} size={3} weight={600} o={enter(t, b.channel + 0.2)}>
-        源极 <V c={MUTED}>S</V>
+        {c.source} <V c={MUTED}>S</V>
       </T>
       <T x={50} y={12.5} size={3} weight={600} o={enter(t, b.channel + 0.2)}>
-        栅极 <V c={MUTED}>G</V>
+        {c.gate} <V c={MUTED}>G</V>
       </T>
       <T x={73} y={12.5} size={3} weight={600} o={enter(t, b.channel + 0.2)}>
-        漏极 <V c={MUTED}>D</V>
+        {c.drain} <V c={MUTED}>D</V>
       </T>
       <T x={50} y={28} size={2.3} color={MUTED} o={enter(t, b.ox, 0.4)}>
-        绝缘层
+        {c.oxide}
       </T>
       <T x={50} y={40} size={2.8} weight={600} color={AMP} o={enter(t, b.ch, 0.4)}>
-        沟道
+        {c.channel}
       </T>
       <T x={95} y={6.5} size={2.4} anchor="end" color={MUTED} o={enter(t, b.vg - 0.2)}>
-        栅极电压 <V c={VOLT}>V</V>
+        {c.vgsLabel} <V c={VOLT}>V</V>
         <Sb>GS</Sb>
       </T>
       <T x={95} y={13.5} size={4.6} anchor="end" weight={600} color={VOLT} o={enter(t, b.vg - 0.2)} className="tabular">
@@ -222,6 +339,7 @@ const idOf = (v: number) => (v <= VTH ? 0 : Math.min(36, 1.68 * (v - VTH) ** 2))
 const ID_PATH = polyD(curvePts(idOf, 0, 6, 80).map(([v, i]) => [OX + v * XS, OY - i] as Pt))
 
 function Threshold({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.thresh + 0.05, 0.6)
   const curve = easeInOut((t - (b.thresh + 0.3)) / 2)
   const thx = OX + VTH * XS
@@ -246,25 +364,25 @@ function Threshold({ t, b }: Pick<StageProps, "t" | "b">) {
         <Arrow x1={fullX} y1={19} x2={thx} y2={19} p={enter(t, b.far, 0.8)} color={HEAT} width={0.4} />
       </Svg>
       <T x={92} y={OY - 3.8} size={2.4} anchor="end" color={MUTED} o={enter(t, b.thresh + 0.4)}>
-        栅极电压 <V c={VOLT}>V</V>
+        {c.vgsLabel} <V c={VOLT}>V</V>
         <Sb>GS</Sb>
       </T>
       <T x={OX} y={5.2} size={2.4} color={MUTED} o={enter(t, b.thresh + 0.4)}>
-        漏极电流 <V c={AMP}>I</V>
+        {c.idLabel} <V c={AMP}>I</V>
         <Sb>D</Sb>
       </T>
       <T x={thx} y={OY + 5} size={2.6} weight={600} color={VOLT} o={enter(t, b.th, 0.4)}>
-        阈值电压 <V c={VOLT}>V</V>
+        {c.vthLabel} <V c={VOLT}>V</V>
         <Sb>th</Sb>
       </T>
       <T x={thx + 1} y={OY - 12} size={2.6} anchor="start" color={MUTED} o={enter(t, b.th + 0.4)}>
-        刚开始导通
+        {c.justStart}
       </T>
       <T x={fullX} y={OY + 5} size={2.6} color={MUTED} o={enter(t, b.far, 0.4)}>
-        完全导通
+        {c.fullOn}
       </T>
       <T x={(thx + fullX) / 2} y={14.5} size={2.8} weight={600} color={HEAT} o={enter(t, b.far + 0.2, 0.4)}>
-        还差得远
+        {c.farFrom}
       </T>
     </>
   )
@@ -273,6 +391,7 @@ function Threshold({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── a small resistor ─────────────────────────────────────────────────────────
 
 function Rds({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const parts = enter(t, b.rds - 0.2, 0.7)
   const on = enter(t, b.on, 0.5)
   const ph = still ? 0 : Math.max(0, t - b.on) * 14
@@ -294,7 +413,7 @@ function Rds({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number
         <FlowDots pts={[[74, 4], [74, 52]]} phase={ph} gap={3} o={on * enter(t, b.rds + 1.4, 0.5)} skip={(_, y) => y > 16 && y < 44} />
       </Svg>
       <T x={14} y={40} size={2.8} color={MUTED} o={enter(t, b.on, 0.4)}>
-        完全导通
+        {c.fullOn}
       </T>
       <T x={38} y={8} size={2.4} anchor="start" color={MUTED} o={parts}>
         D
@@ -310,7 +429,7 @@ function Rds({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number
         <Sb>DS(on)</Sb>
       </T>
       <T x={81} y={33.5} size={2.8} anchor="start" color={MUTED} o={enter(t, b.rr + 0.3, 0.4)}>
-        几毫欧
+        {c.fewMohm}
       </T>
     </>
   )
@@ -319,6 +438,7 @@ function Rds({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number
 // ── heat ─────────────────────────────────────────────────────────────────────
 
 function Heat({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const chips: { x: number; letter: React.ReactNode; value: string; color?: string; at: number }[] = [
     { x: 20, letter: <V c={AMP}>I</V>, value: "2 A", color: AMP, at: b.e2 },
     { x: 50, letter: <><V>R</V><Sb>DS(on)</Sb></>, value: "33 mΩ", at: b.e33 },
@@ -327,7 +447,7 @@ function Heat({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number,
   return (
     <>
       <T x={50} y={9} size={2.6} color={MUTED} o={enter(t, b.heat + 0.1)} dy={rise(b.heat, 1)}>
-        导通时管子的发热
+        {c.heatOn}
       </T>
       <T x={50} y={21} size={7}>
         <span className="inline-flex items-baseline gap-[0.3em]">
@@ -351,17 +471,17 @@ function Heat({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number,
         </span>
       </T>
       <Svg>
-        {chips.map((c) => (
-          <rect key={c.x} x={c.x - 13} y={33} width={26} height={14} rx={1.6} stroke={LINE} strokeWidth={0.25} opacity={enter(t, c.at - 0.1, 0.5)} />
+        {chips.map((ch) => (
+          <rect key={ch.x} x={ch.x - 13} y={33} width={26} height={14} rx={1.6} stroke={LINE} strokeWidth={0.25} opacity={enter(t, ch.at - 0.1, 0.5)} />
         ))}
       </Svg>
-      {chips.map((c) => (
-        <React.Fragment key={c.x}>
-          <T x={c.x} y={37} size={2.6} color={MUTED} o={enter(t, c.at, 0.4)}>
-            {c.letter}
+      {chips.map((ch) => (
+        <React.Fragment key={ch.x}>
+          <T x={ch.x} y={37} size={2.6} color={MUTED} o={enter(t, ch.at, 0.4)}>
+            {ch.letter}
           </T>
-          <T x={c.x} y={43} size={4.6} weight={600} color={c.color} o={enter(t, c.at, 0.4)} dy={rise(c.at, 1)} className="tabular">
-            <M>{c.value}</M>
+          <T x={ch.x} y={43} size={4.6} weight={600} color={ch.color} o={enter(t, ch.at, 0.4)} dy={rise(ch.at, 1)} className="tabular">
+            <M>{ch.value}</M>
           </T>
         </React.Fragment>
       ))}
@@ -372,14 +492,15 @@ function Heat({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number,
 // ── logic-level vs standard ──────────────────────────────────────────────────
 
 function Logic({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, d?: number) => number }) {
+  const cp = useCopy(COPY)
   const cols = [
-    { cx: 27, name: "逻辑电平管", vth: "阈值约 1.5 V", open: 1, openText: "全开", heat: 0.04, heatText: "几乎不热", at: b.lg, show: b.logic + 0.3 },
-    { cx: 73, name: "标准管", vth: "阈值约 3 V", open: 0.45, openText: "只开一半", heat: 0.85, heatText: "烫得厉害", at: b.sd, show: b.logic + 0.8 },
+    { cx: 27, name: cp.logicName, vth: cp.logicVth, open: 1, openText: cp.logicOpen, heat: 0.04, heatText: cp.logicHeat, at: b.lg, show: b.logic + 0.3 },
+    { cx: 73, name: cp.stdName, vth: cp.stdVth, open: 0.45, openText: cp.stdOpen, heat: 0.85, heatText: cp.stdHeat, at: b.sd, show: b.logic + 0.8 },
   ]
   return (
     <>
       <T x={50} y={5} size={2.6} color={MUTED} o={enter(t, b.logic + 0.1)}>
-        栅极电压 <M c={VOLT}>3.3 V</M>
+        {cp.vgsLabel} <M c={VOLT}>3.3 V</M>
       </T>
       <Svg>
         <path d="M50 12 V50" stroke={LINE} strokeWidth={0.25} opacity={enter(t, b.logic + 0.8, 0.5)} />
@@ -408,13 +529,13 @@ function Logic({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number
             <M>{c.vth}</M>
           </T>
           <T x={c.cx} y={25.5} size={2.4} color={MUTED} o={enter(t, c.show + 0.3)}>
-            导通程度
+            {cp.conduction}
           </T>
           <T x={c.cx} y={36} size={2.8} weight={600} color={AMP} o={enter(t, c.at + 1.0)}>
             {c.openText}
           </T>
           <T x={c.cx} y={40.2} size={2.4} color={MUTED} o={enter(t, c.show + 0.3)}>
-            发热
+            {cp.heating}
           </T>
           <T x={c.cx} y={50} size={2.8} weight={600} color={HEAT} o={c.cx === 27 ? enter(t, b.lg + 1.6) : enter(t, b.hot + 0.3)}>
             {c.heatText}
@@ -428,6 +549,7 @@ function Logic({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number
 // ── the two gate resistors ───────────────────────────────────────────────────
 
 function GateResistors({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const p = enter(t, b.gate + 0.4, 0.9)
   const pd = enter(t, b.pd, 0.3)
   const sr = enter(t, b.sr, 0.3)
@@ -453,28 +575,28 @@ function GateResistors({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at
         </Sym>
       </Svg>
       <T x={4} y={37} size={2.4} anchor="start" color={MUTED} o={p}>
-        引脚
+        {c.pin}
       </T>
       <T x={55.7} y={5} size={2.6} color={MUTED} o={p}>
-        负载
+        {c.load}
       </T>
       <T x={14.2} y={26} size={2.6} weight={600} color={VOLT} o={sr}>
-        串联电阻
+        {c.seriesRes}
       </T>
       <T x={24} y={43} size={2.6} weight={600} color={VOLT} o={pd} anchor="end">
-        下拉电阻
+        {c.pullDown}
       </T>
       <T x={82} y={17} size={3.6} weight={600} o={enter(t, b.pd, 0.4)} dy={rise(b.pd, 1)}>
-        下拉电阻
+        {c.pullDown}
       </T>
       <T x={82} y={23.5} size={2.8} color={MUTED} o={enter(t, b.pd + 0.3, 0.4)}>
-        上电时栅极保持 0 V
+        {c.pdNote}
       </T>
       <T x={82} y={35} size={3.6} weight={600} o={enter(t, b.sr, 0.4)} dy={rise(b.sr, 1)}>
-        串联电阻
+        {c.seriesRes}
       </T>
       <T x={82} y={41.5} size={2.8} color={MUTED} o={enter(t, b.sr + 0.3, 0.4)}>
-        限制充放电的瞬间电流
+        {c.srNote}
       </T>
     </>
   )
@@ -483,6 +605,7 @@ function GateResistors({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at
 // ── try it ───────────────────────────────────────────────────────────────────
 
 function Outro({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const p = enter(t, b.outro - 0.2, 0.6)
   const k = still ? 0.6 : 0.5 + 0.5 * Math.sin(Math.max(0, t - b.drag) * 1.5 - Math.PI / 2)
   const lamp = easeInOut((k - 0.3) / 0.5)
@@ -503,13 +626,13 @@ function Outro({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         </g>
       </Svg>
       <T x={24} y={22} size={6} weight={600} dy={rise(b.outro)} o={enter(t, b.outro - 0.1, 0.5)}>
-        动手试试
+        {c.tryIt}
       </T>
       <T x={24} y={31} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-        拖动下面的栅极电压
+        {c.dragVgs}
       </T>
       <T x={76} y={46} size={2.6} color={MUTED} o={enter(t, b.drag + 0.2)}>
-        栅极电压 <M>0 – 10 V</M>
+        {c.vgsLabel} <M>0 – 10 V</M>
       </T>
     </>
   )
@@ -524,5 +647,6 @@ export const film: FilmDef = {
 }
 
 export default function MosfetFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

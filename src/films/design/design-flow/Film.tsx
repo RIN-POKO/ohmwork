@@ -1,9 +1,143 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, easeInOut, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, easeInOut, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Box, Check, Flow, GOOD, MUTED, POWER, VOLT } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "从需求到电路：设计流程",
+    stations: ["需求", "框图", "选型", "原理图", "板子", "打样", "调试"],
+    heroTitle: "温湿度记录器",
+    heroSub: "一颗纽扣电池，用满一年",
+    reqTitle: "需求，写成数字",
+    reqRows: [
+      ["功能", "每分钟测一次"],
+      ["供电", "用满一年"],
+      ["成本", "30 元以内"],
+    ],
+    tryIt: "动手试试",
+    dragHint: "拖动下面的唤醒间隔，看续航怎么变",
+    pathTitle: "一条流水线，七站",
+    blkBattery: "电池",
+    blkMcu: "单片机",
+    blkReg: "稳压",
+    blkSensor: "传感器",
+    blkUart: "串口",
+    blockTitle: "系统框图",
+    saveData: "存数据",
+    exportData: "导出",
+    pickItems: [
+      ["供货", "买得到吗，贵不贵"],
+      ["封装", "自己焊得了吗"],
+      ["资料", "手册全不全"],
+      ["参考设计", "有官方原理图吗"],
+    ],
+    pickTitle: "选型，看四样",
+    dutyTitle: "电流随时间变化",
+    wake: "醒来 0.2 s",
+    every60s: "每 60 s 一次",
+    sleepCur: "睡觉：约 5.5 μA",
+    lifeTitle: "续航 = 电池容量 ÷ 平均电流",
+    avgCur: "平均电流",
+    batCap: "电池容量",
+    days: (n: number) => `${n} 天`,
+    ledOn: "指示灯常亮",
+    fewDays: "只剩几天",
+    checkRows: [
+      ["电源", "每路电压对不对，有没有防反接"],
+      ["去耦", "每个电源脚旁边一颗 100 nF"],
+      ["上拉", "I²C、复位、开漏输出"],
+      ["测试点", "留下表笔能碰到的地方"],
+    ],
+    checkTitle: "原理图检查清单",
+    pwrPower: "电源",
+    pwrSupply: "可调电源",
+    pwrLimit: "限流 50 mA",
+    pwrNoBat: "先别装电池",
+  },
+  ja: {
+    title: "要件から回路へ：設計フロー",
+    stations: ["要件", "ブロック図", "選定", "回路図", "基板", "製造", "デバッグ"],
+    heroTitle: "温湿度ロガー",
+    heroSub: "コイン電池 1 個で 1 年間動かす",
+    reqTitle: "要件を数値で書く",
+    reqRows: [
+      ["機能", "1 分ごとに測定"],
+      ["電源", "1 年間動作"],
+      ["コスト", "600 円以内"],
+    ],
+    tryIt: "試してみよう",
+    dragHint: "下の起動間隔を動かして、電池寿命の変化を見てみましょう",
+    pathTitle: "7 つの工程からなる一本の流れ",
+    blkBattery: "電池",
+    blkMcu: "マイコン",
+    blkReg: "レギュレータ",
+    blkSensor: "センサー",
+    blkUart: "UART",
+    blockTitle: "システムブロック図",
+    saveData: "データ保存",
+    exportData: "書き出し",
+    pickItems: [
+      ["供給", "買えるか・高すぎないか"],
+      ["パッケージ", "自分ではんだ付けできるか"],
+      ["資料", "データシートが揃っているか"],
+      ["参考設計", "公式回路図があるか"],
+    ],
+    pickTitle: "部品選定で見る 4 点",
+    dutyTitle: "時間に対する電流の変化",
+    wake: "起動 0.2 s",
+    every60s: "60 s に 1 回",
+    sleepCur: "スリープ：約 5.5 μA",
+    lifeTitle: "寿命 = 電池容量 ÷ 平均電流",
+    avgCur: "平均電流",
+    batCap: "電池容量",
+    days: (n: number) => `${n} 日`,
+    ledOn: "LED 常時点灯",
+    fewDays: "数日しか持たない",
+    checkRows: [
+      ["電源", "各電圧は正しいか、逆接保護はあるか"],
+      ["デカップリング", "各電源ピンの近くに 100 nF"],
+      ["プルアップ", "I²C・リセット・オープンドレイン出力"],
+      ["テストポイント", "プローブを当てられる場所を残す"],
+    ],
+    checkTitle: "回路図チェックリスト",
+    pwrPower: "電源",
+    pwrSupply: "安定化電源",
+    pwrLimit: "電流制限 50 mA",
+    pwrNoBat: "まだ電池を入れない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "このレッスンでは、電池駆動の温湿度ロガーを題材に設計の流れを一通り追います。",
+  "工程は全部で 7 つ：要件、ブロック図、部品選定、回路図、基板、試作、デバッグです。",
+  "第 1 工程では要件を数値にします。1 分ごとに測定、電池で 1 年、部品代 600 円以内。",
+  "第 2 工程でブロック図を描きます。1 つの四角が 1 つの機能、線にインターフェースを書きます。",
+  "部品選定では 4 点を見ます。供給状況、パッケージ、資料、リファレンス設計です。",
+  "設計の前に消費電力を計算します。短時間だけ起きて、ほとんどの時間は眠っています。",
+  "平均すると約 22 μA になり、220 mAh の電池なら 400 日以上持ちます。",
+  "ところが LED を常時点灯させると、寿命は数日に落ちてしまいます。",
+  "回路図を描き終えたらチェックリストで確認します。電源、デカップリング、プルアップ、テストポイント。",
+  "最初の通電は電流制限付きの安定化電源でブロックごとに行い、いきなり電池を入れません。",
+  "下の消費電力計算機で起動間隔を動かし、電池寿命の変化を見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "このレッスンでは、電池駆動の温湿度ロガーを題材に設計の流れを一通り追います。",
+  stations: "工程は全部で 7 つ：要件、ブロック図、部品選定、回路図、基板、試作、デバッグです。",
+  reqL: "第 1 工程では要件を数値にします。1 分ごとに測定、電池で 1 年、部品代 600 円以内。",
+  block: "第 2 工程でブロック図を描きます。1 つの四角が 1 つの機能、線にインターフェースを書きます。",
+  pick: "部品選定では 4 点を見ます。供給状況、パッケージ、資料、リファレンス設計です。",
+  power: "設計の前に消費電力を計算します。短時間だけ起きて、ほとんどの時間は眠っています。",
+  life: "平均すると約 22 μA になり、220 mAh の電池なら 400 日以上持ちます。",
+  led: "ところが LED を常時点灯させると、寿命は数日に落ちてしまいます。",
+  check: "回路図を描き終えたらチェックリストで確認します。電源、デカップリング、プルアップ、テストポイント。",
+  first: "最初の通電は電流制限付きの安定化電源でブロックごとに行い、いきなり電池を入れません。",
+  outro: "下の消費電力計算機で起動間隔を動かし、電池寿命の変化を見てみましょう。",
+}
 
 /*
  * 从需求到电路：设计流程, ~65 s.
@@ -12,10 +146,10 @@ import audio from "./audio.mp3"
  *   → first power-up on a current-limited supply → "try the calculator".
  * From the requirements on, a thin rail of the seven stations stays at the top.
  */
-const STATIONS = ["需求", "框图", "选型", "原理图", "板子", "打样", "调试"]
 const SX = (i: number) => 10 + i * 13.33
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -37,10 +171,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title} dy={lift(b.stations - 0.45)}>
         <T x={50} y={11} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          温湿度记录器
+          {c.heroTitle}
         </T>
         <T x={50} y={19} size={2.8} color={MUTED} o={enter(t, b.intro + 0.9)} dy={rise(b.intro + 0.9, 1)}>
-          一颗纽扣电池，用满一年
+          {c.heroSub}
         </T>
         <Logger t={t} b={b} />
       </Scene>
@@ -52,11 +186,11 @@ function Stage({ t, b, still }: StageProps) {
       <Scene o={rail}>
         <Svg>
           <path d={`M${SX(0)} 4.2 H${SX(6)}`} stroke="var(--border)" strokeWidth={0.25} />
-          {STATIONS.map((_, i) => (
+          {c.stations.map((_, i) => (
             <circle key={i} cx={SX(i)} cy={4.2} r={i === active ? 0.9 : 0.55} fill={i === active ? GOOD : "var(--muted-foreground)"} stroke="none" opacity={i === active ? 1 : 0.5} />
           ))}
         </Svg>
-        {STATIONS.map((s, i) => (
+        {c.stations.map((s, i) => (
           <T key={s} x={SX(i)} y={7.6} size={1.9} color={i === active ? undefined : MUTED} weight={i === active ? 600 : 400} o={i === active ? 1 : 0.7}>
             {s}
           </T>
@@ -65,16 +199,16 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={req}>
         <T x={50} y={14} size={3} color={MUTED} o={enter(t, b.req)} dy={rise(b.req, 1)}>
-          需求，写成数字
+          {c.reqTitle}
         </T>
         <Svg>
           <path d="M20 22.5 H80 M20 33.5 H80 M20 44.5 H80" stroke="var(--border)" strokeWidth={0.2} opacity={enter(t, b.req + 0.2)} />
         </Svg>
         {(
           [
-            [20, "功能", "每分钟测一次", b.min],
-            [31, "供电", "用满一年", b.year],
-            [42, "成本", "30 元以内", b.cost],
+            [20, c.reqRows[0][0], c.reqRows[0][1], b.min],
+            [31, c.reqRows[1][0], c.reqRows[1][1], b.year],
+            [42, c.reqRows[2][0], c.reqRows[2][1], b.cost],
           ] as const
         ).map(([y, k, v, at]) => (
           <React.Fragment key={k}>
@@ -114,10 +248,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面的唤醒间隔，看续航怎么变
+          {c.dragHint}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -150,6 +284,7 @@ function Logger({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── the seven stations as a path ───────────────────────────────────────────
 
 function Path({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const at = [b.s1, b.s2, b.s3, b.s4, b.s5, b.s6, b.s7]
   // the walker sits on the latest station and slides to the next one
   let walker = SX(0)
@@ -158,18 +293,18 @@ function Path({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={12} size={3} color={MUTED} o={enter(t, b.stations)}>
-        一条流水线，七站
+        {c.pathTitle}
       </T>
       <Svg>
         <path d={`M${SX(0)} 28 H${SX(6)}`} stroke="var(--border)" strokeWidth={0.4} />
         <Draw d={`M${SX(0)} 28 H${SX(6)}`} p={line} stroke={GOOD} strokeWidth={0.5} />
-        {STATIONS.map((_, i) => {
+        {c.stations.map((_, i) => {
           const o = 0.3 + 0.7 * enter(t, at[i] - 0.1)
           return <circle key={i} cx={SX(i)} cy={28} r={3.4 * (0.6 + 0.4 * o)} fill="var(--background)" stroke={i < 6 && at[i + 1] - 0.45 < t ? GOOD : "currentColor"} opacity={o} />
         })}
         {t > at[0] - 0.2 && <circle cx={walker} cy={28} r={1.1} fill={GOOD} stroke="none" opacity={enter(t, at[0] - 0.1)} />}
       </Svg>
-      {STATIONS.map((s, i) => (
+      {c.stations.map((s, i) => (
         <React.Fragment key={s}>
           <T x={SX(i)} y={28.1} size={2.4} font="math" color={MUTED} o={enter(t, at[i])} className="tabular" scale={still ? 1 : 1}>
             <M>{i + 1}</M>
@@ -186,19 +321,20 @@ function Path({ t, b, still }: StageProps) {
 // ── block diagram ───────────────────────────────────────────────────────────
 
 function Blocks({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const boxes: [string, number, number, number, number, number][] = [
-    ["电池", 5, 30, 16, 8, b.blk],
-    ["单片机", 50, 26, 22, 16, b.blk + 0.2],
-    ["稳压", 27, 30, 16, 8, b.box],
-    ["传感器", 50, 10, 22, 8, b.box + 0.3],
+    [c.blkBattery, 5, 30, 16, 8, b.blk],
+    [c.blkMcu, 50, 26, 22, 16, b.blk + 0.2],
+    [c.blkReg, 27, 30, 16, 8, b.box],
+    [c.blkSensor, 50, 10, 22, 8, b.box + 0.3],
     ["Flash", 79, 22, 16, 8, b.box + 0.6],
-    ["串口", 79, 38, 16, 8, b.box + 0.9],
+    [c.blkUart, 79, 38, 16, 8, b.box + 0.9],
   ]
   const ln = enter(t, b.link, 0.8)
   return (
     <>
       <T x={27} y={14} size={3} color={MUTED} o={enter(t, b.block)} anchor="start">
-        系统框图
+        {c.blockTitle}
       </T>
       <Svg>
         {boxes.map(([, x, y, w, h, at]) => (
@@ -222,10 +358,10 @@ function Blocks({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>I²C</M>
       </T>
       <T x={87} y={34} size={2} color={MUTED} o={ln}>
-        存数据
+        {c.saveData}
       </T>
       <T x={87} y={50} size={2} color={MUTED} o={ln}>
-        导出
+        {c.exportData}
       </T>
     </>
   )
@@ -234,17 +370,18 @@ function Blocks({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── part picking ────────────────────────────────────────────────────────────
 
 function Pick({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const chip = enter(t, b.pick - 0.1, 0.6)
   const items: [string, string, number, number, number, "start" | "end"][] = [
-    ["供货", "买得到吗，贵不贵", b.p1, 31, 20, "end"],
-    ["封装", "自己焊得了吗", b.p2, 31, 40, "end"],
-    ["资料", "手册全不全", b.p3, 69, 20, "start"],
-    ["参考设计", "有官方原理图吗", b.p4, 69, 40, "start"],
+    [c.pickItems[0][0], c.pickItems[0][1], b.p1, 31, 20, "end"],
+    [c.pickItems[1][0], c.pickItems[1][1], b.p2, 31, 40, "end"],
+    [c.pickItems[2][0], c.pickItems[2][1], b.p3, 69, 20, "start"],
+    [c.pickItems[3][0], c.pickItems[3][1], b.p4, 69, 40, "start"],
   ]
   return (
     <>
       <T x={50} y={13} size={3} color={MUTED} o={enter(t, b.pick)}>
-        选型，看四样
+        {c.pickTitle}
       </T>
       <Svg>
         <g opacity={chip}>
@@ -259,7 +396,7 @@ function Pick({ t, b, still }: StageProps) {
         ))}
       </Svg>
       <T x={50} y={31} size={2.6} color={MUTED} o={chip}>
-        单片机
+        {c.blkMcu}
       </T>
       {items.map(([k, d, at, x, y, a]) => (
         <React.Fragment key={k}>
@@ -282,13 +419,14 @@ const PX1 = 88
 const PY = 42
 
 function Duty({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.power, 0.9)
   const pulses = [24, 42, 60, 78]
   const first = enter(t, b.wake, 0.35)
   return (
     <>
       <T x={14} y={13} size={3} anchor="start" color={MUTED} o={enter(t, b.power)}>
-        电流随时间变化
+        {c.dutyTitle}
       </T>
       <Svg>
         <Draw d={`M${PX0} ${PY} H${PX1}`} p={axes} />
@@ -307,15 +445,15 @@ function Duty({ t, b, still }: StageProps) {
         5 mA
       </T>
       <T x={pulses[0] + 3} y={PY - 20} size={2.8} weight={600} anchor="start" color={AMP} o={first}>
-        醒来 0.2 s
+        {c.wake}
       </T>
       <T x={(pulses[0] + pulses[1]) / 2} y={PY + 6} size={2.2} color={MUTED} o={enter(t, b.wake + 2.4)}>
-        每 60 s 一次
+        {c.every60s}
       </T>
       {/* under the baseline, clear of the pulses. Asleep: MCU 2 μA + sensor 3.5 μA (the lesson's numbers);
           5 mA × 0.2 s / 60 s + 5.5 μA ≈ 22 μA */}
       <T x={70} y={PY + 4} size={2.8} weight={600} color={GOOD} o={enter(t, b.sleep)} dy={still ? 0 : (1 - enter(t, b.sleep, 0.5)) * 1}>
-        睡觉：约 5.5 μA
+        {c.sleepCur}
       </T>
     </>
   )
@@ -324,6 +462,7 @@ function Duty({ t, b, still }: StageProps) {
 // ── battery life ────────────────────────────────────────────────────────────
 
 function Life({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   // 220 mAh ÷ 22.2 μA ≈ 9900 h ≈ 413 days, as in the lesson
   const days = 413
   const bar1 = enter(t, b.days - 0.2, 1.2)
@@ -333,16 +472,16 @@ function Life({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={13.5} size={3} color={MUTED} o={enter(t, b.life)}>
-        续航 = 电池容量 ÷ 平均电流
+        {c.lifeTitle}
       </T>
       <T x={30} y={24} size={2.4} color={MUTED} o={enter(t, b.avg - 0.1) * dim}>
-        平均电流
+        {c.avgCur}
       </T>
       <T x={30} y={30} size={5} weight={600} color={AMP} o={enter(t, b.avg) * dim} className="tabular">
         22 μA
       </T>
       <T x={70} y={24} size={2.4} color={MUTED} o={enter(t, b.cap - 0.1) * dim}>
-        电池容量
+        {c.batCap}
       </T>
       <T x={70} y={30} size={5} weight={600} o={enter(t, b.cap) * dim} className="tabular">
         220 mAh
@@ -353,13 +492,13 @@ function Life({ t, b }: StageProps) {
         <rect x={12} y={46.6} width={Math.max(0.3, 76 * (9 / days) * bar2)} height={2.6} rx={0.6} fill={POWER} stroke="none" opacity={bar2 > 0.01 ? 1 : 0} />
       </Svg>
       <T x={88} y={35.2} size={3.4} anchor="end" weight={600} color={GOOD} o={enter(t, b.days - 0.1) * dim} className="tabular">
-        {n} 天
+        {c.days(n)}
       </T>
       <T x={12} y={44} size={2.4} anchor="start" color={POWER} o={bar2}>
-        指示灯常亮
+        {c.ledOn}
       </T>
       <T x={88} y={44} size={3.4} anchor="end" weight={600} color={POWER} o={enter(t, b.few)}>
-        只剩几天
+        {c.fewDays}
       </T>
     </>
   )
@@ -368,16 +507,17 @@ function Life({ t, b }: StageProps) {
 // ── schematic checklist ─────────────────────────────────────────────────────
 
 function Checklist({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const rows: [string, string, number][] = [
-    ["电源", "每路电压对不对，有没有防反接", b.c1],
-    ["去耦", "每个电源脚旁边一颗 100 nF", b.c2],
-    ["上拉", "I²C、复位、开漏输出", b.c3],
-    ["测试点", "留下表笔能碰到的地方", b.c4],
+    [c.checkRows[0][0], c.checkRows[0][1], b.c1],
+    [c.checkRows[1][0], c.checkRows[1][1], b.c2],
+    [c.checkRows[2][0], c.checkRows[2][1], b.c3],
+    [c.checkRows[3][0], c.checkRows[3][1], b.c4],
   ]
   return (
     <>
       <T x={50} y={13} size={3} color={MUTED} o={enter(t, b.check)}>
-        原理图检查清单
+        {c.checkTitle}
       </T>
       <Svg>
         {rows.map(([k, , at], i) => (
@@ -404,12 +544,13 @@ function Checklist({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── first power-up ──────────────────────────────────────────────────────────
 
 function PowerUp({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const sup = enter(t, b.first, 0.5)
   const lit = [b.one, b.one + 0.7, b.one + 1.4, b.one + 2.1].map((at) => enter(t, at, 0.4))
   const blocks: [string, number, number][] = [
-    ["电源", 50, 19],
-    ["单片机", 72, 19],
-    ["传感器", 50, 32],
+    [c.pwrPower, 50, 19],
+    [c.blkMcu, 72, 19],
+    [c.blkSensor, 50, 32],
     ["Flash", 72, 32],
   ]
   const phase = still ? 0 : t * 6
@@ -431,13 +572,13 @@ function PowerUp({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={19} y={23.2} size={2.4} color={MUTED} o={sup}>
-        可调电源
+        {c.pwrSupply}
       </T>
       <T x={19} y={30} size={4.4} weight={600} color={VOLT} o={sup} className="tabular">
         3.3 V
       </T>
       <T x={19} y={36} size={2.6} weight={600} color={AMP} o={enter(t, b.lim - 0.1)} className="tabular">
-        限流 50 mA
+        {c.pwrLimit}
       </T>
       {blocks.map(([s, x, y], i) => (
         <T key={s} x={x + 9} y={y + 5} size={2.6} weight={500} o={sup} color={lit[i] > 0.5 ? undefined : MUTED}>
@@ -445,7 +586,7 @@ function PowerUp({ t, b, still }: StageProps) {
         </T>
       ))}
       <T x={27} y={48} size={2.4} anchor="start" color={POWER} o={bat}>
-        先别装电池
+        {c.pwrNoBat}
       </T>
     </>
   )
@@ -460,5 +601,6 @@ export const film: FilmDef = {
 }
 
 export default function DesignFlowFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

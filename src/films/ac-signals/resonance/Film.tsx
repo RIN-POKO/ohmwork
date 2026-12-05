@@ -1,10 +1,108 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Capacitor, Inductor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { TAU, curve, logX } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "LC 谐振",
+    outroTitle: "动手试试",
+    outroHint: "拖动下面实验台的电感和电容滑块",
+    lcResonance: "LC 谐振",
+    cap: "电容",
+    ind: "电感",
+    eField: "电场能量",
+    mField: "磁场能量",
+    sing: "唱歌",
+    f0: "谐振频率",
+    impedanceUnit: "阻力",
+    freq: "频率",
+    xl: "感抗",
+    xc: "容抗",
+    cancel: "互相抵消",
+    impedance: "阻抗",
+    current: "电流",
+    min: "最小",
+    max: "最大",
+    passband: "只放行这一段",
+    qFactor: "品质因数",
+    qHint: "电阻越小，峰越尖",
+    radio: "收音机",
+    xtal: "晶振",
+    radioHint: "转动旋钮，改变电容",
+    radioLock: "只留下这个电台",
+    xtalHint: "石英的机械谐振",
+    paraL: "寄生电感",
+    paraC: "寄生电容",
+    wire: "一段普通的导线",
+    ringing: "振铃",
+    steepEdge: "陡峭的边沿",
+  },
+  ja: {
+    title: "LC 共振",
+    outroTitle: "試してみよう",
+    outroHint: "下の実験台のインダクタとコンデンサのスライダーを動かそう",
+    lcResonance: "LC 共振",
+    cap: "コンデンサ",
+    ind: "インダクタ",
+    eField: "電界エネルギー",
+    mField: "磁界エネルギー",
+    sing: "歌う",
+    f0: "共振周波数",
+    impedanceUnit: "抵抗",
+    freq: "周波数",
+    xl: "誘導リアクタンス",
+    xc: "容量リアクタンス",
+    cancel: "打ち消し合う",
+    impedance: "インピーダンス",
+    current: "電流",
+    min: "最小",
+    max: "最大",
+    passband: "この帯域だけ通す",
+    qFactor: "Q 値",
+    qHint: "抵抗が小さいほど山が鋭い",
+    radio: "ラジオ",
+    xtal: "水晶振動子",
+    radioHint: "つまみを回して容量を変える",
+    radioLock: "この放送局だけ残す",
+    xtalHint: "水晶の機械的共振",
+    paraL: "寄生インダクタンス",
+    paraC: "寄生容量",
+    wire: "ただの導線",
+    ringing: "リンギング",
+    steepEdge: "急峻なエッジ",
+  },
+}
+
+const CAPTIONS_JA: string[] = [
+  "インダクタとコンデンサを組み合わせると、エネルギーが行き来してある周波数で歌い出します。",
+  "充電されたコンデンサがインダクタへ放電し、インダクタが電流を押し出してコンデンサを逆向きに充電します。",
+  "1往復の速さはインダクタとコンデンサだけで決まり、共振周波数と呼ばれます。",
+  "1 mH と 10 nF の組み合わせなら、共振周波数は約 50 kHz です。",
+  "このとき誘導リアクタンスと容量リアクタンスは大きさが等しく逆向きになり、ちょうど打ち消し合います。",
+  "そのため直列共振ではインピーダンスが最小、電流が最大になり、この周波数だけに門を開きます。",
+  "山の鋭さは Q 値で表され、抵抗が小さいほど山が鋭くなります。",
+  "ラジオの選局や水晶振動子の計時は、どちらも共振を利用しています。",
+  "導線の寄生インダクタンスと寄生容量も共振するため、エッジにリンギングが現れます。",
+  "下の実験台でインダクタとコンデンサを動かし、共振の山がどう移動するか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "インダクタとコンデンサが組み合わさると、エネルギーが行き来し、ある周波数で歌います。",
+  swing: "充電されたコンデンサがインダクタへ放電し、インダクタが電流を押し出してコンデンサを逆充電します。",
+  ln_f0: "往復の速さはインダクタとコンデンサだけで決まり、共振周波数と呼びます。",
+  ex: "1 mH に 10 nF なら、共振周波数は約 50 kHz。",
+  ln_eq: "このとき誘導リアクタンスは容量リアクタンスと等しく、大きさが同じで逆向きのため打ち消し合います。",
+  series: "そのため直列共振ではインピーダンスが最小、電流が最大になり、この周波数だけを通します。",
+  ln_q: "山の鋭さは Q 値で表します。抵抗が小さいほど山は鋭くなります。",
+  use: "ラジオの選局や水晶振動子の計時は、どれも共振に頼っています。",
+  ln_ring: "導線に寄生するインダクタンスと容量も共振し、エッジにリンギングが現れます。",
+  outro: "下の実験台でインダクタとコンデンサを動かし、共振の山がどう動くか見てみよう。",
+}
 
 const VOLT = trace.voltage
 const AMP = trace.current
@@ -23,6 +121,7 @@ const FAINT = "var(--faint-foreground)"
  *   a step edge rings through parasitic L and C → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const copy = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const tank = span(t, 0.25, b.ln_f0 - 0.45)
   const formula = span(t, b.ln_f0 - 0.2, b.ln_eq - 0.45)
@@ -59,10 +158,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {copy.outroTitle}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面实验台的电感和电容滑块
+          {copy.outroHint}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -95,6 +194,7 @@ function onTank(d: number): [number, number] {
 }
 
 function Tank({ t, b, still, rise }: P) {
+  const copy = useCopy(COPY)
   const circ = enter(t, b.ind - 0.6, 0.8)
   const cO = enter(t, b.cap, 0.5)
   const lO = enter(t, b.ind, 0.5)
@@ -108,7 +208,7 @@ function Tank({ t, b, still, rise }: P) {
   return (
     <>
       <T x={50} y={9} size={5.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        LC 谐振
+        {copy.lcResonance}
       </T>
       <Svg>
         <Draw d={`M${TL} 25 V${TT} H${TR} V25`} p={circ} />
@@ -133,19 +233,19 @@ function Tank({ t, b, still, rise }: P) {
         </g>
       </Svg>
       <T x={TL} y={17} size={3} weight={600} color={CAP} o={cO}>
-        电容
+        {copy.cap}
       </T>
       <T x={TR} y={17} size={3} weight={600} color={IND} o={lO}>
-        电感
+        {copy.ind}
       </T>
       <T x={19} y={50.5} size={2.2} color={MUTED} o={bars}>
-        电场能量
+        {copy.eField}
       </T>
       <T x={81} y={50.5} size={2.2} color={MUTED} o={bars}>
-        磁场能量
+        {copy.mField}
       </T>
       <T x={50} y={34} size={3.2} weight={600} color={MUTED} o={enter(t, b.sing, 0.6) * (1 - bars)}>
-        唱歌
+        {copy.sing}
       </T>
     </>
   )
@@ -154,6 +254,7 @@ function Tank({ t, b, still, rise }: P) {
 // ── f0 ──────────────────────────────────────────────────────────────────────
 
 function Formula({ t, b, still, rise }: P) {
+  const copy = useCopy(COPY)
   const base = b.ln_f0
   const fy = glide(t, b.e1 - 0.6, 25, 15, 0.8)
   return (
@@ -189,7 +290,7 @@ function Formula({ t, b, still, rise }: P) {
         </span>
       </T>
       <T x={50} y={fy + 12.5} size={2.6} color={MUTED} o={enter(t, b.f0)} dy={rise(b.f0, 1)}>
-        谐振频率
+        {copy.f0}
       </T>
       <Svg>
         <Sym x={26} y={37} scale={0.3} opacity={enter(t, b.e1, 0.4)} color={IND}>
@@ -233,6 +334,7 @@ const f0 = 1 / (TAU * Math.sqrt(L0 * C0))
 
 function Cross({ t, b, still, rise }: P) {
   void still
+  const copy = useCopy(COPY)
   const d = enter(t, b.ln_eq + 0.1, 1.8)
   const path = (fn: (f: number) => number) =>
     curve(70, (u) => {
@@ -259,16 +361,16 @@ function Cross({ t, b, still, rise }: P) {
         </g>
       </Svg>
       <T x={PX0 + 1} y={7} size={2.2} anchor="start" color={MUTED} o={enter(t, b.ln_eq)}>
-        阻力 <M>Ω</M>
+        {copy.impedanceUnit} <M>Ω</M>
       </T>
       <T x={PX1} y={49.5} size={2.2} anchor="end" color={MUTED} o={enter(t, b.ln_eq)}>
-        频率 <V>f</V>
+        {copy.freq} <V>f</V>
       </T>
       <T x={PX1 - 1} y={14} size={2.8} weight={600} anchor="end" color={IND} o={enter(t, b.ln_eq + 1.4)}>
-        感抗
+        {copy.xl}
       </T>
       <T x={PX0 + 6} y={14} size={2.8} weight={600} anchor="start" color={CAP} o={enter(t, b.ln_eq + 1.4)}>
-        容抗
+        {copy.xc}
       </T>
       <T x={px(f0)} y={49.5} size={2.8} weight={600} color={AMP} o={cross}>
         <V>f</V>
@@ -287,7 +389,7 @@ function Cross({ t, b, still, rise }: P) {
         </M>
       </T>
       <T x={50} y={10.5} size={3} weight={600} o={can} dy={rise(b.cancel, 1)}>
-        互相抵消
+        {copy.cancel}
       </T>
     </>
   )
@@ -300,6 +402,7 @@ const zOf = (f: number, r = R_SERIES) => Math.hypot(r, xlOf(f) - xcOf(f))
 
 function Series({ t, b, still }: P) {
   void still
+  const copy = useCopy(COPY)
   const AX0 = 20
   const AX1 = 90
   const sx = (f: number) => logX(f, F_LO, F_HI, AX0, AX1)
@@ -328,19 +431,19 @@ function Series({ t, b, still }: P) {
         </g>
       </Svg>
       <T x={AX0 - 1.5} y={13} size={2.6} anchor="end" color={VOLT} weight={600} o={enter(t, b.series + 0.2)}>
-        阻抗
+        {copy.impedance}
       </T>
       <T x={AX0 - 1.5} y={40} size={2.6} anchor="end" color={AMP} weight={600} o={enter(t, b.imax - 0.6)}>
-        电流
+        {copy.current}
       </T>
       <T x={sx(f0)} y={zy(zOf(f0)) - 6} size={2.8} weight={600} color={VOLT} o={enter(t, b.zmin + 0.2)}>
-        最小
+        {copy.min}
       </T>
       <T x={sx(f0) + 2.5} y={iy(zPeak) + 3} size={2.8} anchor="start" weight={600} color={AMP} o={enter(t, b.imax + 0.2)}>
-        最大
+        {copy.max}
       </T>
       <T x={sx(f0 * 1.22) + 1.5} y={28.2} size={2.8} anchor="start" weight={600} color={GOOD} o={band}>
-        只放行这一段
+        {copy.passband}
       </T>
     </>
   )
@@ -350,6 +453,7 @@ function Series({ t, b, still }: P) {
 
 function QScene({ t, b, still }: P) {
   void still
+  const copy = useCopy(COPY)
   const AX0 = 10
   const AX1 = 70
   const qx = (ratio: number) => AX0 + ((ratio - 0.7) / 0.6) * (AX1 - AX0)
@@ -375,7 +479,7 @@ function QScene({ t, b, still }: P) {
         <path d={`M${qx(1)} 9 V46`} stroke={BORDER} strokeDasharray="0.8 0.8" opacity={enter(t, b.ln_q + 0.2, 0.5)} strokeWidth={0.2} />
       </Svg>
       <T x={AX0 + 1} y={6} size={2.2} anchor="start" color={MUTED} o={enter(t, b.ln_q + 0.2)}>
-        电流
+        {copy.current}
       </T>
       <T x={qx(1)} y={49.5} size={2.6} color={MUTED} o={enter(t, b.ln_q + 0.2)}>
         <V>f</V>
@@ -384,7 +488,7 @@ function QScene({ t, b, still }: P) {
         </M>
       </T>
       <T x={85} y={9.5} size={3.4} weight={600} o={enter(t, b.q)}>
-        品质因数 <V>Q</V>
+        {copy.qFactor} <V>Q</V>
       </T>
       {curves.map((c, i) => (
         <T key={c.r} x={75} y={20 + i * 8} size={2.8} anchor="start" weight={600} color={c.color === FAINT ? MUTED : c.color} o={enter(t, c.at + 0.5)} className="tabular">
@@ -394,7 +498,7 @@ function QScene({ t, b, still }: P) {
         </T>
       ))}
       <T x={86} y={44} size={2.8} weight={600} color={CAP} o={enter(t, b.rsmall + 0.3)}>
-        电阻越小，峰越尖
+        {copy.qHint}
       </T>
     </>
   )
@@ -403,6 +507,7 @@ function QScene({ t, b, still }: P) {
 // ── a radio dial and a crystal ──────────────────────────────────────────────
 
 function Use({ t, b, still }: P) {
+  const copy = useCopy(COPY)
   const ticks = [10, 17, 24, 31, 38, 45]
   const dial = glide(t, b.radio, 14, 31, 2.6)
   const lock = enter(t, b.radio + 2.4, 0.4)
@@ -411,10 +516,10 @@ function Use({ t, b, still }: P) {
   return (
     <>
       <T x={27} y={10} size={4} weight={600} o={enter(t, b.radio)}>
-        收音机
+        {copy.radio}
       </T>
       <T x={73} y={10} size={4} weight={600} o={enter(t, b.xtal)}>
-        晶振
+        {copy.xtal}
       </T>
       <Svg>
         <g opacity={enter(t, b.radio + 0.2)}>
@@ -436,13 +541,13 @@ function Use({ t, b, still }: P) {
         </g>
       </Svg>
       <T x={27} y={46.5} size={2.4} color={MUTED} o={enter(t, b.radio + 0.5)}>
-        转动旋钮，改变电容
+        {copy.radioHint}
       </T>
       <T x={27} y={21} size={2.6} weight={600} color={GOOD} o={lock} dy={0}>
-        只留下这个电台
+        {copy.radioLock}
       </T>
       <T x={73} y={42} size={2.6} color={MUTED} o={enter(t, b.xtal + 0.6)}>
-        石英的机械谐振
+        {copy.xtalHint}
       </T>
     </>
   )
@@ -453,6 +558,7 @@ function Use({ t, b, still }: P) {
 function Ring({ t, b, still, rise }: P) {
   void still
   void rise
+  const copy = useCopy(COPY)
   const par = enter(t, b.par, 0.6)
   const wires = enter(t, b.ln_ring + 0.1, 0.8)
   const WX0 = 56
@@ -484,19 +590,19 @@ function Ring({ t, b, still, rise }: P) {
         <Draw d={`M${WX0} ${base} H${edge}`} p={enter(t, b.ln_ring + 0.5, 0.5)} stroke={VOLT} strokeWidth={0.6} />
       </Svg>
       <T x={22} y={17.5} size={2.4} weight={600} color={IND} o={par}>
-        寄生电感
+        {copy.paraL}
       </T>
       <T x={41} y={34} size={2.4} weight={600} anchor="start" color={CAP} o={par}>
-        寄生电容
+        {copy.paraC}
       </T>
       <T x={22} y={50} size={2.4} color={MUTED} o={wires}>
-        一段普通的导线
+        {copy.wire}
       </T>
       <T x={78} y={14} size={3.4} weight={600} color={VOLT} o={enter(t, b.ring - 0.2, 0.5)}>
-        振铃
+        {copy.ringing}
       </T>
       <T x={75} y={50} size={2.4} color={MUTED} o={enter(t, b.ln_ring + 1.0)}>
-        陡峭的边沿
+        {copy.steepEdge}
       </T>
     </>
   )
@@ -511,5 +617,6 @@ export const film: FilmDef = {
 }
 
 export default function ResonanceFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

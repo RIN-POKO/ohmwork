@@ -1,10 +1,108 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Led } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { Box, LINE, MUTED, Outro, along, head, rnd, stepPath, zig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "单片机与 GPIO",
+    outroHint: "按一按按键，看引脚读到什么",
+    mcu: "单片机",
+    pins: "引脚",
+    write1: "写 1",
+    limitR: "限流电阻",
+    high33: "高电平 3.3 V",
+    output: "输出",
+    read: "读到",
+    input: "输入",
+    extVolt: "外面的电压：高还是低",
+    nothingJump: "什么都不接：读数乱跳",
+    floating: "悬空",
+    pullupR: "上拉电阻",
+    button: "按键",
+    unpressed: "没按",
+    read1: "读到 1",
+    pressed: "按下",
+    read0: "读到 0",
+    pin: "引脚",
+    confirm: "确认",
+    bounce: "触点弹跳",
+    waitMs: "等 10 到 20 毫秒",
+    confirmed: "再确认：按下",
+    pp: "推挽",
+    od: "开漏",
+    upper: "上管",
+    lower: "下管",
+    extPullup: "外部上拉",
+    ppDesc: "主动拉高，也主动拉低",
+    odDesc: "只会拉低，高靠电阻",
+    perPinMax: "每个引脚最多",
+    maxMa: "10 到 20 mA",
+  },
+  ja: {
+    title: "マイコンと GPIO",
+    outroHint: "ボタンを押して、ピンが何を読むか確かめよう",
+    mcu: "マイコン",
+    pins: "ピン",
+    write1: "1 を書く",
+    limitR: "電流制限抵抗",
+    high33: "High 3.3 V",
+    output: "出力",
+    read: "読み取り",
+    input: "入力",
+    extVolt: "外部の電圧：High か Low",
+    nothingJump: "何もつながない：値がふらつく",
+    floating: "オープン",
+    pullupR: "プルアップ抵抗",
+    button: "ボタン",
+    unpressed: "離す",
+    read1: "1 を読む",
+    pressed: "押す",
+    read0: "0 を読む",
+    pin: "ピン",
+    confirm: "確定",
+    bounce: "接点のチャタリング",
+    waitMs: "10〜20 ms 待つ",
+    confirmed: "再確認：押下",
+    pp: "プッシュプル",
+    od: "オープンドレイン",
+    upper: "上側",
+    lower: "下側",
+    extPullup: "外付けプルアップ",
+    ppDesc: "能動的に High も Low も出力",
+    odDesc: "Low に引くのみ、High は抵抗",
+    perPinMax: "各ピン最大",
+    maxMa: "10〜20 mA",
+  },
+}
+
+const CAPTIONS_JA = [
+  "マイコンは1つのチップに収まった小さなコンピュータで、ピンを使って外部とやり取りします。",
+  "ピンは出力として使えます。プログラムで 1 を書くと High レベルになり、LED が点灯します。",
+  "ピンは入力としても使え、外部の電圧が High か Low かを見るだけになります。",
+  "ただし入力ピンをオープンにしてはいけません。何もつながないと読み取り値がふらつきます。",
+  "プルアップ抵抗を付けると通常時は High になり、ボタンを押したときだけ Low になります。",
+  "ボタンはチャタリングを起こして接点が何度も弾むため、10〜20 ミリ秒待ってから確定します。",
+  "出力には2種類あります。プッシュプルは High も Low も出せますが、オープンドレインは Low に引くだけです。",
+  "各ピンが流せる電流は 10〜20 mA 程度なので、LED には電流制限抵抗を直列に入れます。",
+  "下の実験でプルアップ抵抗を試し、ボタンを押してピンが何を読むか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "マイコンは1つのチップに収まった小さなコンピュータで、ピンを使って外部とやり取りします。",
+  out: "ピンは出力として使えます。プログラムで 1 を書くと High レベルになり、LED が点灯します。",
+  inp: "ピンは入力としても使え、外部の電圧が High か Low かを見るだけになります。",
+  float: "ただし入力ピンをオープンにしてはいけません。何もつながないと読み取り値がふらつきます。",
+  pull: "プルアップ抵抗を付けると通常時は High になり、ボタンを押したときだけ Low になります。",
+  bounce: "ボタンはチャタリングを起こして接点が何度も弾むため、10〜20 ミリ秒待ってから確定します。",
+  od: "出力には2種類あります。プッシュプルは High も Low も出せますが、オープンドレインは Low に引くだけです。",
+  load: "各ピンが流せる電流は 10〜20 mA 程度なので、LED には電流制限抵抗を直列に入れます。",
+  outro: "下の実験でプルアップ抵抗を試し、ボタンを押してピンが何を読むか見てみましょう。",
+}
 
 const VOLT = trace.voltage
 const AMP = trace.current
@@ -21,6 +119,7 @@ const GOOD = trace.good
  *   → pin current limit and the series resistor → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -56,7 +155,7 @@ function Stage({ t, b, still }: StageProps) {
       <Scene o={load}>
         <Load t={t} b={b} still={still} />
       </Scene>
-      <Outro t={t} b={b} still={still} hint="按一按按键，看引脚读到什么" tryAt={b.tryit} />
+      <Outro t={t} b={b} still={still} hint={c.outroHint} tryAt={b.tryit} />
     </>
   )
 }
@@ -77,6 +176,7 @@ function Dots({ poly, t, o, n = 8, speed = 0.35, skip }: { poly: [number, number
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const chip = enter(t, b.mcu - 0.2, 0.6)
   const ys = [22, 26.5, 31, 35.5, 40]
   return (
@@ -97,19 +197,19 @@ function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at
         })}
       </Svg>
       <T x={50} y={9} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        单片机与 GPIO
+        {c.title}
       </T>
       <T x={50} y={27} size={3.4} weight={600} o={chip}>
-        单片机
+        {c.mcu}
       </T>
       <T x={50} y={34} size={2.2} color={MUTED} o={chip}>
         MCU
       </T>
       <T x={28.6} y={31} size={2.6} anchor="end" color={MUTED} o={enter(t, b.pins + 0.2)}>
-        引脚
+        {c.pins}
       </T>
       <T x={71.4} y={31} size={2.6} anchor="start" color={MUTED} o={enter(t, b.pins + 0.3)}>
-        引脚
+        {c.pins}
       </T>
     </>
   )
@@ -125,6 +225,7 @@ function Chip({ cy, h = 24, o = 1 }: { cy: number; h?: number; o?: number }) {
 }
 
 function Output({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const cy = 29
   const pinO = enter(t, b.out + 0.2, 0.5)
   const parts = enter(t, b.outW, 0.5)
@@ -150,19 +251,19 @@ function Output({ t, b, still }: StageProps) {
         <Dots poly={back} t={still ? 0 : t} o={lit * 0.9} n={3} />
       </Svg>
       <T x={19} y={cy - 8} size={2.4} color={MUTED} o={pinO}>
-        单片机
+        {c.mcu}
       </T>
       <T x={19} y={cy + 2} size={4.6} weight={600} color={VOLT} o={wr} className="tabular">
-        写 1
+        {c.write1}
       </T>
       <T x={48} y={cy - 5.5} size={2.4} color={MUTED} o={parts}>
-        限流电阻
+        {c.limitR}
       </T>
       <T x={32} y={cy + 5} size={2.8} weight={600} color={VOLT} anchor="start" o={enter(t, b.high + 0.1)}>
-        高电平 3.3 V
+        {c.high33}
       </T>
       <T x={19} y={cy + 19} size={2.6} color={MUTED} o={pinO}>
-        输出
+        {c.output}
       </T>
     </>
   )
@@ -171,6 +272,7 @@ function Output({ t, b, still }: StageProps) {
 // ── input and floating ───────────────────────────────────────────────────────
 
 function Input({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const cy = 29
   const open = enter(t, b.open - 0.1, 0.35)
   const wire = enter(t, b.inW, 0.5)
@@ -212,25 +314,25 @@ function Input({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={19} y={cy - 8} size={2.4} color={MUTED} o={wire}>
-        单片机
+        {c.mcu}
       </T>
       <T x={19} y={cy + 1.5} size={2.4} color={MUTED} o={enter(t, b.look)}>
-        读到
+        {c.read}
       </T>
       <T x={19} y={cy + 8} size={5} weight={600} color={t < b.open ? (level ? VOLT : undefined) : MUTED} o={enter(t, b.look)} className="tabular">
         {level}
       </T>
       <T x={19} y={cy + 19} size={2.6} color={MUTED} o={wire}>
-        输入
+        {c.input}
       </T>
       <T x={75} y={13} size={2.6} color={MUTED} o={wire * (1 - open)}>
-        外面的电压：高还是低
+        {c.extVolt}
       </T>
       <T x={75} y={13} size={2.6} color={MUTED} o={open}>
-        什么都不接：读数乱跳
+        {c.nothingJump}
       </T>
       <T x={37} y={cy + 6} size={2.4} color={MUTED} o={open}>
-        悬空
+        {c.floating}
       </T>
     </>
   )
@@ -248,6 +350,7 @@ function vzig(x: number, y0: number, y1: number, amp = 1.2, teeth = 6) {
 }
 
 function Pull({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const cy = 29
   const jx = 52
   const R = enter(t, b.pullR - 0.2, 0.5)
@@ -281,10 +384,10 @@ function Pull({ t, b, still }: StageProps) {
         <path d={head(30, cy, -1, 1.2)} strokeWidth={0.4} stroke={wireC} opacity={enter(t, b.pull, 0.5)} />
       </Svg>
       <T x={19} y={cy - 8} size={2.4} color={MUTED}>
-        单片机
+        {c.mcu}
       </T>
       <T x={19} y={cy + 2} size={2.4} color={MUTED} o={enter(t, b.pull + 0.3)}>
-        读到
+        {c.read}
       </T>
       <T x={19} y={cy + 8.5} size={5} weight={600} color={high ? VOLT : undefined} o={enter(t, b.pull + 0.3)} className="tabular">
         {high ? 1 : 0}
@@ -293,21 +396,21 @@ function Pull({ t, b, still }: StageProps) {
         3.3 V
       </T>
       <T x={jx + 4.5} y={17} size={2.6} anchor="start" color={MUTED} o={R}>
-        上拉电阻
+        {c.pullupR}
       </T>
       <T x={jx + 6.5} y={38} size={2.6} anchor="start" color={MUTED} o={btn}>
-        按键
+        {c.button}
       </T>
       <T x={73} y={19} size={2.8} anchor="start" o={enter(t, b.dflt)}>
         <span className="inline-flex items-baseline gap-[0.6em]">
-          <span style={{ color: MUTED }}>没按</span>
-          <span style={{ color: VOLT, fontWeight: 600 }}>读到 1</span>
+          <span style={{ color: MUTED }}>{c.unpressed}</span>
+          <span style={{ color: VOLT, fontWeight: 600 }}>{c.read1}</span>
         </span>
       </T>
       <T x={73} y={27} size={2.8} anchor="start" o={enter(t, b.press)}>
         <span className="inline-flex items-baseline gap-[0.6em]">
-          <span style={{ color: MUTED }}>按下</span>
-          <span style={{ fontWeight: 600 }}>读到 0</span>
+          <span style={{ color: MUTED }}>{c.pressed}</span>
+          <span style={{ fontWeight: 600 }}>{c.read0}</span>
         </span>
       </T>
     </>
@@ -320,6 +423,7 @@ const BOUNCE: [number, number][] = [[0, 1], [2, 0], [2.2, 1], [2.35, 0], [2.6, 1
 const CONFIRMED: [number, number][] = [[0, 1], [4.2, 0]]
 
 function Bounce({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const lin = (a: number, c: number, from: number, to: number) => lerp(from, to, Math.min(1, Math.max(0, (t - a) / (c - a))))
   const tau =
     t < b.shake + 0.3 ? lin(b.bounce - 0.2, b.shake + 0.3, 0, 2) : t < b.wait ? lin(b.shake + 0.3, b.shake + 1.6, 2, 3.1) : lin(b.wait, b.wait + 1.8, 3.1, 8)
@@ -347,19 +451,19 @@ function Bounce({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={x0 - 2} y={20} size={2.6} anchor="end" color={MUTED} o={ok}>
-        引脚
+        {c.pin}
       </T>
       <T x={x0 - 2} y={41} size={2.6} anchor="end" color={MUTED} o={wait}>
-        确认
+        {c.confirm}
       </T>
       <T x={x0 + 2.45 * slot} y={7.5} size={2.6} weight={600} color={VOLT} o={enter(t, b.shake + 0.2)}>
-        触点弹跳
+        {c.bounce}
       </T>
       <T x={x0 + 3.1 * slot} y={31.5} size={2.6} weight={600} color={MUTED} o={wait}>
-        等 10 到 20 毫秒
+        {c.waitMs}
       </T>
       <T x={x0 + 6.3 * slot} y={51} size={2.6} color={GOOD} o={enter(t, b.wait + 1.2)}>
-        再确认：按下
+        {c.confirmed}
       </T>
     </>
   )
@@ -381,6 +485,7 @@ function Sw({ x, y0, y1, closed }: { x: number; y0: number; y1: number; closed: 
 }
 
 function OutputStages({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   // push-pull alone sits in the middle; it makes room when open-drain arrives
   const L = glide(t, b.odW - 0.6, 50, 27, 0.6)
   const R = 73
@@ -418,22 +523,22 @@ function OutputStages({ t, b }: Pick<StageProps, "t" | "b">) {
         <path d="M50 8V46" stroke={LINE} strokeWidth={0.2} opacity={odO} strokeDasharray="0.8 0.8" />
       </Svg>
       <T x={L} y={5} size={3.2} weight={600} o={enter(t, b.pp - 0.1, 0.4)}>
-        推挽
+        {c.pp}
       </T>
       <T x={R} y={5} size={3.2} weight={600} o={odO}>
-        开漏
+        {c.od}
       </T>
       <T x={L + 5.5} y={16} size={2.2} anchor="start" color={MUTED} o={ppO}>
-        上管
+        {c.upper}
       </T>
       <T x={L + 5.5} y={38} size={2.2} anchor="start" color={MUTED} o={ppO}>
-        下管
+        {c.lower}
       </T>
       <T x={R + 5.5} y={38} size={2.2} anchor="start" color={MUTED} o={odO}>
-        下管
+        {c.lower}
       </T>
       <T x={R - 3.5} y={17} size={2.2} anchor="end" color={MUTED} o={odO}>
-        外部上拉
+        {c.extPullup}
       </T>
       <T x={L + 6} y={22.5} size={2.8} weight={600} color={k(ppHigh)} o={ppO} className="tabular">
         {ppHigh ? "1" : "0"}
@@ -442,10 +547,10 @@ function OutputStages({ t, b }: Pick<StageProps, "t" | "b">) {
         {odHigh ? "1" : "0"}
       </T>
       <T x={L} y={50} size={2.5} color={MUTED} o={enter(t, b.ppBoth)}>
-        主动拉高，也主动拉低
+        {c.ppDesc}
       </T>
       <T x={R} y={50} size={2.5} color={MUTED} o={enter(t, b.odLow)}>
-        只会拉低，高靠电阻
+        {c.odDesc}
       </T>
     </>
   )
@@ -454,6 +559,7 @@ function OutputStages({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── limit current ────────────────────────────────────────────────────────────
 
 function Load({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const cy = 17
   const on = enter(t, b.load, 0.5)
   const lim = enter(t, b.limit, 0.4)
@@ -478,16 +584,16 @@ function Load({ t, b, still }: StageProps) {
         <path d={`M${lerp(24, 34, 0)} ${cy + 6}`} strokeWidth={0} />
       </Svg>
       <T x={19} y={cy} size={2.6} color={MUTED} o={on}>
-        单片机
+        {c.mcu}
       </T>
       <T x={48} y={cy - 5.5} size={2.6} weight={rr > 0.5 ? 600 : 400} color={rr > 0.5 ? undefined : MUTED} o={enter(t, b.limR - 0.2)}>
-        限流电阻
+        {c.limitR}
       </T>
       <T x={50} y={36} size={3.2} o={lim} dy={0}>
         <span className="inline-flex items-baseline gap-[0.5em]">
-          <span style={{ color: MUTED }}>每个引脚最多</span>
+          <span style={{ color: MUTED }}>{c.perPinMax}</span>
           <span className="tabular" style={{ color: AMP, fontWeight: 600, fontSize: "1.3em" }}>
-            10 到 20 mA
+            {c.maxMa}
           </span>
         </span>
       </T>
@@ -512,5 +618,6 @@ export const film: FilmDef = {
 }
 
 export default function GpioFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

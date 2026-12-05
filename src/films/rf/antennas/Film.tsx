@@ -1,6 +1,7 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { MUTED, Outro, riseOf, sinePath } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -10,6 +11,102 @@ const AMP = trace.current
 const FG = "var(--foreground)"
 const TAU = Math.PI * 2
 
+const COPY = {
+  zh: {
+    title: "天线",
+    subtitle: "电路和空间之间的接口",
+    hint: "拖动下面的频率滑块，看天线多长",
+    circuit: "电路",
+    space: "空间",
+    parallelWires: "一对平行导线",
+    dipole: "偶极子",
+    dipoleEn: "dipole",
+    standingNote: "到头被反弹，端点电流为 0",
+    midMax: "中间最大",
+    standingWave: "驻波",
+    halfWl: "半个波长",
+    resonate: "谐振",
+    resonateSub: "能量最容易送进去",
+    quarterWl: "四分之一波长",
+    mirror: "镜像",
+    groundPlane: "地平面",
+    monopole: "单极子",
+    monopoleEn: "monopole",
+    wavelength: "波长",
+    dipolePattern: "偶极子的方向图",
+    dashedUniform: "虚线：均匀辐射（天线做不到）",
+    alongZero: "顺着天线的方向：零",
+    donut: "整体像甜甜圈",
+    perpStrong: "垂直于天线最强",
+    gain: "增益",
+    focusNotAmp: "不是放大，是集中",
+    copperGnd: "铺铜的地",
+    module: "模块",
+    keepout: "净空：所有层都留空",
+    keepAway: "铜、走线、元件，别靠近",
+  },
+  ja: {
+    title: "アンテナ",
+    subtitle: "回路と空間をつなぐインターフェース",
+    hint: "下の周波数スライダーを動かしてアンテナの長さを確かめよう",
+    circuit: "回路",
+    space: "空間",
+    parallelWires: "平行な2本の導線",
+    dipole: "ダイポール",
+    dipoleEn: "dipole",
+    standingNote: "先端で反射され、両端の電流は 0",
+    midMax: "中央が最大",
+    standingWave: "定在波",
+    halfWl: "半波長",
+    resonate: "共振",
+    resonateSub: "エネルギーが最も入りやすい",
+    quarterWl: "1/4 波長",
+    mirror: "鏡像",
+    groundPlane: "グランドプレーン",
+    monopole: "モノポール",
+    monopoleEn: "monopole",
+    wavelength: "波長",
+    dipolePattern: "ダイポールの指向性パターン",
+    dashedUniform: "破線：均一放射（アンテナでは不可）",
+    alongZero: "アンテナの軸方向：ゼロ",
+    donut: "全体はドーナツ形",
+    perpStrong: "アンテナに垂直が最強",
+    gain: "利得",
+    focusNotAmp: "増幅ではなく集中",
+    copperGnd: "ベタ GND",
+    module: "モジュール",
+    keepout: "禁止領域：全層で銅を抜く",
+    keepAway: "銅箔・配線・部品を近づけない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "アンテナは回路と空間をつなぐインターフェースで、電流を電磁波に変えます。",
+  "導線の先端を左右に開くと、最もシンプルなアンテナであるダイポールになります。",
+  "電流は先端で跳ね返って重なり、定在波を作ります。両端はゼロ、中央が最大です。",
+  "全長がちょうど半波長になるとアンテナが共振し、エネルギーを最も送り込みやすくなります。",
+  "半分を切り落としてグランドプレーンに置き換えたものが、1/4 波長のモノポールです。",
+  "433 MHz の波長は 69 cm なので、モノポールアンテナはわずか 16 cm です。",
+  "アンテナは均一には放射しません。",
+  "ダイポールの指向性パターンはドーナツのような形をしています。",
+  "利得は増幅ではなく集中です。電力を特定の方向に集めます。",
+  "基板に載せるときはアンテナの周囲に禁止領域を設け、銅箔を近づけないようにします。",
+  "下の周波数スライダーを動かして、アンテナの長さがどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "アンテナは回路と空間をつなぐインターフェースで、電流を電磁波に変えます。",
+  dipole: "導線の先端を左右に開くと、最もシンプルなアンテナであるダイポールになります。",
+  standing: "電流は先端で跳ね返って重なり、定在波を作ります。両端はゼロ、中央が最大です。",
+  half: "全長がちょうど半波長になるとアンテナが共振し、エネルギーを最も送り込みやすくなります。",
+  mono: "半分を切り落としてグランドプレーンに置き換えたものが、1/4 波長のモノポールです。",
+  calc: "433 MHz の波長は 69 cm なので、モノポールアンテナはわずか 16 cm です。",
+  pattern: "アンテナは均一には放射しません。ダイポールの指向性パターンはドーナツのような形をしています。",
+  gain: "利得は増幅ではなく集中です。電力を特定の方向に集めます。",
+  pcb: "基板に載せるときはアンテナの周囲に禁止領域を設け、銅箔を近づけないようにします。",
+  outro: "下の周波数スライダーを動かして、アンテナの長さがどう変わるか見てみましょう。",
+}
+
 /*
  * 天线, ~60 s. Scenes, each keyed to the words that introduce it:
  *   title (circuit → antenna → space) → a pair of wires splays open into a dipole
@@ -18,6 +115,7 @@ const TAU = Math.PI * 2
  *   → the dipole's doughnut pattern → gain is focusing → keep-out on a PCB → "drag the slider".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   // the old scene has faded out by the time the next line starts and the new one fades in from there,
   // so two scenes never sit on top of each other
@@ -36,10 +134,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={13} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          天线
+          {c.title}
         </T>
         <T x={50} y={22} size={3} color={MUTED} o={enter(t, b.intro + 1.1)} dy={rise(b.intro + 1.1, 1)}>
-          电路和空间之间的接口
+          {c.subtitle}
         </T>
         <Title t={t} b={b} still={still} />
       </Scene>
@@ -68,7 +166,7 @@ function Stage({ t, b, still }: StageProps) {
         <Pcb t={t} b={b} still={still} />
       </Scene>
 
-      <Outro t={t} b={b} still={still} hint="拖动下面的频率滑块，看天线多长" />
+      <Outro t={t} b={b} still={still} hint={c.hint} />
     </>
   )
 }
@@ -91,6 +189,7 @@ function Rings({ t, cx, cy, at, still, max = 62, a = 0.95 }: { t: number; cx: nu
 }
 
 function Title({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const e = enter(t, b.intro + 0.5, 0.6)
   const cx = 46
   const flow = still ? 0 : (t * 14) % 6
@@ -106,10 +205,10 @@ function Title({ t, b, still }: StageProps) {
         <Rings t={t} cx={cx} cy={35} at={b.intro + 2.2} still={still} max={40} a={0.42} />
       </Svg>
       <T x={13} y={50.5} size={2.4} color={MUTED} o={enter(t, b.intro + 0.8)}>
-        电路
+        {c.circuit}
       </T>
       <T x={90} y={42} size={2.4} color={VOLT} o={enter(t, b.intro + 3.4)}>
-        空间
+        {c.space}
       </T>
     </>
   )
@@ -118,6 +217,7 @@ function Title({ t, b, still }: StageProps) {
 // ── wires splay into a dipole ────────────────────────────────────────────────
 
 function Dipole({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const p = still ? (t > b.open ? 1 : 0) : easeInOut((t - b.open) / 1.4)
   const a = (p * Math.PI) / 2
@@ -144,13 +244,13 @@ function Dipole({ t, b, still }: StageProps) {
         )}
       </Svg>
       <T x={26} y={y - 7} size={2.6} color={MUTED} o={enter(t, b.dipole + 0.4)}>
-        一对平行导线
+        {c.parallelWires}
       </T>
       <T x={78} y={y} size={5.2} weight={600} o={enter(t, b.dip, 0.5)} dy={rise(b.dip, 1)}>
-        偶极子
+        {c.dipole}
       </T>
       <T x={78} y={y + 7} size={2.4} color={MUTED} o={enter(t, b.dip + 0.4)}>
-        dipole
+        {c.dipoleEn}
       </T>
     </>
   )
@@ -159,6 +259,7 @@ function Dipole({ t, b, still }: StageProps) {
 // ── standing wave of current ─────────────────────────────────────────────────
 
 function Standing({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const x = 34
   const top = 8
@@ -190,13 +291,13 @@ function Standing({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={x + 10} y={top - 0.5} size={2.6} anchor="start" color={MUTED} o={r} dy={rise(b.refl, 1)}>
-        到头被反弹，端点电流为 0
+        {c.standingNote}
       </T>
       <T x={x + 22} y={mid} size={4} anchor="start" weight={600} color={AMP} o={m} dy={rise(b.mid, 1)}>
-        中间最大
+        {c.midMax}
       </T>
       <T x={x + 22} y={mid + 6} size={2.4} anchor="start" color={MUTED} o={m}>
-        驻波
+        {c.standingWave}
       </T>
     </>
   )
@@ -205,6 +306,7 @@ function Standing({ t, b, still }: StageProps) {
 // ── half a wavelength ────────────────────────────────────────────────────────
 
 function Half({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const x = 36
   const top = 8
@@ -232,13 +334,13 @@ function Half({ t, b, still }: StageProps) {
         <V>λ</V>/2
       </T>
       <T x={x + 11} y={top + 11} size={2.4} anchor="start" color={MUTED} o={hl}>
-        半个波长
+        {c.halfWl}
       </T>
       <T x={72} y={22} size={6} weight={600} color={VOLT} o={res} dy={rise(b.res, 1)}>
-        谐振
+        {c.resonate}
       </T>
       <T x={72} y={31} size={2.8} color={MUTED} o={res} dy={rise(b.res, 1)}>
-        能量最容易送进去
+        {c.resonateSub}
       </T>
     </>
   )
@@ -247,6 +349,7 @@ function Half({ t, b, still }: StageProps) {
 // ── monopole ─────────────────────────────────────────────────────────────────
 
 function Mono({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const x = 36
   const gy = 29
@@ -271,19 +374,19 @@ function Mono({ t, b, still }: StageProps) {
         <V>λ</V>/4
       </T>
       <T x={x + 13} y={gy - 4.5} size={2.4} anchor="start" color={MUTED} o={q}>
-        四分之一波长
+        {c.quarterWl}
       </T>
       <T x={x - 25} y={gy + 11} size={2.4} anchor="end" color={MUTED} o={ground}>
-        镜像
+        {c.mirror}
       </T>
       <T x={x - 25} y={gy - 3.5} size={2.4} anchor="end" weight={500} o={ground} dy={rise(b.ground, 1)}>
-        地平面
+        {c.groundPlane}
       </T>
       <T x={78} y={22} size={5.6} weight={600} o={enter(t, b.monon, 0.5)} dy={rise(b.monon, 1)}>
-        单极子
+        {c.monopole}
       </T>
       <T x={78} y={30} size={2.4} color={MUTED} o={enter(t, b.monon + 0.3)}>
-        monopole
+        {c.monopoleEn}
       </T>
     </>
   )
@@ -292,6 +395,7 @@ function Mono({ t, b, still }: StageProps) {
 // ── the length of a 433 MHz antenna ──────────────────────────────────────────
 
 function Calc({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const x0 = 10
   const W = 80
@@ -312,7 +416,7 @@ function Calc({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={x0 + W / 2} y={39} size={4.4} weight={600} color={VOLT} o={enter(t, b.wl)} dy={rise(b.wl, 1)}>
-        波长 <M>69 cm</M>
+        {c.wavelength} <M>69 cm</M>
       </T>
       <T x={x0 + L + 4} y={47} size={4.4} anchor="start" weight={600} o={enter(t, b.len)} dy={rise(b.len, 1)}>
         <M>16 cm</M>
@@ -345,6 +449,7 @@ function polar(cx: number, cy: number, f: (phi: number) => number, n = 120) {
 }
 
 function Pattern({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   // centred while it is the only thing on the stage, then makes room for the doughnut
   const cx = still ? 27 : glide(t, b.pat - 0.9, 50, 27, 0.8)
@@ -376,18 +481,18 @@ function Pattern({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={cx} y={8} size={3} weight={500} o={enter(t, b.pattern, 0.5)} dy={rise(b.pattern, 1)}>
-        偶极子的方向图
+        {c.dipolePattern}
       </T>
       <T x={cx} y={51} size={2.4} color={MUTED} o={enter(t, b.pattern + 0.5)}>
         {/* one line out, then the other in: never both at once */}
-        <span style={{ opacity: 1 - enter(t, b.pat - 0.3, 0.3) }}>虚线：均匀辐射（天线做不到）</span>
-        <span style={{ opacity: enter(t, b.pat + 0.1, 0.4), position: "absolute", left: 0, right: 0, textAlign: "center" }}>顺着天线的方向：零</span>
+        <span style={{ opacity: 1 - enter(t, b.pat - 0.3, 0.3) }}>{c.dashedUniform}</span>
+        <span style={{ opacity: enter(t, b.pat + 0.1, 0.4), position: "absolute", left: 0, right: 0, textAlign: "center" }}>{c.alongZero}</span>
       </T>
       <T x={dx} y={8} size={3} weight={500} o={right} dy={rise(b.donut, 1)}>
-        整体像甜甜圈
+        {c.donut}
       </T>
       <T x={dx} y={51} size={2.4} color={MUTED} o={right}>
-        垂直于天线最强
+        {c.perpStrong}
       </T>
     </>
   )
@@ -396,6 +501,7 @@ function Pattern({ t, b, still }: StageProps) {
 // ── gain is focusing ─────────────────────────────────────────────────────────
 
 function Gain({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const cx = 28
   const cy = 29
@@ -418,7 +524,7 @@ function Gain({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={76} y={17} size={2.8} color={MUTED} o={e} dy={rise(b.gain, 1)}>
-        增益
+        {c.gain}
       </T>
       <T x={76} y={27} size={8} weight={600} color={VOLT} o={e} className="tabular">
         {m < 0.02 ? "2.15" : m > 0.98 ? "8" : db.toFixed(1)}
@@ -427,7 +533,7 @@ function Gain({ t, b, still }: StageProps) {
         dBi
       </T>
       <T x={76} y={46} size={2.8} weight={600} o={enter(t, b.focus + 0.5)} dy={rise(b.focus + 0.5, 1)}>
-        不是放大，是集中
+        {c.focusNotAmp}
       </T>
     </>
   )
@@ -436,6 +542,7 @@ function Gain({ t, b, still }: StageProps) {
 // ── on the board ─────────────────────────────────────────────────────────────
 
 function Pcb({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const board = enter(t, b.pcb, 0.7)
   const clear = enter(t, b.clear - 0.2, 0.5)
@@ -461,16 +568,16 @@ function Pcb({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={28} y={14} size={2.4} color={MUTED} o={board}>
-        铺铜的地
+        {c.copperGnd}
       </T>
       <T x={28} y={36} size={2.4} color={MUTED} o={board}>
-        模块
+        {c.module}
       </T>
       <T x={70} y={4} size={3} weight={600} color={VOLT} o={clear} dy={rise(b.clear, 1)}>
-        净空：所有层都留空
+        {c.keepout}
       </T>
       <T x={50} y={51} size={2.8} weight={600} color={trace.power} o={cop} dy={rise(b.copper, 1)}>
-        铜、走线、元件，别靠近
+        {c.keepAway}
       </T>
     </>
   )
@@ -485,5 +592,6 @@ export const film: FilmDef = {
 }
 
 export default function AntennasFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

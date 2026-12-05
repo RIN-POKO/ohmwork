@@ -46,6 +46,17 @@ const COPY = {
     source: "Compare with the original",
     open: "Open the official schematic",
   },
+  ja: {
+    step: (n: number, total: number, name: string) => `ステップ ${n} / ${total}：${name}`,
+    prev: "前へ",
+    next: "次へ",
+    seen: (n: number, total: number) => `${n} / ${total} ブロック読了`,
+    seenLabel: (name: string) => `${name}（読了）`,
+    predict: "まず予想する",
+    lesson: "このレッスンへ",
+    source: "原図と照らし合わせる",
+    open: "公式回路図を開く",
+  },
 }
 
 // ── which blocks of a board the reader has walked through, kept on this device ──────────────────────

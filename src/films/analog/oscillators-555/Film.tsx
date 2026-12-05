@@ -1,7 +1,8 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Capacitor, Crystal, OpAmp, Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { poly, pop } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -10,6 +11,109 @@ const VOLT = trace.voltage
 const AMP = trace.current
 const MUTED = "var(--muted-foreground)"
 const LINE = "var(--border)"
+
+const COPY = {
+  zh: {
+    title: "振荡器与 555 定时器",
+    titleShort: "振荡器",
+    tryIt: "动手试试",
+    tweakRC: "先调一调下面实验台的电阻和电容",
+    periodic: "周期信号：灯闪，蜂鸣，时钟",
+    needTitle: "振荡，要凑齐三样",
+    amplify: "放大",
+    posFb: "正反馈",
+    timingPart: "定时元件",
+    capV: "电容电压",
+    output: "输出",
+    upperThr: "上门限",
+    lowerThr: "下门限",
+    charge: "充电",
+    discharge: "放电",
+    square: "方波",
+    comp: "比较器",
+    ff: "触发器",
+    disQ: "放电管",
+    cap: "电容",
+    supply: "电源",
+    freq: "频率",
+    chgTwo: "充电：走两只电阻",
+    disOne: "放电：只走一只",
+    highLonger: "高电平更长",
+    input: "输入",
+    oneThr: "一个门限",
+    twoThr: "两个门限",
+    chatter: "乱跳",
+    clean: "干净",
+    dayDrift: "一天会差多少",
+    rc: "阻容",
+    xtal: "晶振",
+    tenMin: "十几分钟",
+    oneSec: "一两秒",
+  },
+  ja: {
+    title: "発振器と 555 タイマー",
+    titleShort: "発振器",
+    tryIt: "試してみよう",
+    tweakRC: "まず下のラボの抵抗とコンデンサを変えてみましょう",
+    periodic: "周期信号：点滅、ブザー、クロック",
+    needTitle: "発振に必要な3つの要素",
+    amplify: "増幅",
+    posFb: "正帰還",
+    timingPart: "タイミング素子",
+    capV: "コンデンサ電圧",
+    output: "出力",
+    upperThr: "上のしきい値",
+    lowerThr: "下のしきい値",
+    charge: "充電",
+    discharge: "放電",
+    square: "方形波",
+    comp: "コンパレータ",
+    ff: "フリップフロップ",
+    disQ: "放電",
+    cap: "コンデンサ",
+    supply: "電源",
+    freq: "周波数",
+    chgTwo: "充電：2本の抵抗を通る",
+    disOne: "放電：1本だけ通る",
+    highLonger: "High の時間が長い",
+    input: "入力",
+    oneThr: "しきい値1つ",
+    twoThr: "しきい値2つ",
+    chatter: "バタつく",
+    clean: "きれい",
+    dayDrift: "1日の誤差",
+    rc: "RC",
+    xtal: "水晶",
+    tenMin: "十数分",
+    oneSec: "1〜2秒",
+  },
+}
+
+const CAPTIONS_JA = [
+  "LED の点滅やブザー、マイコンのクロックなど、回路が自分でリズムを刻む場面は多くあります。",
+  "これを実現するには、増幅、正帰還、タイミング素子の3つが必要です。",
+  "コンデンサが上のしきい値まで充電されると放電し、下のしきい値で再び充電され、出力は方形波になります。",
+  "555 タイマーは、この仕組みを1つの 8 ピン IC にまとめたものです。",
+  "2つのコンパレータがコンデンサを見張り、フリップフロップが状態を覚え、放電トランジスタが放電します。",
+  "コンデンサが大きいほど充放電に時間がかかり、周波数は低くなります。",
+  "充電は2本の抵抗を通り、放電は1本しか通らないため、High の時間が常に長くなります。",
+  "2つのしきい値があれば、ゆっくり変化してノイズが乗った信号もきれいな方形波に整形できます。",
+  "正確さが必要なら水晶振動子を使います。RC 発振は1日で十数分ずれますが、水晶は1〜2秒しかずれません。",
+  "下のラボで抵抗とコンデンサを調整し、555 の波形がどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "LED の点滅やブザー、マイコンのクロックなど、回路が自分でリズムを刻む場面は多くあります。",
+  need: "これを実現するには、増幅、正帰還、タイミング素子の3つが必要です。",
+  relax: "コンデンサが上のしきい値まで充電されると放電し、下のしきい値で再び充電され、出力は方形波になります。",
+  chip: "555 タイマーは、この仕組みを1つの 8 ピン IC にまとめたものです。",
+  inside: "2つのコンパレータがコンデンサを見張り、フリップフロップが状態を覚え、放電トランジスタが放電します。",
+  bigc: "コンデンサが大きいほど充放電に時間がかかり、周波数は低くなります。",
+  duty: "充電は2本の抵抗を通り、放電は1本しか通らないため、High の時間が常に長くなります。",
+  schmitt: "2つのしきい値があれば、ゆっくり変化してノイズが乗った信号もきれいな方形波に整形できます。",
+  xtal: "正確さが必要なら水晶振動子を使います。RC 発振は1日で十数分ずれますが、水晶は1〜2秒しかずれません。",
+  outro: "下のラボで抵抗とコンデンサを調整し、555 の波形がどう変わるか見てみましょう。",
+}
 
 /*
  * 振荡器与 555, ~62 s. Scenes, each keyed to the words that introduce it:
@@ -21,6 +125,7 @@ const LINE = "var(--border)"
  *   → two thresholds clean a noisy slow signal → a crystal against an RC oscillator → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const title = span(t, 0.25, b.need - 0.15, 0.4, 0.3)
   const need = span(t, b.need - 0.3, b.relax - 0.15, 0.3, 0.3)
@@ -59,10 +164,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro - 0.3)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          先调一调下面实验台的电阻和电容
+          {c.tweakRC}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -102,6 +207,7 @@ function wavePaths(x0: number, x1: number, fOf: (x: number) => number, d: number
 // ── title ───────────────────────────────────────────────────────────────────
 
 function Title({ t, b, still, rise }: { t: number; b: StageProps["b"]; still: boolean; rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const mt = still ? 4 : t
   const head = 8 + 84 * easeInOut((t - 1.0) / 2.4)
   const sq = (x: number) => ((x * 0.07 - mt * 1.1) % 1 + 1) % 1 < 0.5
@@ -114,14 +220,14 @@ function Title({ t, b, still, rise }: { t: number; b: StageProps["b"]; still: bo
   return (
     <>
       <T x={50} y={10} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        振荡器
+        {c.titleShort}
       </T>
       <Svg>
         <path d="M8 24 H92 M8 38 H92" stroke={LINE} strokeWidth={0.15} opacity={enter(t, 1.0)} />
         {pts.length > 1 && <path d={poly(pts)} strokeWidth={0.55} />}
       </Svg>
       <T x={50} y={17.5} size={2.6} color={MUTED} o={enter(t, b.intro + 1.9, 0.5)}>
-        周期信号：灯闪，蜂鸣，时钟
+        {c.periodic}
       </T>
     </>
   )
@@ -130,15 +236,16 @@ function Title({ t, b, still, rise }: { t: number; b: StageProps["b"]; still: bo
 // ── three ingredients ───────────────────────────────────────────────────────
 
 function Need({ t, b, rise }: { t: number; b: StageProps["b"]; rise: (at: number, d?: number) => number }) {
+  const cp = useCopy(COPY)
   const cols = [
-    { x: 18, name: "放大", at: b.n1 },
-    { x: 50, name: "正反馈", at: b.n2 },
-    { x: 82, name: "定时元件", at: b.n3 },
+    { x: 18, name: cp.amplify, at: b.n1 },
+    { x: 50, name: cp.posFb, at: b.n2 },
+    { x: 82, name: cp.timingPart, at: b.n3 },
   ]
   return (
     <>
       <T x={50} y={9} size={3.6} weight={600} o={enter(t, b.need, 0.5)} dy={rise(b.need, 1)}>
-        振荡，要凑齐三样
+        {cp.needTitle}
       </T>
       <Svg>
         {cols.map((c) => (
@@ -173,6 +280,7 @@ function Need({ t, b, rise }: { t: number; b: StageProps["b"]; rise: (at: number
 // ── relaxation: charge, discharge, square wave ─────────────────────────────
 
 function Relax({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const X0 = 16
   const X1 = 84
   const start = b.chg - 0.4
@@ -200,21 +308,21 @@ function Relax({ t, b, still }: StageProps) {
         {head > X0 + 0.2 && <circle cx={head} cy={yv(cur.v, 8)} r={0.9} fill={VOLT} stroke="none" />}
       </Svg>
       <T x={X0 - 1.5} y={17} size={2.4} anchor="end" color={MUTED} o={enter(t, b.relax, 0.5)}>
-        电容电压
+        {c.capV}
       </T>
       <T x={X0 - 1.5} y={39.5} size={2.4} anchor="end" color={MUTED} o={enter(t, b.relax + 0.2, 0.5)}>
-        输出
+        {c.output}
       </T>
       <T x={X1 + 1.5} y={yv(Y_LO, 8)} size={2.4} anchor="start" weight={600} color={VOLT} o={th1}>
-        上门限
+        {c.upperThr}
       </T>
       <T x={X1 + 1.5} y={yv(Y_HI, 8)} size={2.4} anchor="start" weight={600} color={VOLT} o={th2}>
-        下门限
+        {c.lowerThr}
       </T>
-      {tag(X0 + 6.5, 6.5, "充电", enter(t, b.chg, 0.4))}
-      {tag(X0 + 19.5, 6.5, "放电", enter(t, b.dchg, 0.4))}
+      {tag(X0 + 6.5, 6.5, c.charge, enter(t, b.chg, 0.4))}
+      {tag(X0 + 19.5, 6.5, c.discharge, enter(t, b.dchg, 0.4))}
       <T x={X1 + 1.5} y={39.5} size={2.6} anchor="start" weight={600} o={enter(t, b.sq, 0.4)}>
-        方波
+        {c.square}
       </T>
     </>
   )
@@ -223,6 +331,7 @@ function Relax({ t, b, still }: StageProps) {
 // ── the chip ────────────────────────────────────────────────────────────────
 
 function Chip({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const body = enter(t, b.chip, 0.6)
   const name = enter(t, b.chip + 0.2, 0.5) * (1 - enter(t, b.inside - 0.2, 0.4))
   const pinY = [14, 22, 30, 38]
@@ -280,25 +389,25 @@ function Chip({ t, b }: Pick<StageProps, "t" | "b">) {
         1/3
       </T>
       <T x={50} y={19} size={2.2} o={cmp}>
-        比较器
+        {c.comp}
       </T>
       <T x={50} y={33} size={2.2} o={cmp}>
-        比较器
+        {c.comp}
       </T>
       <T x={66} y={26} size={2.2} o={ff}>
-        触发器
+        {c.ff}
       </T>
       <T x={87.5} y={26} size={2.2} anchor="start" color={MUTED} o={ff}>
-        输出
+        {c.output}
       </T>
       <T x={69.2} y={40} size={1.9} anchor="start" o={dis}>
-        放电管
+        {c.disQ}
       </T>
       <T x={40} y={50.4} size={2.2} color={MUTED} o={cmp}>
-        电容
+        {c.cap}
       </T>
       <T x={31} y={11.2} size={2.2} anchor="start" color={MUTED} o={cmp}>
-        电源
+        {c.supply}
       </T>
     </>
   )
@@ -328,6 +437,7 @@ function phaseOf(g0: number, tau: number) {
 }
 
 function BigC({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const X0 = 30
   const X1 = 92
   const speed = 8
@@ -354,16 +464,16 @@ function BigC({ t, b, still }: StageProps) {
         {Math.round(cmicro)} μF
       </T>
       <T x={14} y={37.5} size={2.2} color={MUTED} o={show}>
-        电容
+        {c.cap}
       </T>
       <T x={X0} y={6} size={2.4} anchor="start" color={MUTED} o={show}>
-        电容电压
+        {c.capV}
       </T>
       <T x={X0} y={30} size={2.4} anchor="start" color={MUTED} o={show}>
-        输出
+        {c.output}
       </T>
       <T x={14} y={48.4} size={2.6} o={enter(t, b.lowf, 0.4)} className="tabular">
-        频率 {freq.toFixed(freq % 1 > 0.04 && freq % 1 < 0.96 ? 1 : 0)} Hz
+        {c.freq} {freq.toFixed(freq % 1 > 0.04 && freq % 1 < 0.96 ? 1 : 0)} Hz
       </T>
     </>
   )
@@ -372,6 +482,7 @@ function BigC({ t, b, still }: StageProps) {
 // ── duty: two resistors up, one down ───────────────────────────────────────
 
 function Duty({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const X0 = 52
   const X1 = 96
   const T0 = 3.0
@@ -428,25 +539,25 @@ function Duty({ t, b, still }: StageProps) {
         <V>C</V>
       </T>
       <T x={40} y={19.8} size={2} anchor="start" color={MUTED} o={show}>
-        放电管
+        {c.disQ}
       </T>
       <T x={22} y={6} size={2.2} color={MUTED} o={show}>
-        电源
+        {c.supply}
       </T>
       <T x={22} y={50} size={2.6} weight={600} color={AMP} o={hiRa * (charging ? 1 : 0)}>
-        充电：走两只电阻
+        {c.chgTwo}
       </T>
       <T x={22} y={50} size={2.6} weight={600} color={AMP} o={hiRa * (charging ? 0 : 1)}>
-        放电：只走一只
+        {c.disOne}
       </T>
       <T x={X0} y={6} size={2.4} anchor="start" color={MUTED} o={show * (1 - 0 * state)}>
-        电容电压
+        {c.capV}
       </T>
       <T x={X0} y={30} size={2.4} anchor="start" color={MUTED} o={show}>
-        输出
+        {c.output}
       </T>
       <T x={X1} y={30} size={2.6} anchor="end" weight={600} o={enter(t, b.longer, 0.4)}>
-        高电平更长
+        {c.highLonger}
       </T>
     </>
   )
@@ -455,6 +566,7 @@ function Duty({ t, b, still }: StageProps) {
 // ── two thresholds clean a noisy signal ─────────────────────────────────────
 
 function Schmitt({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const X0 = 22
   const X1 = 86
   const head = X0 + (X1 - X0) * easeInOut((t - b.thr) / 2.6)
@@ -491,25 +603,25 @@ function Schmitt({ t, b }: Pick<StageProps, "t" | "b">) {
         <g opacity={rowTwo}>{two.length > 1 && <path d={poly(two)} strokeWidth={0.55} />}</g>
       </Svg>
       <T x={X0 - 1.5} y={YC} size={2.4} anchor="end" color={MUTED} o={enter(t, b.thr - 0.2, 0.5)}>
-        输入
+        {c.input}
       </T>
       <T x={X0 - 1.5} y={33} size={2.4} anchor="end" color={MUTED} o={rowOne}>
-        一个门限
+        {c.oneThr}
       </T>
       <T x={X0 - 1.5} y={45} size={2.4} anchor="end" weight={600} o={rowTwo}>
-        两个门限
+        {c.twoThr}
       </T>
       <T x={X1 + 1.5} y={yT(0.3)} size={2.2} anchor="start" color={VOLT} o={enter(t, b.thr, 0.5)}>
-        上门限
+        {c.upperThr}
       </T>
       <T x={X1 + 1.5} y={yT(-0.3)} size={2.2} anchor="start" color={VOLT} o={enter(t, b.thr, 0.5)}>
-        下门限
+        {c.lowerThr}
       </T>
       <T x={X1 + 1.5} y={33} size={2.2} anchor="start" color={MUTED} o={rowOne * enter(t, b.noise + 1, 0.5)}>
-        乱跳
+        {c.chatter}
       </T>
       <T x={X1 + 1.5} y={45} size={2.2} anchor="start" weight={600} o={enter(t, b.clean, 0.4)}>
-        干净
+        {c.clean}
       </T>
     </>
   )
@@ -518,6 +630,7 @@ function Schmitt({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── RC against a crystal ────────────────────────────────────────────────────
 
 function Crystals({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const base = enter(t, b.xtal + 0.4, 0.5)
   const barRc = glide(t, b.rcw, 0, 44, 1.4)
   const rowX = enter(t, b.xtal + 0.4, 0.5)
@@ -526,7 +639,7 @@ function Crystals({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={50} y={9} size={3.6} weight={600} o={enter(t, b.xtal, 0.5)}>
-        一天会差多少
+        {c.dayDrift}
       </T>
       <Svg>
         <path d="M38 15 V45" stroke={LINE} strokeWidth={0.25} opacity={base} />
@@ -544,16 +657,16 @@ function Crystals({ t, b }: Pick<StageProps, "t" | "b">) {
         <rect x={38} y={37} width={0.7 * tick + 0.001} height={4} fill={AMP} stroke="none" />
       </Svg>
       <T x={8} y={24} size={3} anchor="start" weight={600} o={rowRc}>
-        阻容
+        {c.rc}
       </T>
       <T x={8} y={39} size={3} anchor="start" weight={600} o={rowX}>
-        晶振
+        {c.xtal}
       </T>
       <T x={38 + barRc + 1.5} y={24} size={2.8} anchor="start" weight={600} color={VOLT} o={enter(t, b.rcw + 1.2, 0.4)}>
-        十几分钟
+        {c.tenMin}
       </T>
       <T x={41.5} y={39} size={2.8} anchor="start" weight={600} color={AMP} o={enter(t, b.xdone, 0.4)}>
-        一两秒
+        {c.oneSec}
       </T>
     </>
   )
@@ -568,5 +681,6 @@ export const film: FilmDef = {
 }
 
 export default function Oscillators555Film() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

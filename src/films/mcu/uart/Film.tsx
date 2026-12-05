@@ -1,9 +1,97 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, T, easeInOut, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, T, easeInOut, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { Box, LINE, MUTED, Outro, head, levelAt, rnd, stepPath } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "UART 串口",
+    outroHint: "改一改字符和波特率，看一帧怎么变",
+    devA: "设备 A",
+    devB: "设备 B",
+    txToRx: "发送 → 对方接收",
+    gnd: "共地",
+    twoWires: "两根线，一位一位地发",
+    clockA: "设备 A 自己的钟",
+    clockB: "设备 B 自己的钟",
+    noClock: "没有时钟线",
+    sameSpeed: "约好同一个速度",
+    baud9600: "9600 波特",
+    hi: "高",
+    lo: "低",
+    idle: "空闲",
+    start: "起始",
+    data8: "8 个数据位",
+    stop: "停止",
+    baudFormula: "9600 波特：每位 1 ÷ 9600 秒",
+    fallStart: "下降沿：开始计时",
+    lsb: "低位先发",
+    idleHigh: "空闲：线路一直是高电平",
+    sendByte: "发一个字节：先拉低一位",
+    midStable: "每位的正中间，电平最稳",
+    driftSlow: "接收端的速度略慢，采样点越走越偏",
+    garbled: "读错了位：收到的是乱码",
+    diffSpeed: "两边的速度不一样",
+  },
+  ja: {
+    title: "UART シリアル通信",
+    outroHint: "文字とボーレートを変えて、1フレームの変化を見よう",
+    devA: "機器 A",
+    devB: "機器 B",
+    txToRx: "送信 → 相手の受信",
+    gnd: "共通 GND",
+    twoWires: "2本の線で1ビットずつ送信",
+    clockA: "機器 A の時計",
+    clockB: "機器 B の時計",
+    noClock: "クロック線なし",
+    sameSpeed: "同じ速度を取り決める",
+    baud9600: "9600 ボー",
+    hi: "H",
+    lo: "L",
+    idle: "アイドル",
+    start: "スタート",
+    data8: "データ 8ビット",
+    stop: "ストップ",
+    baudFormula: "9600 bps：1ビット 1 ÷ 9600 秒",
+    fallStart: "立ち下がりエッジ：計測開始",
+    lsb: "LSB ファースト",
+    idleHigh: "アイドル：線は常に High",
+    sendByte: "1バイト送信：まず1ビット Low に引く",
+    midStable: "各ビットの真ん中が一番安定している",
+    driftSlow: "受信側が少し遅く、サンプリング点がズレていく",
+    garbled: "ビットを読み違えた：文字化け",
+    diffSpeed: "双方の速度が合っていない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "UART は最もシンプルな通信方式で、2本の線を使い1ビットずつ送信します。",
+  "こちらの送信線を相手の受信線につなぎ、双方の GND もつなぎます。",
+  "クロック線はないため、双方があらかじめ決めた速度でそれぞれタイミングを計ります。",
+  "回線がアイドル状態のときは High レベルです。",
+  "1バイトを送るときは、まず1ビット分 Low に引き下げます。これがスタートビットです。",
+  "続いてデータ8ビットを低い位から順に送り、最後に High に戻すのがストップビットです。",
+  "1秒間に送るビット数をボーレートと呼びます。",
+  "9600 ボーでは、1ビットあたり約 104 μs です。",
+  "受信側はスタートビットの立ち下がりから計り始め、各ビットの真ん中でサンプリングします。",
+  "双方の速度が合っていないとサンプリング点がどんどんズレて、文字化けになります。",
+  "下の実験で文字やボーレートを変えて、1フレームがどう変わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "UART は最もシンプルな通信方式で、2本の線を使い1ビットずつ送信します。",
+  wire: "こちらの送信線を相手の受信線につなぎ、双方の GND もつなぎます。",
+  async: "クロック線はないため、双方があらかじめ決めた速度でそれぞれタイミングを計ります。",
+  idle: "回線がアイドル状態のときは High レベルです。1バイトを送るときはまず1ビット分 Low に引き下げ、これをスタートビットと呼びます。",
+  data: "続いてデータ8ビットを低い位から順に送り、最後に High に戻すのがストップビットです。",
+  baud: "1秒間に送るビット数をボーレートと呼びます。9600 ボーでは1ビットあたり約 104 マイクロ秒です。",
+  sample: "受信側はスタートビットの立ち下がりから計り始め、各ビットの真ん中でサンプリングします。",
+  mismatch: "双方の速度が合っていないとサンプリング点がどんどんズレて、文字化けになります。",
+  outro: "下の実験で文字やボーレートを変えて、1フレームがどう変わるか見てみましょう。",
+}
 
 const VOLT = trace.voltage
 const AMP = trace.current
@@ -18,6 +106,7 @@ const BAD = trace.power
  *   → the receiver's clock drifts and samples the wrong bits → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -40,7 +129,7 @@ function Stage({ t, b, still }: StageProps) {
       <Scene o={bad}>
         <Frame t={t} b={b} mode="drift" />
       </Scene>
-      <Outro t={t} b={b} still={still} hint="改一改字符和波特率，看一帧怎么变" tryAt={b.tryit} />
+      <Outro t={t} b={b} still={still} hint={c.outroHint} tryAt={b.tryit} />
     </>
   )
 }
@@ -54,6 +143,7 @@ const RXY = 34
 const GY = 42
 
 function Link({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c2 = useCopy(COPY)
   const boxes = enter(t, b.intro + 0.6, 0.6)
   const wires = enter(t, b.two, 0.7)
   const txOn = enter(t, b.tx, 0.4)
@@ -95,13 +185,13 @@ function Link({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => n
         </g>
       </Svg>
       <T x={50} y={9} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        UART 串口
+        {c2.title}
       </T>
       <T x={20} y={22} size={2.6} color={MUTED} o={boxes}>
-        设备 A
+        {c2.devA}
       </T>
       <T x={80} y={22} size={2.6} color={MUTED} o={boxes}>
-        设备 B
+        {c2.devB}
       </T>
       {([[26, "TX", TXY, VOLT, txOn], [26, "RX", RXY, AMP, rxOn]] as const).map(([x, s, y, c, o]) => (
         <T key={`a${s}`} x={x} y={y} size={2.6} anchor="end" weight={600} color={o > 0.5 ? c : undefined} o={enter(t, b.intro + 1.4)}>
@@ -114,13 +204,13 @@ function Link({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => n
         </T>
       ))}
       <T x={50} y={38} size={2.4} color={VOLT} o={txOn * (1 - rxOn)} dy={0}>
-        发送 → 对方接收
+        {c2.txToRx}
       </T>
       <T x={50} y={GY + 4} size={2.6} weight={600} color={GOOD} o={g}>
-        共地
+        {c2.gnd}
       </T>
       <T x={50} y={53 - 3.5} size={2.6} color={MUTED} o={enter(t, b.two, 0.4) * (1 - txOn)}>
-        两根线，一位一位地发
+        {c2.twoWires}
       </T>
     </>
   )
@@ -129,6 +219,7 @@ function Link({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => n
 // ── no clock: two clocks agreeing on a speed ─────────────────────────────────
 
 function Clocks({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const o = enter(t, b.async, 0.5)
   const nc = enter(t, b.noclk - 0.1, 0.4)
   const sp = enter(t, b.speed - 0.1, 0.5)
@@ -161,19 +252,19 @@ function Clocks({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={24} y={40} size={2.6} color={MUTED} o={o}>
-        设备 A 自己的钟
+        {c.clockA}
       </T>
       <T x={76} y={40} size={2.6} color={MUTED} o={o}>
-        设备 B 自己的钟
+        {c.clockB}
       </T>
       <T x={50} y={34.5} size={2.8} weight={600} color={BAD} o={nc * (1 - sp)}>
-        没有时钟线
+        {c.noClock}
       </T>
       <T x={50} y={34.5} size={2.8} weight={600} color={GOOD} o={sp}>
-        约好同一个速度
+        {c.sameSpeed}
       </T>
       <T x={50} y={47} size={4.2} weight={600} o={sp} className="tabular">
-        9600 波特
+        {c.baud9600}
       </T>
     </>
   )
@@ -197,6 +288,7 @@ const YLO = 32
 const cx = (slot: number) => X0 + slot * SLOT
 
 function Frame({ t, b, mode }: Pick<StageProps, "t" | "b"> & { mode: "frame" | "drift" }) {
+  const c = useCopy(COPY)
   const drift = mode === "drift"
   const lin = (a: number, c: number, from: number, to: number) => lerp(from, to, Math.min(1, Math.max(0, (t - a) / (c - a))))
   let cur = SLOTS
@@ -257,32 +349,32 @@ function Frame({ t, b, mode }: Pick<StageProps, "t" | "b"> & { mode: "frame" | "
       </Svg>
       {/* the two levels */}
       <T x={X0 - 1.8} y={YHI} size={2.3} anchor="end" color={MUTED} o={laneO}>
-        高
+        {c.hi}
       </T>
       <T x={X0 - 1.8} y={YLO} size={2.3} anchor="end" color={MUTED} o={laneO}>
-        低
+        {c.lo}
       </T>
       {/* span labels */}
       <T x={cx(0.5)} y={YHI - 6.5} size={2.3} color={MUTED} o={spans * enter(t, b.idleW)}>
-        空闲
+        {c.idle}
       </T>
       <T x={cx(1.5)} y={YHI - 6.5} size={2.3} weight={600} color={VOLT} o={spans * enter(t, b.start - 0.6)}>
-        起始
+        {c.start}
       </T>
       <T x={cx(6)} y={YHI - 6.5} size={2.6} color={MUTED} o={spans * enter(t, b.d8)}>
-        8 个数据位
+        {c.data8}
       </T>
       <T x={cx(10.5)} y={YHI - 6.5} size={2.3} weight={600} color={VOLT} o={spans * enter(t, b.stop - 0.1)}>
-        停止
+        {c.stop}
       </T>
       <T x={cx(1.5)} y={YHI - 8.5} size={2.4} weight={600} color={VOLT} o={bit} className="tabular">
         104 μs
       </T>
       <T x={cx(7.4)} y={YHI - 8.5} size={2.6} color={MUTED} o={bit * enter(t, b.b96)}>
-        9600 波特：每位 1 ÷ 9600 秒
+        {c.baudFormula}
       </T>
       <T x={cx(1) + 1.2} y={YHI - 10.5} size={2.4} anchor="start" color={AMP} o={edgeO}>
-        下降沿：开始计时
+        {c.fallStart}
       </T>
       {Array.from({ length: 8 }, (_, i) => (
         <T key={i} x={cx(2.5 + i)} y={YLO + 7} size={2.2} color={i === 0 && t > b.lsb ? VOLT : MUTED} weight={i === 0 && t > b.lsb ? 600 : 400} o={dLabels * enter(t, i === 0 ? b.d8 : lerp(b.d8, b.stop - 0.4, i / 8), 0.25)}>
@@ -290,7 +382,7 @@ function Frame({ t, b, mode }: Pick<StageProps, "t" | "b"> & { mode: "frame" | "
         </T>
       ))}
       <T x={cx(2.5)} y={YLO + 11} size={2.2} anchor="start" color={VOLT} o={enter(t, b.lsb) * dLabels}>
-        低位先发
+        {c.lsb}
       </T>
       {/* what the receiver reads */}
       {ticks.map((tk) => (
@@ -299,22 +391,22 @@ function Frame({ t, b, mode }: Pick<StageProps, "t" | "b"> & { mode: "frame" | "
         </T>
       ))}
       <T x={50} y={YLO + 11} size={3} color={MUTED} o={drift ? 0 : enter(t, b.idle + 0.3, 0.4) * (1 - enter(t, b.start - 0.9, 0.3))}>
-        空闲：线路一直是高电平
+        {c.idleHigh}
       </T>
       <T x={50} y={YLO + 11} size={3} color={MUTED} o={drift ? 0 : enter(t, b.start - 0.7, 0.4) * (1 - enter(t, b.d8 - 0.3, 0.3))}>
-        发一个字节：先拉低一位
+        {c.sendByte}
       </T>
       <T x={50} y={YLO + 16} size={2.6} color={MUTED} o={drift ? 0 : enter(t, b.mid + 3.6, 0.5)}>
-        每位的正中间，电平最稳
+        {c.midStable}
       </T>
       <T x={50} y={50} size={2.8} color={MUTED} o={drift ? enter(t, b.off, 0.4) * (1 - enter(t, b.garble - 0.1, 0.3)) : 0}>
-        接收端的速度略慢，采样点越走越偏
+        {c.driftSlow}
       </T>
       <T x={50} y={50} size={3.6} weight={600} color={BAD} o={drift ? enter(t, b.garble, 0.4) : 0}>
-        读错了位：收到的是乱码
+        {c.garbled}
       </T>
       <T x={50} y={9} size={2.8} color={MUTED} o={cutting * enter(t, b.mismatch, 0.4)}>
-        两边的速度不一样
+        {c.diffSpeed}
       </T>
     </>
   )
@@ -329,5 +421,6 @@ export const film: FilmDef = {
 }
 
 export default function UartFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

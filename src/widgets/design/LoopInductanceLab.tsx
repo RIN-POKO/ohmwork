@@ -68,6 +68,30 @@ const COPY = {
     spike: "Spike on the supply pin",
     ofRail: (share: string) => `${share} of 3.3 V`,
   },
+  ja: {
+    good: (d: number, l: string, tr: number, v: string) => `コンデンサは電源ピンから ${d} mm、ループインダクタンスは約 ${l} nH です。100 mA が ${tr} ns で変化してもスパイクは ${v} だけで、3.3 V の 5% 未満に収まり IC に影響しません。`,
+    warn: (v: string, d: number) => `スパイクが ${v} に達し、3.3 V の 5% を超えました。電流が急変する数ナノ秒の間、電流はこのコンデンサからしか供給できず、${d} mm の配線のインダクタンスに妨げられています。コンデンサをさらに近づけてください。`,
+    bad: (v: string, share: string, over: boolean) =>
+      `スパイクは ${v} で、3.3 V の ${share} に相当します。電源ピンがこれほど揺れるとロジックレベルが乱れ、ADC 値も暴れ、最悪の場合は IC がリセットします。${over ? "計算上は電源電圧を超えており、実際にはとっくに電圧が崩れています。" : ""}これほど遠いと、置いていないのと同じです。`,
+    title: "デカップリングコンデンサをどれだけ離せるか",
+    hint: "コンデンサを遠ざけたり電流変化を速くしたりして、電源ピンのスパイクを確認します。ループインダクタンスは 1 mm あたり約 1 nH で概算しています。",
+    picture: (d: number) => `上面図：デカップリングコンデンサが IC の電源ピンから ${d} mm 離れており、コンデンサ・電源ピン・GND ピンが電流ループを作る`,
+    via: "GND ビア",
+    chip: "IC",
+    loop: "電流ループ",
+    xLabel: "コンデンサから電源ピンまでの距離 (mm)",
+    yLabel: "電圧スパイク (mV)",
+    series: (tr: number) => `100 mA が ${tr} ns で変化`,
+    fivePct: "3.3 V の 5%",
+    offChart: (v: string) => `${v}（グラフ外）`,
+    distance: "電源ピンまでの距離 d",
+    edge: "電流が変化する時間",
+    inductance: "ループインダクタンス（概算）",
+    about: (l: string) => `約 ${l} nH`,
+    slew: "電流変化率",
+    spike: "電源ピンのスパイク",
+    ofRail: (share: string) => `3.3 V の ${share}`,
+  },
 }
 
 /** How far the decoupling capacitor sits from the pin decides how big the supply spike is. */

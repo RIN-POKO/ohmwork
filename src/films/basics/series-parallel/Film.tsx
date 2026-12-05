@@ -1,12 +1,78 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { glow } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, easeInOut, enter, leave, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, easeInOut, enter, leave, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, BatteryV, Flow, LINE, MUTED, POWER, VOLT, integ, zig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const FG = "var(--foreground)"
+
+const COPY = {
+  zh: {
+    title: "串联与并联",
+    series: "串联",
+    parallel: "并联",
+    eqResistance: "等效电阻",
+    totalCurrent: "总电流",
+    smallest: "最小的那只",
+    afterParallel: "并联后",
+    extraPath: "多一条路，电流更容易通过",
+    trick: "口算窍门",
+    breakLabel: "断开",
+    allDark: "全都熄灭",
+    othersLit: "其他照常亮",
+    tryIt: "动手试试",
+    useLab: "用下面的实验台",
+    switchParallel: "切到并联",
+    checkSmallest: "总电阻比最小的还小吗？",
+  },
+  ja: {
+    title: "直列と並列",
+    series: "直列",
+    parallel: "並列",
+    eqResistance: "合成抵抗",
+    totalCurrent: "全電流",
+    smallest: "最小の抵抗",
+    afterParallel: "並列合成",
+    extraPath: "道が増えると電流は流れやすくなる",
+    trick: "暗算のコツ",
+    breakLabel: "断線",
+    allDark: "すべて消灯",
+    othersLit: "他は点灯したまま",
+    tryIt: "試してみよう",
+    useLab: "下のラボを使ってみましょう",
+    switchParallel: "並列に切り替え",
+    checkSmallest: "合成抵抗は最小の抵抗より小さいか？",
+  },
+}
+
+const CAPTIONS_JA = [
+  "どんなに複雑な回路でも、つなぎ方は「直列」と「並列」の2種類だけです。",
+  "直列は一列につなぐ方式で、電流が通る道は1本しかありません。",
+  "そのため電流はどこでも同じになり、電圧は抵抗値に応じて分配されます。",
+  "合成抵抗は各抵抗の和です。1 k、2 k、3 k を直列にすると 6 kΩ になります。",
+  "並列は両端をそれぞれ同じ点につなぐ方式で、電流が複数の道に分かれます。",
+  "どの道も電圧は同じで、電流はそれぞれの道に分かれ、抵抗が小さいほど多く流れます。",
+  "道が増えるため、全体の抵抗は一番小さい抵抗よりもさらに小さくなります。",
+  "暗算のコツ：同じ値の抵抗を2本並列にすると、抵抗値はちょうど半分になります。",
+  "直列は1か所切れるとすべて消えますが、並列は1つ切れても他は点き続けます。",
+  "下のラボで並列に切り替え、合成抵抗が最小の抵抗より小さくなるか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "どんなに複雑な回路でも、つなぎ方は「直列」と「並列」の2種類だけです。",
+  sA: "直列は一列につなぐ方式で、電流が通る道は1本しかありません。",
+  sB: "そのため電流はどこでも同じになり、電圧は抵抗値に応じて分配されます。",
+  sC: "合成抵抗は各抵抗の和です。1 k、2 k、3 k を直列にすると 6 kΩ になります。",
+  pA: "並列は両端をそれぞれ同じ点につなぐ方式で、電流が複数の道に分かれます。",
+  pB: "どの道も電圧は同じで、電流はそれぞれの道に分かれ、抵抗が小さいほど多く流れます。",
+  pC: "道が増えるため、全体の抵抗は一番小さい抵抗よりもさらに小さくなります。",
+  trick: "暗算のコツ：同じ値の抵抗を2本並列にすると、抵抗値はちょうど半分になります。",
+  brk: "直列は1か所切れるとすべて消えますが、並列は1つ切れても他は点き続けます。",
+  outro: "下のラボで並列に切り替え、合成抵抗が最小の抵抗より小さくなるか確かめてみましょう。",
+}
 
 /*
  * 串联与并联, 56 s. Scenes, each keyed to the words that introduce it:
@@ -59,15 +125,16 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const frame = enter(t, b.intro + 1.0, 0.6)
   const cards = [
-    { x: 29, word: "串联", at: b.ser },
-    { x: 71, word: "并联", at: b.par },
+    { x: 29, word: txt.series, at: b.ser },
+    { x: 71, word: txt.parallel, at: b.par },
   ]
   return (
     <>
       <T x={50} y={12} size={7.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        串联与并联
+        {txt.title}
       </T>
       <Svg>
         {cards.map((c) => (
@@ -113,6 +180,7 @@ function onLoop(d: number): [number, number] {
 }
 
 function Series({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const phase = still ? 0 : integ((s) => 8 * enter(s, b.one, 0.6), b.one, Math.max(t, b.one))
   const wires = enter(t, b.sA - 0.3, 0.8)
   const rAt = [b.sA - 0.1, b.chain, b.chain + 0.5]
@@ -164,7 +232,7 @@ function Series({ t, b, still }: StageProps) {
         <M>6 kΩ</M>
       </T>
       <T x={50} y={33} size={2.6} color={MUTED} o={eq(b.sum)}>
-        等效电阻
+        {txt.eqResistance}
       </T>
       <T x={51} y={40} size={4.2}>
         <span className="inline-flex items-center gap-[0.3em] tabular">
@@ -206,6 +274,7 @@ const CUR = [6, 3, 2]
 const RES = ["1 kΩ", "2 kΩ", "3 kΩ"]
 
 function Parallel({ t, b, still }: StageProps) {
+  const txt = useCopy(COPY)
   const base = still ? 0 : integ((s) => enter(s, b.fork, 0.6), b.fork, Math.max(t, b.fork))
   const ph = (i: number) => base * i * 1.1
   const on = enter(t, b.fork, 0.4)
@@ -269,7 +338,7 @@ function Parallel({ t, b, still }: StageProps) {
         </React.Fragment>
       ))}
       <T x={82} y={21} size={2.5} anchor="start" color={MUTED} o={enter(t, b.each + 1.3, 0.5)}>
-        总电流 <V c={AMP}>I</V>
+        {txt.totalCurrent} <V c={AMP}>I</V>
       </T>
       <T x={82} y={29} size={4.2} anchor="start" weight={600} color={AMP} o={enter(t, b.each + 1.3, 0.5)} className="tabular">
         11 mA
@@ -281,6 +350,7 @@ function Parallel({ t, b, still }: StageProps) {
 // ── equivalent resistance is shorter than the shortest ───────────────────────
 
 function Bars({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const rows = [
     { y: 16, ohm: 1000, label: "1 kΩ", at: b.pC - 0.1 },
     { y: 26, ohm: 2000, label: "2 kΩ", at: b.pC + 0.15 },
@@ -305,16 +375,16 @@ function Bars({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={X0 + 1000 * S + 1.5} y={9} size={2.4} anchor="start" color={MUTED} o={enter(t, b.pC + 1.0, 0.5)}>
-        最小的那只
+        {txt.smallest}
       </T>
       <T x={X0 - 2} y={46} size={3} anchor="end" weight={600} o={enter(t, rAt, 0.4)}>
-        并联后
+        {txt.afterParallel}
       </T>
       <T x={X0 + 545 * S + 2} y={46} size={3.4} anchor="start" weight={600} o={enter(t, b.less, 0.4)} className="tabular">
         <M>≈ 545 Ω</M>
       </T>
       <T x={50} y={51.5} size={2.8} color={MUTED} o={enter(t, b.extra, 0.5)}>
-        多一条路，电流更容易通过
+        {txt.extraPath}
       </T>
     </>
   )
@@ -323,13 +393,14 @@ function Bars({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── two equal resistors → half ───────────────────────────────────────────────
 
 function Trick({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   const first = enter(t, b.trick - 0.1, 0.5)
   const second = enter(t, b.two, 0.5)
   const res = enter(t, b.half, 0.5)
   return (
     <>
       <T x={50} y={9} size={2.6} o={enter(t, b.trick - 0.1, 0.4)} className="rounded-full border border-input px-[0.9em] py-[0.45em] text-muted-foreground">
-        口算窍门
+        {txt.trick}
       </T>
       <Svg>
         <g opacity={first}>
@@ -374,6 +445,7 @@ function Lamp({ x, y, lit }: { x: number; y: number; lit: number }) {
 }
 
 function Break({ t, b }: Pick<StageProps, "t" | "b">) {
+  const txt = useCopy(COPY)
   // all lamps lit first; each circuit opens on "断开" and goes dark a moment later
   const sOpen = enter(t, b.sb + 0.5, 0.3)
   const pOpen = enter(t, b.pb + 0.5, 0.3)
@@ -413,22 +485,22 @@ function Break({ t, b }: Pick<StageProps, "t" | "b">) {
         <Lamp x={80} y={30} lit={1} />
       </Svg>
       <T x={27} y={49} size={3} color={MUTED} o={a}>
-        串联
+        {txt.series}
       </T>
       <T x={70} y={49} size={3} color={MUTED} o={a}>
-        并联
+        {txt.parallel}
       </T>
       <T x={42.4} y={30} size={2.4} weight={600} anchor="end" color={POWER} o={sOpen}>
-        断开
+        {txt.breakLabel}
       </T>
       <T x={73.6} y={38.6} size={2.4} weight={600} anchor="start" color={POWER} o={pOpen}>
-        断开
+        {txt.breakLabel}
       </T>
       <T x={27} y={11} size={3.2} weight={600} o={enter(t, b.sb + 1.3, 0.5)}>
-        全都熄灭
+        {txt.allDark}
       </T>
       <T x={70} y={11} size={3.2} weight={600} o={enter(t, b.pb + 1.3, 0.5)}>
-        其他照常亮
+        {txt.othersLit}
       </T>
     </>
   )
@@ -437,20 +509,21 @@ function Break({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── outro ────────────────────────────────────────────────────────────────────
 
 function Outro({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: (at: number, d?: number) => number }) {
+  const txt = useCopy(COPY)
   const chip = "rounded-full border border-input px-[1em] py-[0.5em]"
   return (
     <>
       <T x={50} y={17} size={6} weight={600} o={enter(t, b.outro - 0.25, 0.5)} dy={rise(b.outro - 0.25)}>
-        动手试试
+        {txt.tryIt}
       </T>
       <T x={50} y={26} size={2.8} color={MUTED} o={enter(t, b.outro + 0.4, 0.5)}>
-        用下面的实验台
+        {txt.useLab}
       </T>
       <T x={30} y={36} size={2.8} className={chip} o={enter(t, b.go - 0.1, 0.5)} dy={rise(b.go, 1)}>
-        切到并联
+        {txt.switchParallel}
       </T>
       <T x={70} y={36} size={2.8} color={AMP} className={chip} o={enter(t, b.chk - 0.1, 0.5)} dy={rise(b.chk, 1)}>
-        总电阻比最小的还小吗？
+        {txt.checkSmallest}
       </T>
       <Svg>
         <g opacity={enter(t, b.go + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -470,5 +543,6 @@ export const film: FilmDef = {
 }
 
 export default function SeriesParallelFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

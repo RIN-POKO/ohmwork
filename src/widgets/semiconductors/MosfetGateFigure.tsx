@@ -19,6 +19,14 @@ const COPY = {
     pullDown: "Pull-down",
     pin: "Pin",
   },
+  ja: {
+    circuit: "モーターを駆動する N チャネル MOSFET ローサイドスイッチ（ゲート直列抵抗、プルダウン抵抗、フライホイールダイオード付き）",
+    motor: "モーター",
+    diodeName: "保護",
+    diodeValue: "ダイオード",
+    pullDown: "プルダウン",
+    pin: "ピン",
+  },
 }
 
 /** Static picture: the usual N-MOS low-side switch for a motor, with gate resistor, pull-down and flyback diode. */

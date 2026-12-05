@@ -105,6 +105,54 @@ const COPY = {
     drivesRin: "the source has to drive Rin",
     intoPlus: "the signal goes straight into +",
   },
+  ja: {
+    clipping: (ideal: string) => `出力は本来 ±${ideal} まで振れるはずですが、電源が ±5 V しかないため超えた部分が平らに切られています（クリッピングひずみ）。入力振幅を小さくするか利得を下げてください。`,
+    attenuate: (formula: React.ReactNode) => (
+      <>
+        利得 {formula}：Rf が Rin より小さいため、出力は入力より小さくなります。反転増幅回路は減衰器としても使えます。
+      </>
+    ),
+    inverting: (formula: React.ReactNode, times: string) => (
+      <>
+        利得 {formula}：出力は入力の {times} 倍になり、上下が反転（逆相）します。
+      </>
+    ),
+    nonInverting: (formula: React.ReactNode) => (
+      <>
+        利得 {formula}：出力は入力と同相になり、利得は最小でも 1 です。
+      </>
+    ),
+    follower: "出力は入力にそのまま追従します。利得は 1 で電圧は増幅せず、信号源の代わりに電流を供給するだけです。この回路では Rf と Rin は使いません。",
+    title: "オペアンプ増幅回路ラボ",
+    hint: "回路を切り替え、Rf と Rin を動かして利得を変えてみてください。次に入力振幅を大きくして、出力が電源レールにぶつかる様子を見てみましょう。",
+    circuitInv: "反転増幅回路",
+    circuitNon: "非反転増幅回路",
+    circuitFol: "ボルテージフォロワ",
+    virtualGround: "仮想接地",
+    time: "時間 (ms)",
+    voltage: "電圧 (V)",
+    vin: "入力 Vin",
+    vout: "出力 Vout",
+    wanted: "理想の出力",
+    rails: "電源レール ±5 V",
+    circuit: "回路",
+    circuitAria: "回路の種類",
+    inv: "反転",
+    non: "非反転",
+    fol: "フォロワ",
+    amp: "入力振幅（ピーク）",
+    rf: "帰還抵抗 Rf",
+    rin: "入力抵抗 Rin",
+    gain: "電圧利得",
+    times: (g: string) => `${g} 倍`,
+    db: (db: string, inverted: boolean) => `${db} dB${inverted ? "、逆相" : ""}`,
+    peak: "出力ピーク値",
+    shouldBe: (v: string) => `本来 ${v}`,
+    zin: "入力インピーダンス",
+    veryHigh: "極めて高い",
+    drivesRin: "信号源が Rin を駆動する必要がある",
+    intoPlus: "信号が直接 + に入る",
+  },
 }
 
 /** Inverting / non-inverting / follower: gain set by two resistors, output clipped at the supply rails. */

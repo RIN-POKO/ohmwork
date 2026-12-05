@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useCopy } from "@/i18n/react"
 import { Scene, Svg, T, enter, type StageProps } from "../kit"
 
 /** Shared by the rf chapter's films. */
@@ -29,14 +30,17 @@ export function hash(n: number) {
   return s - Math.floor(s)
 }
 
+const OUTRO_TITLE = { zh: "动手试试", ja: "試してみよう" }
+
 /** The closing "try it below" scene shared by the films. */
-export function Outro({ t, b, still, title = "动手试试", hint }: StageProps & { title?: string; hint: string }) {
+export function Outro({ t, b, still, title, hint }: StageProps & { title?: string; hint: string }) {
+  const defaultTitle = useCopy(OUTRO_TITLE)
   const rise = riseOf(t, still)
   const o = enter(t, b.outro - 0.1, 0.5)
   return (
     <Scene o={o}>
       <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-        {title}
+        {title ?? defaultTitle}
       </T>
       <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
         {hint}

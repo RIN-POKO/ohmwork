@@ -50,6 +50,28 @@ const COPY = {
     vc: "Voltage across C at resonance",
     vcSub: "Q times the 1 V input",
   },
+  ja: {
+    lowQ: (q: string) => `Q がわずか ${q} です。抵抗が大きすぎるため、エネルギーがインダクタとコンデンサの間を往復する前に抵抗で熱として失われます。曲線はなだらかな山になり、特定の周波数を選び出せません。`,
+    highQ: (q: string, bw: string, vc: string) => `Q = ${q}：針のように鋭い山になり、f₀ 付近のわずか ${bw} の帯域だけを通します。その代わり共振時にはインダクタとコンデンサの両端にそれぞれ入力の Q 倍の電圧がかかり、1 V の信号源でもコンデンサに ${vc} が発生します。`,
+    normal: (f0: string, q: string, bw: string) => `共振周波数 ${f0}、Q = ${q}：出力がピークの 0.707 倍まで落ちる2つの周波数の間隔が ${bw} です。R を小さくすると山が鋭くなり、大きくすると幅が広がります。`,
+    title: "直列 RLC 共振",
+    hint: "L や C を変えると山が左右に移動し、R を変えると山の位置は変わらずに鋭さや幅が変わります。山の途中にある太い横棒が −3 dB 帯域幅です。",
+    circuit: "信号源、インダクタ、コンデンサ、抵抗が1つの直列ループになった回路",
+    source: "信号源",
+    sourcePeak: "ピーク 1 V",
+    xLabel: "周波数 (Hz)",
+    yLabel: "R の電圧 ÷ 入力電圧",
+    vr: "R の電圧（回路電流に比例）",
+    bwLine: (bw: string) => `−3 dB 帯域幅 ${bw}`,
+    inductance: "インダクタンス L",
+    capacitance: "静電容量 C",
+    resistance: "抵抗 R",
+    f0: "共振周波数 f₀",
+    q: "Q値",
+    bw: "帯域幅",
+    vc: "共振時の C の電圧",
+    vcSub: "1 V 入力の Q 倍",
+  },
 }
 
 /** Series RLC driven by a 1 V source: the voltage across R (∝ current) against frequency, with f0, Q and the −3 dB bandwidth. */

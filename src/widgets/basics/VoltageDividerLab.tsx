@@ -95,6 +95,48 @@ const COPY = {
     less: (share: string) => `down ${share}`,
     supply: "Supply current",
   },
+  ja: {
+    unloaded: (formula: React.ReactNode) => (
+      <>
+        無負荷：{formula}。「負荷をつなぐ」をオンにして電圧が保たれるか試してみてください。
+      </>
+    ),
+    under: "0.1% 未満",
+    sag: (drop: string, share: string) => `Vout の低下はわずか ${drop}（${share}）です`,
+    farAbove: (rl: string, times: string, sag: string) => `負荷 ${rl} は R2 の ${times} 倍あるため、${sag} で、ほとんど影響を受けません。`,
+    lowSource: (sag: string, rp: string) => `${sag}。負荷は R2 の10倍未満ですが、R1 と R2 の並列合成値が ${rp} と負荷よりずっと小さいため、出力を保てます。`,
+    sagging: (rl: string, rp: string, vOpen: string, vOut: string, share: string) =>
+      `負荷 ${rl} が R2 と並列になって ${rp} に下がり、Vout は ${vOpen} から ${vOut} へ ${share} 低下しています。出力を安定させるには負荷を R2 の10倍以上にする必要があります。`,
+    tooHeavy: (rl: string, rp: string, vOpen: string, vOut: string, left: string) =>
+      `負荷 ${rl} が重すぎます。R2 と並列になって ${rp} まで下がり、Vout は ${vOpen} から ${vOut}（無負荷時の ${left}）に落ちています。この分圧回路では駆動できません。`,
+    hot: (note: React.ReactNode, name: string, p: string) => (
+      <>
+        {note} また、{name} 自身が {p} を消費しており、一般的な 1/4 W 抵抗の定格を超えています。抵抗値が小さすぎます。
+      </>
+    ),
+    title: "分圧回路ラボ",
+    hint: "まず R1 と R2 を調整して Vout が抵抗値の比で決まることを確認し、次に負荷をつないで電圧降下を見てみましょう。",
+    circuit: "R1 と R2 で分圧し、スイッチ経由で負荷につなぐ回路",
+    drop: (v: string) => `降下 ${v}`,
+    connect: "負荷をつなぐ",
+    disconnect: "負荷を外す",
+    load: "負荷",
+    xLabel: "負荷抵抗 (Ω)",
+    loaded: "負荷接続時の出力",
+    open: "無負荷時の出力",
+    vin: "入力電圧 Vin",
+    r1: "上側抵抗 R1",
+    r2: "下側抵抗 R2",
+    switchHint: "回路図のスイッチをクリックしても切り替えられます",
+    rl: "負荷抵抗 RL",
+    openOut: "無負荷 Vout",
+    ofVin: (share: string) => `Vin の ${share}`,
+    loadedOut: "負荷時 Vout",
+    noLoad: "負荷なし",
+    pulled: "負荷による低下",
+    less: (share: string) => `${share} 低下`,
+    supply: "電源電流",
+  },
 }
 
 /**

@@ -98,6 +98,46 @@ const COPY = {
     first: "Current's crest comes first",
     later: "Current's crest comes later",
   },
+  ja: {
+    inPhase: "同相",
+    phase: (lead: boolean, deg: string) => `電流が ${deg}° ${lead ? "進み" : "遅れ"}`,
+    r: (r: string, amps: string) => `抵抗：電流と電圧が同時に山に達します。周波数が変わってもインピーダンスは ${r} のままで、ピーク電流は常に ${amps} です。`,
+    cShort: (hz: string, xc: string, amps: string) => `コンデンサ：${hz} では容量性リアクタンスが ${xc} まで下がります。これほど高い周波数では短絡に近い状態になり、1 V で ${amps} の電流が流れます。位相関係は変わらず、電流は 90° 進んだままです。`,
+    c: (hz: string, xc: string, amps: string) => `コンデンサ：電流のほうが電圧より 1/4 周期早く山に達します（90° 進み）。${hz} での容量性リアクタンスは ${xc}、ピーク電流は ${amps} です。`,
+    lShort: (hz: string, xl: string, amps: string) => `インダクタ：${hz} では誘導性リアクタンスが ${xl} まで下がります。これほど低い周波数ではほぼ1本の導線になり、1 V で ${amps} の電流が流れます。位相関係は変わらず、電流は 90° 遅れたままです。`,
+    l: (hz: string, xl: string, amps: string) => `インダクタ：電流のほうが電圧より 1/4 周期遅く山に達します（90° 遅れ）。${hz} での誘導性リアクタンスは ${xl}、ピーク電流は ${amps} です。`,
+    rcCapacitive: (xc: string, z: string, lead: string) => `容量性リアクタンス ${xc} が抵抗よりはるかに大きいため、合成インピーダンス ${z} は主にコンデンサで決まります。電流は ${lead}° 進み、全体としてコンデンサに近い振る舞いをします。`,
+    rcResistive: (xc: string, z: string, lead: string) => `容量性リアクタンスはわずか ${xc} で抵抗よりはるかに小さいため、合成インピーダンス ${z} はほぼ抵抗そのものです。電流の進みは ${lead}° だけで、全体として抵抗に近い振る舞いをします。`,
+    rcMiddle: (sum: React.ReactNode, naive: string, lead: string) => (
+      <>
+        直列時のインピーダンスは単純加算の {naive} ではなく {sum} です。電流は {lead}° 進み、抵抗の 0° とコンデンサの 90° の間に収まります。
+      </>
+    ),
+    title: "電圧と電流、どちらが先に山に達するか",
+    hint: "交流信号源につなぐ部品を切り替えて、2本の曲線の山（点）のどちらが先に来るか比べてみましょう。さらに周波数を動かして、電流の大きさと位相の変化を確かめてください。",
+    circuit: "交流信号源と被測定部品からなる回路",
+    source: "信号源",
+    sourcePeak: "ピーク 1 V",
+    xLabel: "時間 (周期)",
+    yLabel: "電圧と電流（それぞれ自身のピーク値で正規化）",
+    voltage: (v: string) => `電圧、ピーク ${v}`,
+    current: (i: string) => `電流、ピーク ${i}`,
+    part: "信号源につなぐ部品",
+    resistor: "抵抗",
+    capacitor: "コンデンサ",
+    inductor: "インダクタ",
+    rc: "RC 直列",
+    frequency: "周波数 f",
+    z: "インピーダンス |Z|",
+    xc: "容量性リアクタンス Xc",
+    xl: "誘導性リアクタンス XL",
+    rValue: "抵抗 R",
+    peakCurrent: "ピーク電流",
+    phaseLabel: "位相",
+    together: "山が同時に到達",
+    first: "電流の山が先",
+    later: "電流の山が後",
+  },
 }
 
 /** One element across an AC source: who peaks first, the voltage or the current, and by how much. */

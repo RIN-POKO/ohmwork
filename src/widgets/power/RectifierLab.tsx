@@ -180,6 +180,39 @@ const COPY = {
     min: "Lowest voltage",
     iAvg: "Average load current",
   },
+  ja: {
+    noCap: (avg: string, half: boolean) =>
+      `平滑コンデンサがありません。出力は毎周期 0 V まで落ちる山なりの波形で、平均はわずか ${avg} です。${half ? "半波整流では負の半周期もすべて無駄になります。" : "このままではICの電源として使えません。"}`,
+    tooLow: (ripple: string, min: string, need: number) =>
+      `リップルは ${ripple}、谷底は ${min} まで下がっています。後段に 5 V レギュレータ（入力は最低 ${need} V 必要）をつなぐと、谷底の部分で安定化できなくなります。コンデンサ容量を増やすか、負荷電流を減らしてください。`,
+    ok: (ripple: string, min: string, need: number, on: string) =>
+      `リップルは ${ripple}、谷底は ${min} で、5 V レギュレータに必要な ${need} V を上回っています。ダイオードは全体の ${on} の時間だけ導通してコンデンサを充電し、残りの時間はコンデンサだけで負荷を支えています。`,
+    title: "整流・平滑ラボ",
+    hint: "整流方式を切り替えたり、平滑コンデンサや負荷を調整したりして出力波形を観察しましょう。回路図で光っているダイオードは現在導通しているものです。",
+    circuitBridge: "トランスの二次側から4本のダイオードによるブリッジ整流を経て、平滑コンデンサと負荷へつながる回路",
+    circuitHalf: "トランスの二次側から1本のダイオードによる半波整流を経て、平滑コンデンサと負荷へつながる回路",
+    secondary: "二次側",
+    ac: "9 V 交流",
+    cap: "コンデンサ",
+    none: "なし",
+    load: "負荷",
+    time: "時間 (ms)",
+    voltage: "電圧 (V)",
+    filtered: "整流・平滑後の出力",
+    rectified: "整流後の出力",
+    mode: "整流方式",
+    half: "半波",
+    bridge: "ブリッジ全波",
+    capSlider: "平滑コンデンサ",
+    loadSlider: "負荷抵抗",
+    avg: "平均直流電圧",
+    ripple: "リップル（p-p）",
+    fullSwing: "コンデンサなし：全振幅で脈動",
+    estimate: (formula: React.ReactNode) => <>概算 {formula}</>,
+    tooSmall: "コンデンサが小さく概算式は適用外",
+    min: "最小電圧（谷底）",
+    iAvg: "平均負荷電流",
+  },
 }
 
 /** Transformer secondary → rectifier → reservoir capacitor → load, with the waveform it produces. */

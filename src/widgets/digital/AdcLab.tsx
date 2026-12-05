@@ -64,6 +64,33 @@ const COPY = {
     few: (n: string) => `Only ${n} samples per cycle: you can still tell the frequency, but the waveform is distorted. In real designs, the sample rate is usually 5–10 times the signal's highest frequency.`,
     ok: (n: string, lsb: string) => `${n} samples per cycle, with a ${lsb} step. The sample rate sets how narrow the steps are; the number of bits sets how short.`,
   },
+  ja: {
+    title: "サンプリングと量子化",
+    hint: "細い線が元のアナログ入力、階段が ADC の読み取り値です。ビット数やサンプリングレートを下げたり、入力周波数をサンプリングレートの半分より高くしたりしてみてください。",
+    time: "時間 (ms)",
+    voltage: "電圧 (V)",
+    input: "アナログ入力",
+    reading: (bits: number) => `ADC 読み取り値（${bits}ビット）`,
+    alias: "サンプル点が描く偽の波形（エイリアシング）",
+    aria: "アナログ入力の正弦波と、ADC がサンプリング・ホールド・量子化して作った階段波",
+    resolution: "分解能",
+    bits: (v: number) => `${v}ビット`,
+    fs: "サンプリングレート",
+    fin: "入力信号周波数",
+    levels: "段階数",
+    power: (bits: number) => `2 の ${bits} 乗`,
+    lsb: "1段階の幅（LSB）",
+    nyquist: "ナイキスト周波数",
+    half: "サンプリングレートの半分",
+    perCycle: "1周期あたりのサンプル数",
+    points: (n: string) => `${n}点`,
+    dc: (fin: string) =>
+      `入力 ${fin} がサンプリングレートのちょうど整数倍になっています。毎回波形の同じ位置をサンプリングするため読み取り値が一直線になり、直流のように見えます。エイリアシングの最も極端な例です。`,
+    aliasing: (fin: string, nyquist: string, alias: string) =>
+      `入力 ${fin} がナイキスト周波数 ${nyquist} 以上になっているため、サンプル点をつなぐと ${alias} の信号（破線）に見えます。これがエイリアシングで、いったんサンプリングした後は本物と区別できません。`,
+    few: (n: string) => `1周期あたり ${n} 点しか取れていません。周波数はまだ分かりますが波形が歪みます。実際の設計では、サンプリングレートを信号最高周波数の 5–10 倍に設定するのが一般的です。`,
+    ok: (n: string, lsb: string) => `1周期あたり ${n} 点、1段階は ${lsb} です。サンプリングレートが階段の横幅を、ビット数が階段の高さを決めます。`,
+  },
 }
 
 /**

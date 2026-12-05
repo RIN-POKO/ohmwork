@@ -63,6 +63,28 @@ const COPY = {
     noInputI: "the op-amp input draws no current",
     allToLoad: "all of it flows into the load",
   },
+  ja: {
+    limited: (rl: string, i: string, v: string) => `2.5 V で ${rl} の負荷をつなぐと ${i} が必要になり、このオペアンプの出力上限 20 mA を超えるため電圧が ${v} まで落ちます。ボルテージフォロワでも何でも駆動できるわけではありません。`,
+    buffered: (i: string) => `オペアンプの入力端子は電流を取らないため分圧点は 2.5 V のまま保たれ、出力もそれに追従して 2.5 V になります。負荷が求める ${i} はすべてオペアンプの電源から供給されます。`,
+    sagging: (lower: string, v: string, drop: string) => `負荷が R2 と並列になるため、下側の腕が 10 kΩ から ${lower} に下がり、電圧が 2.5 V から ${v} まで落ちています（${drop} 低下）。`,
+    light: (i: string, drop: string) => `負荷が分圧抵抗よりずっと大きいため ${i} しか引かれず、電圧低下はわずか ${drop} です。負荷が小さいほど大きく落ちます。`,
+    title: "負荷をつないだ分圧回路とフォロワ",
+    hint: "まず負荷抵抗を小さくして電圧がどう落ちるか見てから、ボルテージフォロワをオンにしてみてください。",
+    circuitBuffered: "分圧回路の後ろにボルテージフォロワを入れて負荷を駆動する回路",
+    circuitDirect: "分圧回路に負荷を直結した回路",
+    xLabel: "負荷抵抗 (Ω)",
+    yLabel: "負荷にかかる電圧 (V)",
+    direct: "負荷を直結",
+    viaFollower: "フォロワ経由",
+    rl: "負荷抵抗 RL",
+    follower: "ボルテージフォロワを入れる",
+    followerHint: "分圧点と負荷の間にオペアンプを1段挟む",
+    open: "無負荷時の分圧電圧",
+    loadV: "負荷にかかる電圧",
+    tapI: "分圧点から引かれる電流",
+    noInputI: "オペアンプ入力は電流を取らない",
+    allToLoad: "すべて負荷へ流れる",
+  },
 }
 
 /** A loaded voltage divider, with and without a voltage follower in between. */

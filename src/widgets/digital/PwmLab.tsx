@@ -87,6 +87,33 @@ const COPY = {
     rippleOk: (avg: string, ripple: string) => `After filtering it holds near ${avg} V, with only ${ripple} of ripple left. The higher the frequency, the smaller the ripple: PWM plus RC is a simple DAC.`,
     dimming: (on: string, off: string, duty: number) => `On for ${on} and off for ${off} each period, switching fast enough that the eye sees only the average brightness, ${duty}%.`,
   },
+  ja: {
+    title: "PWM オシロスコープ",
+    hint: "デューティ比を動かして平均電圧と LED の明るさの変化を見てみましょう。周波数を数十ヘルツ以下に下げると LED が実際に点滅します。さらに RC フィルタをオンにすると、矩形波がリップル付きの直流に均される様子がわかります。",
+    circuit: "マイコンの PWM ピンが電流制限抵抗を通して LED を点灯し、もう一方の経路では RC ローパスフィルタを通して平均電圧を出力する回路",
+    pin: "PWM ピン",
+    output: "出力",
+    time: "時間（自動レンジ）",
+    voltage: "電圧 (V)",
+    average: "平均電圧",
+    filtered: "RC フィルタ後",
+    aria: "PWM 矩形波、その平均電圧、および RC フィルタ通過後の電圧",
+    duty: "デューティ比",
+    f: "PWM 周波数",
+    rc: "RC ローパスフィルタを追加",
+    rcHint: "10 kΩ + 1 μF、時定数 10 ms",
+    period: "周期",
+    tOn: "ハイ時間",
+    ripple: "フィルタ後のリップル",
+    pp: "ピーク・トゥ・ピーク",
+    flicker: (f: string, on: string, off: string) => `${f} では遅すぎます。毎回 ${on} 点灯し ${off} 消灯するため、人の目に LED の点滅が見えてしまいます。調光には少なくとも数百ヘルツが必要です。`,
+    zero: "デューティ比 0%：ピンは常にローレベルで、LED は消灯し、平均電圧は 0 V です。",
+    full: (vh: number) => `デューティ比 100%：ピンは常にハイレベルで、${vh} V に直結したのと同じ状態です。`,
+    rippleBig: (period: string, ripple: string) =>
+      `フィルタの時定数は 10 ms、PWM の周期は ${period} です。コンデンサが矩形波を均しきれず、${ripple} のリップルが残っています。周波数を上げてみてください。`,
+    rippleOk: (avg: string, ripple: string) => `フィルタ後は ${avg} V 付近で安定し、リップルはわずか ${ripple} しか残りません。周波数が高いほどリップルは小さくなり、PWM + RC で簡易 DAC になります。`,
+    dimming: (on: string, off: string, duty: number) => `毎周期 ${on} 点灯・${off} 消灯の速さで切り替わっているため、人の目には ${duty}% の平均の明るさとして見えています。`,
+  },
 }
 
 /**

@@ -66,6 +66,25 @@ const COPY = {
     lowercase: "Seven segments can't form a capital B or D (they'd look like 8 and 0), so lowercase b and d are used. ",
     inverted: "With a common anode, every output is inverted: a segment that should light gets a 0.",
   },
+  ja: {
+    title: "7セグメントデコーダ",
+    hint: "4つの入力ビットをクリックするか、スライダーを 0 から 15 まで動かしてみてください。デコーダが a–g の7本のセグメントのうちどれを光らせるか決めます。",
+    inputs: "4ビット2進入力",
+    bitAria: (i: number, weight: number, on: number) => `入力ビット D${i}（重み ${weight}）、現在 ${on}（クリックで反転）`,
+    lines: (anode: boolean) => `デコーダの7本の出力線${anode ? "（ローで点灯）" : "（ハイで点灯）"}`,
+    display: (glyph: string, lit: string) => `${glyph} を表示中の7セグメントLED（点灯セグメント：${lit}）`,
+    value: "入力値",
+    valueFormat: (v: number, bits: string) => `${v}（${bits}）`,
+    anode: "アノードコモンに切り替え",
+    anodeHint: "コモン端子を電源につなぐため、出力がローのセグメントが点灯します",
+    binary: "2進数",
+    hex: "16進数",
+    shown: "表示文字",
+    code: "セグメントコード（gfedcba）",
+    note: (bits: string, v: number, lit: string, count: number, glyph: string) => `入力 ${bits}（10進数 ${v}）：${lit} の ${count} 本が点灯し、「${glyph}」を表示します。`,
+    lowercase: "7セグメントでは大文字の B と D（8 や 0 と見分けがつかないため）を作れないので、小文字の b と d を使います。",
+    inverted: "アノードコモンでは出力がすべて反転し、光らせたいセグメントに 0 を出力します。",
+  },
 }
 
 /** Four input bits → the seven segment lines → a digit that shows 0–F. */

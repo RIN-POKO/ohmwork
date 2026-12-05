@@ -11,7 +11,8 @@
     "test": "vitest run",
     "audit": "jim-learn-audit",
     "og": "jim-learn-og cards",
-    "films": "jim-learn-films"
+    "films": "jim-learn-films",
+    "postinstall": "node scripts/patch-jim-learn.mjs"
   },
   "private": true,
   "type": "module",

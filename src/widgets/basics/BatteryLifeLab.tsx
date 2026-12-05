@@ -94,6 +94,44 @@ const COPY = {
     energy: "Battery energy = capacity × voltage",
     power: "Load power = voltage × current",
   },
+  ja: {
+    presets: { cr2032: "CR2032", aa: "単3", "18650": "18650", bank: "モバイルバッテリー" },
+    units: { minutes: (_n: string) => "分", hours: (_n: string) => "時間", days: (_n: string) => "日", years: (_n: string) => "年" },
+    ticks: ["1分", "1時間", "1日", "30日", "1年", "10年", "100年"],
+    coinCell: (sum: React.ReactNode) => (
+      <>
+        {sum}。ただしこれは計算上の値です。ボタン電池は内部抵抗が大きいため、平均電流がごく小さい（数 mA 以内）負荷にしか向きません。これほど大きな電流を流すと電圧が下がり、公称容量よりずっと早く切れます。
+      </>
+    ),
+    fast: (sum: React.ReactNode) => (
+      <>
+        {sum}。1時間未満で放電しきります。これほど急速に放電すると、多くの電池は公称容量を下回り、顕著に発熱します。
+      </>
+    ),
+    tooLong: (sum: React.ReactNode) => (
+      <>
+        {sum}。これは計算上の数値であり、電池は使わなくても少しずつ放電する（自己放電）ため、実際にはこれほど長くは持ちません。
+      </>
+    ),
+    normal: (sum: React.ReactNode, energy: string, power: string) => (
+      <>
+        {sum}。電池に蓄えられた総エネルギーは {energy} で、負荷は1時間あたり {power} を消費します。
+      </>
+    ),
+    title: "電池の駆動時間ラボ",
+    hint: "電池を選んで負荷電流を動かしてみてください。電流が10分の1になると駆動時間は10倍になります。",
+    xLabel: "負荷電流 (mA)",
+    yLabel: "駆動時間",
+    series: (cap: string) => `${cap} mAh 電池の駆動時間`,
+    batteries: "代表的な電池",
+    load: "負荷電流",
+    capacity: "電池容量",
+    voltage: "電池電圧",
+    runtime: "駆動時間 = 容量 ÷ 電流",
+    inHours: (n: string) => `${n} 時間`,
+    energy: "電池エネルギー = 容量 × 電圧",
+    power: "負荷電力 = 電圧 × 電流",
+  },
 }
 
 /** Hours as the unit a person would say, as [number, unit]: minutes, hours, days or years. */

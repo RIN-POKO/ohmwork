@@ -72,6 +72,35 @@ const COPY = {
     style: "Style",
     tolerance: "Tolerance",
   },
+  ja: {
+    jumperStyle: "0 Ω ジャンパ",
+    jumper: "有効数字が 0 です。これは 0 Ω 抵抗で、配線をまたぐジャンパや実装オプションの切り替えに使います。",
+    rStyle: "R が小数点",
+    usually5: "通常 ±5%",
+    usually1: "通常 ±1%",
+    rExplain: (code: string, int: string, frac: string) => `R が小数点の位置を表します。${code} は ${int}.${frac} Ω と読みます。小数を含む小さな抵抗値は「0 を何個付けるか」では表せないため、この表記を使います。`,
+    head: (two: boolean, sig: string, zeros: number) => `最初の${two ? "2" : "3"}桁 ${sig} が有効数字で、最後の ${zeros} `,
+    threeDigit: "3桁表示",
+    fourDigit: "4桁表示",
+    noZeros: (head: string, code: string, value: string) => `${head}は「後ろに 0 を付けない」という意味です。${code} は ${code} Ω ではなく ${value} です。最も読み間違えやすい表記です。`,
+    zeros: (head: string, zeros: number, sum: React.ReactNode) => (
+      <>
+        {head}は後ろに 0 を {zeros} 個付けるという意味です：{sum}。
+      </>
+    ),
+    unknown: "この表示は読み取れません。3桁・4桁の数字、または 103・1002・4R7 のように R を小数点に使う表記に対応しています。",
+    title: "チップ抵抗コード読取器",
+    hint: "抵抗に印刷された 3桁または 4桁のコードを入力するか、下の例をクリックしてください。",
+    picture: (code: string) => `${code} と印刷されたチップ抵抗`,
+    actualSize: "0603（1608）サイズの実物はわずか 1.6 mm × 0.8 mm",
+    marking: "表示コード",
+    markingAria: "チップ抵抗の表示コード",
+    tryThese: "例を試す",
+    fill: (code: string) => `${code} を入力`,
+    value: "抵抗値",
+    style: "表記形式",
+    tolerance: "許容差",
+  },
 }
 type Copy = typeof COPY.zh
 

@@ -45,6 +45,13 @@ const COPY = {
     label: (n: string) =>
       `3D view: one metre of an electromagnetic wave, the electric field as vertical arrows and the magnetic field as horizontal ones, rising and falling together as they travel along the axis. ${n} waves fit in this metre.`,
   },
+  ja: {
+    e: "電界 E",
+    b: "磁界 B",
+    travel: "進行方向",
+    caption: "ドラッグして回転。電界は縦に、磁界は横に振動し、互いに進行方向とも直交しています。",
+    label: (n: string) => `3D表示：1メートル分の電磁波。電界は縦向きの矢印、磁界は横向きの矢印で表され、同じタイミングで振動しながら中心軸に沿って進みます。この1メートルの中に ${n} 個の波があります。`,
+  },
 }
 
 const xOf = (z: number) => (z / SPAN - 0.5) * LENGTH

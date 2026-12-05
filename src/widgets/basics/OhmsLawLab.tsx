@@ -29,6 +29,19 @@ const COPY = {
     resistance: "Resistance R",
     current: "Current",
   },
+  ja: {
+    title: "オームの法則ラボ",
+    hint: "スライダーを動かしてみてください。電圧を上げるか抵抗を下げると電流が増えます。青い点の速さが電流の大きさです。",
+    circuit: "電池1本と抵抗1本からなる回路",
+    battery: "電池",
+    resistor: "抵抗",
+    xLabel: "電圧 (V)",
+    yLabel: "電流 (mA)",
+    series: (r: string) => `${r} 抵抗のI-V特性`,
+    voltage: "電圧 V",
+    resistance: "抵抗 R",
+    current: "電流",
+  },
 }
 
 /** Battery + resistor loop beside its I–V line: change V or R, watch the current and the operating point move. */

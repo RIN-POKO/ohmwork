@@ -1,7 +1,8 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { MUTED, Outro, riseOf, sinePath } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -12,6 +13,99 @@ const GOOD = trace.good
 const BAD = trace.power
 const BORDER = "var(--border)"
 
+const COPY = {
+  zh: {
+    title: "传输线",
+    subtitle: "导线，不再只是连接",
+    hint: "拖动下面的负载阻抗，看反射怎么变",
+    signal2g4: "的信号",
+    crest: "波峰",
+    trough: "波谷",
+    traceLen: "走线长",
+    sameMoment: "· 同一时刻",
+    voltage: "电压",
+    current: "电流",
+    ratio: "比值",
+    impedance: "阻抗",
+    lossMin: "损耗：77 Ω 最低",
+    powerMax: "耐功率：30 Ω 最高",
+    compromise: "折中：",
+    loads: ["150 Ω", "50 Ω", "开路", "短路"],
+    loadNotes: ["一部分反射回来", "全被吸收，没有反射", "同相弹回", "反相弹回"],
+    load: "负载",
+    line50: "传输线",
+    delivered75: "送进负载 75%",
+    reflected25: "反射 25%",
+    power: "功率 =",
+    threeWays: "同一件事的三种说法",
+    gammaHead: "反射系数 |Γ|",
+    vswrHead: "驻波比",
+    rlHead: "回波损耗",
+    antenna: "天线",
+    reflectedBack: "反射回来",
+    matchNet: "匹配网络",
+    matched: "匹配了",
+  },
+  ja: {
+    title: "伝送線路",
+    subtitle: "導線は、もはや単なる接続ではない",
+    hint: "下の負荷インピーダンスを動かして反射の変わり方を見てみよう",
+    signal2g4: "の信号",
+    crest: "波の山",
+    trough: "波の谷",
+    traceLen: "配線長",
+    sameMoment: "· 同じ瞬間",
+    voltage: "電圧",
+    current: "電流",
+    ratio: "比率",
+    impedance: "インピーダンス",
+    lossMin: "損失：77 Ω で最小",
+    powerMax: "耐電力：30 Ω で最大",
+    compromise: "折衷：",
+    loads: ["150 Ω", "50 Ω", "開放", "短絡"],
+    loadNotes: ["一部が反射して戻る", "すべて吸収され、反射なし", "同相で跳ね返る", "逆相で跳ね返る"],
+    load: "負荷",
+    line50: "伝送線路",
+    delivered75: "負荷へ 75%",
+    reflected25: "反射 25%",
+    power: "電力 =",
+    threeWays: "同じ現象の3通りの表し方",
+    gammaHead: "反射係数 |Γ|",
+    vswrHead: "VSWR",
+    rlHead: "リターンロス",
+    antenna: "アンテナ",
+    reflectedBack: "反射して戻る",
+    matchNet: "整合回路",
+    matched: "整合完了",
+  },
+}
+
+const CAPTIONS_JA = [
+  "周波数が高くなると、1本の導線は単なる接続ではなく伝送線路になります。",
+  "2.4 GHz の信号では、6 cm の配線上に波の山と谷が同時に存在します。",
+  "波が進むとき電圧と電流は一定の比率を保ち、これを特性インピーダンスと呼びます。",
+  "高周波で最もよく使われる 50 Ω は、損失と耐電力の折衷から決まった値です。",
+  "終端に着いたとき負荷と線路のインピーダンスが合わないと、余った分が引き返して反射します。",
+  "負荷が 50 Ω なら波はすべて吸収され、開放ではそのまま、短絡では逆向きに跳ね返ります。",
+  "50 Ω の線路に 150 Ω をつなぐと、電力の4分の1が反射されます。",
+  "この現象には反射係数・VSWR・リターンロスという3通りの表し方があります。",
+  "アンテナのインピーダンスが合わないときは、間に整合回路を入れて 50 Ω に合わせます。",
+  "下の負荷インピーダンスを動かして、反射がどう変わるか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "周波数が高くなると、1本の導線は単なる接続ではなく伝送線路になります。",
+  delay: "2.4 GHz の信号では、6 cm の配線上に波の山と谷が同時に存在します。",
+  z0: "波が進むとき電圧と電流は一定の比率を保ち、これを特性インピーダンスと呼びます。",
+  fifty: "高周波で最もよく使われる 50 Ω は、損失と耐電力の折衷から決まった値です。",
+  refl: "終端に着いたとき負荷と線路のインピーダンスが合わないと、余った分が引き返して反射します。",
+  cases: "負荷が 50 Ω なら波はすべて吸収され、開放ではそのまま、短絡では逆向きに跳ね返ります。",
+  gamma: "50 Ω の線路に 150 Ω をつなぐと、電力の4分の1が反射されます。",
+  three: "この現象には反射係数・VSWR・リターンロスという3通りの表し方があります。",
+  net: "アンテナのインピーダンスが合わないときは、間に整合回路を入れて 50 Ω に合わせます。",
+  outro: "下の負荷インピーダンスを動かして、反射がどう変わるか確かめてみましょう。",
+}
+
 /*
  * 传输线与阻抗匹配, ~60 s. Scenes, each keyed to the words that introduce it:
  *   title (a wire with a wave on it) → 2.4 GHz on a 6 cm trace: crest, trough, crest
@@ -20,6 +114,7 @@ const BORDER = "var(--border)"
  *   → Γ and the share of power → three ways to say it → a matching network → "drag the slider".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   // the old scene has faded out by the time the next line starts and the new one fades in from there,
   // so two scenes never sit on top of each other
@@ -38,10 +133,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={13} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          传输线
+          {c.title}
         </T>
         <T x={50} y={22} size={3} color={MUTED} o={enter(t, b.intro + 1.1)} dy={rise(b.intro + 1.1, 1)}>
-          导线，不再只是连接
+          {c.subtitle}
         </T>
         <Svg>
           <g opacity={enter(t, 0.6, 0.6)}>
@@ -75,7 +170,7 @@ function Stage({ t, b, still }: StageProps) {
         <Net t={t} b={b} still={still} />
       </Scene>
 
-      <Outro t={t} b={b} still={still} hint="拖动下面的负载阻抗，看反射怎么变" />
+      <Outro t={t} b={b} still={still} hint={c.hint} />
     </>
   )
 }
@@ -83,6 +178,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── a trace as long as the wave ──────────────────────────────────────────────
 
 function Delay({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const x0 = 14
   const W = 72
@@ -96,7 +192,7 @@ function Delay({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={6} size={3} color={MUTED} o={enter(t, b.delay)} dy={rise(b.delay, 1)}>
-        <M>2.4 GHz</M> 的信号
+        <M>2.4 GHz</M> {c.signal2g4}
       </T>
       <Svg>
         <path d={sinePath(x0, x0 + W, yc, A, W, -0.25 - ph)} stroke={VOLT} strokeWidth={0.45} opacity={wave} />
@@ -111,16 +207,16 @@ function Delay({ t, b, still }: StageProps) {
         <circle cx={x0 + W / 2} cy={at(0.5)} r={1} fill={AMP} stroke="none" opacity={trough} />
       </Svg>
       <T x={x0} y={11.5} size={2.8} weight={600} color={VOLT} o={crest} dy={rise(b.crest, 1)}>
-        波峰
+        {c.crest}
       </T>
       <T x={x0 + W} y={11.5} size={2.8} weight={600} color={VOLT} o={crest}>
-        波峰
+        {c.crest}
       </T>
       <T x={x0 + W / 2} y={36} size={2.8} weight={600} color={AMP} o={trough} dy={rise(b.trough, 1)}>
-        波谷
+        {c.trough}
       </T>
       <T x={50} y={52} size={2.6} color={MUTED} o={enter(t, b.delay + 1)}>
-        走线长 <M>6 cm</M> · 同一时刻
+        {c.traceLen} <M>6 cm</M> {c.sameMoment}
       </T>
     </>
   )
@@ -133,6 +229,7 @@ const TAU = Math.PI * 2
 const bump = (x: number, c: number, w = 2.4) => Math.exp(-(((x - c) / w) ** 2))
 
 function Z0({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const L0 = 8
   const L1 = 62
@@ -159,10 +256,10 @@ function Z0({ t, b, still }: StageProps) {
         <path d={id.join("")} stroke={AMP} strokeWidth={0.5} opacity={e} />
       </Svg>
       <T x={L0} y={13} size={2.6} anchor="start" color={VOLT} o={e}>
-        电压
+        {c.voltage}
       </T>
       <T x={L0} y={52} size={2.6} anchor="start" color={AMP} o={e}>
-        电流
+        {c.current}
       </T>
       <T x={86} y={17} size={3} anchor="end" color={VOLT} o={r} dy={rise(b.ratio, 1)}>
         <M>1 V</M>
@@ -171,7 +268,7 @@ function Z0({ t, b, still }: StageProps) {
         <M>20 mA</M>
       </T>
       <T x={86} y={36} size={2.6} anchor="end" color={MUTED} o={enter(t, b.zz - 0.2)}>
-        比值 <V>Z</V>
+        {c.ratio} <V>Z</V>
         <span style={{ fontSize: "0.7em", verticalAlign: "-0.28em" }}>0</span>
       </T>
       <T x={86} y={44} size={6} anchor="end" weight={600} o={enter(t, b.zz)} dy={rise(b.zz, 1)}>
@@ -184,6 +281,7 @@ function Z0({ t, b, still }: StageProps) {
 // ── why 50 Ω ─────────────────────────────────────────────────────────────────
 
 function Fifty({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const X = (z: number) => 10 + (z - 20)
   const curve = (f: (z: number) => number) => {
@@ -223,19 +321,19 @@ function Fifty({ t, b, still }: StageProps) {
         </T>
       ))}
       <T x={X(100)} y={50} size={2.4} color={MUTED} o={ax}>
-        阻抗
+        {c.impedance}
       </T>
       <T x={X(50)} y={50} size={3} weight={600} color={VOLT} o={f50} className="tabular">
         <M>50 Ω</M>
       </T>
       <T x={10} y={lossRow - 6} size={2.8} anchor="start" weight={600} color={BAD} o={pl} dy={rise(b.loss, 1)}>
-        损耗：77 Ω 最低
+        {c.lossMin}
       </T>
       <T x={10} y={powRow - 12} size={2.8} anchor="start" weight={600} color={GOOD} o={pp} dy={rise(b.power, 1)}>
-        耐功率：30 Ω 最高
+        {c.powerMax}
       </T>
       <T x={X(50) + 3} y={8} size={3.6} anchor="start" weight={600} o={f50} dy={rise(b.fif, 1)}>
-        折中：<M>50 Ω</M>
+        {c.compromise}<M>50 Ω</M>
       </T>
     </>
   )
@@ -249,6 +347,7 @@ const SPEED = 38
 const TRAVEL = (LX1 - LX0) / SPEED
 
 function Line({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   // when each pulse reaches the load, and what the load does to it
   const hits = [
     { h: b.refl + 1.6, g: 0.5 },
@@ -263,8 +362,8 @@ function Line({ t, b }: StageProps) {
   const ends = [starts[1], starts[2], starts[3], Infinity]
   const noteAt = [b.back - 0.6, b.match, b.open + 0.3, b.short + 0.3]
   const is = (i: number) => span(t, starts[i], ends[i] - 0.2, 0.3, 0.2)
-  const labels = ["150 Ω", "50 Ω", "开路", "短路"]
-  const notes = ["一部分反射回来", "全被吸收，没有反射", "同相弹回", "反相弹回"]
+  const labels = c.loads
+  const notes = c.loadNotes
   const cols = [BAD, GOOD, VOLT, VOLT]
   const ys = 22
   const pts: string[] = []
@@ -303,7 +402,7 @@ function Line({ t, b }: StageProps) {
         <path d={`M${loadX} 34 V44`} stroke={VOLT} strokeWidth={0.6} opacity={is(3)} />
       </Svg>
       <T x={8} y={22} size={2.4} anchor="end" color={MUTED} o={e}>
-        电压
+        {c.voltage}
       </T>
       {labels.map((s, i) => (
         <T key={s} x={loadX + 4} y={39} size={3.4} anchor="start" weight={600} color={cols[i]} o={is(i)} className="tabular">
@@ -311,10 +410,10 @@ function Line({ t, b }: StageProps) {
         </T>
       ))}
       <T x={loadX} y={29} size={2.4} color={MUTED} o={lo}>
-        负载
+        {c.load}
       </T>
       <T x={44} y={52} size={2.4} color={MUTED} o={e}>
-        <M>50 Ω</M> 传输线
+        <M>50 Ω</M> {c.line50}
       </T>
       {notes.map((s, i) => (
         <T key={s} x={86} y={9} size={3} anchor="end" weight={600} color={cols[i]} o={span(t, noteAt[i], ends[i] - 0.2, 0.4, 0.2)}>
@@ -328,6 +427,7 @@ function Line({ t, b }: StageProps) {
 // ── the reflection coefficient ───────────────────────────────────────────────
 
 function Gamma({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const bar = enter(t, b.quarter - 0.2, 0.9)
   const x0 = 15
@@ -370,13 +470,13 @@ function Gamma({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={x0 + (W - refl) / 2} y={48.5} size={2.8} weight={600} color={GOOD} o={enter(t, b.quarter)} className="tabular">
-        送进负载 75%
+        {c.delivered75}
       </T>
       <T x={x0 + W - 8.75} y={48.5} size={2.8} weight={600} color={BAD} o={enter(t, b.quarter)} className="tabular">
-        反射 25%
+        {c.reflected25}
       </T>
       <T x={50} y={31} size={2.6} color={MUTED} o={enter(t, b.quarter - 0.3)}>
-        功率 = <M>0.5² = 25%</M>
+        {c.power} <M>0.5² = 25%</M>
       </T>
     </>
   )
@@ -385,11 +485,12 @@ function Gamma({ t, b, still }: StageProps) {
 // ── three ways to say it ─────────────────────────────────────────────────────
 
 function Three({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const cols = [
-    { x: 20, at: b.gam, head: "反射系数 |Γ|", vals: ["0.20", "0.33", "0.50"], c: VOLT },
-    { x: 50, at: b.vswr, head: "驻波比", vals: ["1.5", "2.0", "3.0"], c: trace.second },
-    { x: 80, at: b.rl, head: "回波损耗", vals: ["14.0 dB", "9.5 dB", "6.0 dB"], c: AMP },
+    { x: 20, at: b.gam, head: c.gammaHead, vals: ["0.20", "0.33", "0.50"], c: VOLT },
+    { x: 50, at: b.vswr, head: c.vswrHead, vals: ["1.5", "2.0", "3.0"], c: trace.second },
+    { x: 80, at: b.rl, head: c.rlHead, vals: ["14.0 dB", "9.5 dB", "6.0 dB"], c: AMP },
   ]
   const ys = [26, 35, 44]
   return (
@@ -401,15 +502,15 @@ function Three({ t, b, still }: StageProps) {
         ))}
       </Svg>
       <T x={50} y={6} size={2.6} color={MUTED} o={enter(t, b.three + 1.4)}>
-        同一件事的三种说法
+        {c.threeWays}
       </T>
-      {cols.map((c) => (
-        <React.Fragment key={c.x}>
-          <T x={c.x} y={12} size={3.2} weight={600} color={c.c} o={enter(t, c.at - 0.1, 0.4)} dy={rise(c.at, 1)}>
-            {c.head}
+      {cols.map((col) => (
+        <React.Fragment key={col.x}>
+          <T x={col.x} y={12} size={3.2} weight={600} color={col.c} o={enter(t, col.at - 0.1, 0.4)} dy={rise(col.at, 1)}>
+            {col.head}
           </T>
-          {c.vals.map((v, i) => (
-            <T key={i} x={c.x} y={ys[i]} size={4.6} o={enter(t, c.at + i * 0.18, 0.4)} className="tabular">
+          {col.vals.map((v, i) => (
+            <T key={i} x={col.x} y={ys[i]} size={4.6} o={enter(t, col.at + i * 0.18, 0.4)} className="tabular">
               <M>{v}</M>
             </T>
           ))}
@@ -422,6 +523,7 @@ function Three({ t, b, still }: StageProps) {
 // ── a matching network ───────────────────────────────────────────────────────
 
 function Net({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const net = enter(t, b.mnet - 0.1, 0.8)
   const miss = enter(t, b.net, 0.5) * (1 - enter(t, b.mnet + 0.4, 0.5))
@@ -456,19 +558,19 @@ function Net({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={22} y={13} size={2.6} color={MUTED} o={enter(t, b.net - 0.1)} dy={rise(b.net, 1)}>
-        <M>50 Ω</M> 传输线
+        <M>50 Ω</M> {c.line50}
       </T>
       <T x={82} y={10} size={2.6} color={MUTED} o={enter(t, b.net - 0.1)}>
-        天线
+        {c.antenna}
       </T>
       <T x={24} y={37} size={2.6} weight={600} color={BAD} o={miss}>
-        反射回来
+        {c.reflectedBack}
       </T>
       <T x={51} y={52} size={3} weight={600} o={net} dy={rise(b.mnet, 1)}>
-        匹配网络
+        {c.matchNet}
       </T>
       <T x={82} y={52} size={2.8} weight={600} color={GOOD} o={ok}>
-        匹配了
+        {c.matched}
       </T>
     </>
   )
@@ -483,5 +585,6 @@ export const film: FilmDef = {
 }
 
 export default function TransmissionLinesFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

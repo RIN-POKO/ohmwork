@@ -1,10 +1,89 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { glow, trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, enter, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, enter, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { CUR, DownArrow, FG, GateAt, HI, LINE, MUTED, gateFn, makeLift, makeRise } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "二进制与组合逻辑",
+    tryIt: "动手试试",
+    hint: "拨动加数的每一位",
+    binary: "二进制",
+    fourBits: "四位",
+    oneByte: "1 字节 = 8 位",
+    xor: "异或",
+    and: "与",
+    sumS: "和 S",
+    carryC: "进位 C",
+    carry: "进位",
+    overflow: "溢出",
+    onlyFour: "只存四位，结果变成 0000",
+    decoder: "译码器",
+    addr: "地址",
+    fourIn: "四位输入",
+    whichLit: "哪几段亮",
+    combLogic: "组合逻辑",
+    input: "输入",
+    output: "输出",
+    noMem: "输入撤掉，结果就没了",
+  },
+  ja: {
+    title: "2進数と組み合わせ論理",
+    tryIt: "試してみよう",
+    hint: "加数の各ビットを切り替えてみましょう",
+    binary: "2進数",
+    fourBits: "4ビット",
+    oneByte: "1バイト = 8ビット",
+    xor: "XOR",
+    and: "AND",
+    sumS: "和 S",
+    carryC: "桁上がり C",
+    carry: "桁上がり",
+    overflow: "オーバーフロー",
+    onlyFour: "4ビットしか保存できず、結果は 0000 になる",
+    decoder: "デコーダ",
+    addr: "アドレス",
+    fourIn: "4ビット入力",
+    whichLit: "点灯するセグメント",
+    combLogic: "組み合わせ論理",
+    input: "入力",
+    output: "出力",
+    noMem: "入力を外すと結果も消える",
+  },
+}
+
+const CAPTIONS_JA = [
+  "1つのゲートが扱えるのは1ビットだけです。",
+  "たくさんのビットを並べ、たくさんのゲートをつなげば算術演算ができるようになります。",
+  "2進数の各桁の重みは、右から 1、2、4、8 です。",
+  "1 が立っている桁の重みを足し合わせると、8 + 2 + 1 = 11 になります。",
+  "4ビットごとに1桁の16進数にまとめられ、1バイトはちょうど16進数2桁で表せます。",
+  "1ビット同士の足し算では、和が XOR、桁上がりが AND になります。",
+  "複数桁を足すときは、桁上がりが下の桁から上の桁へと次々に伝わっていきます。",
+  "4ビット分しか格納する場所がなければ最上位の 1 は失われ、これをオーバーフローと呼びます。",
+  "デコーダは2進数の値を「何番目の出力線を光らせるか」へ変換します。",
+  "7セグメントLEDも同じ仕組みで、4ビットの数を「どのセグメントを光らせるか」へ変換します。",
+  "これらはいずれも組み合わせ論理回路であり、出力は現在の入力だけで決まって記憶を持ちません。",
+  "下のラボで加数の各ビットを切り替えて、桁上がりがどう伝わるか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "1つのゲートが扱えるのは1ビットだけです。たくさんのビットを並べ、たくさんのゲートをつなげば算術演算ができるようになります。",
+  weight: "2進数の各桁の重みは、右から 1、2、4、8 です。",
+  sumL: "1 が立っている桁の重みを足し合わせると、8 + 2 + 1 = 11 になります。",
+  hexL: "4ビットごとに1桁の16進数にまとめられ、1バイトはちょうど16進数2桁で表せます。",
+  halfL: "1ビット同士の足し算では、和が XOR、桁上がりが AND になります。",
+  carryL: "複数桁を足すときは、桁上がりが下の桁から上の桁へと次々に伝わっていきます。",
+  overL: "4ビット分しか格納する場所がなければ最上位の 1 は失われ、これをオーバーフローと呼びます。",
+  decL: "デコーダは2進数の値を「何番目の出力線を光らせるか」へ変換します。",
+  segL: "7セグメントLEDも同じ仕組みで、4ビットの数を「どのセグメントを光らせるか」へ変換します。",
+  combL: "これらはいずれも組み合わせ論理回路であり、出力は現在の入力だけで決まって記憶を持ちません。",
+  outro: "下のラボで加数の各ビットを切り替えて、桁上がりがどう伝わるか見てみましょう。",
+}
 
 /*
  * 二进制与组合逻辑, ~65 s. Scenes, each keyed to the words that introduce it:
@@ -14,6 +93,7 @@ import audio from "./audio.mp3"
  */
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = makeRise(t, still)
   const lift = makeLift(t, still)
   const sc = (a: number, z: number) => span(t, a - 0.3, z - 0.15, 0.3, 0.3)
@@ -22,7 +102,7 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={span(t, 0.25, b.weight - 0.15, 0.4, 0.3)} dy={lift(b.weight - 0.45)}>
         <T x={50} y={16} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          二进制与组合逻辑
+          {c.title}
         </T>
         {[1, 0, 1, 1, 0, 0, 1, 0].map((v, i) => (
           <T key={i} x={50 + 7 * (i - 3.5)} y={29} size={4} weight={600} color={v ? HI : MUTED} o={enter(t, b.bits + i * 0.1 - 0.4, 0.4)} dy={rise(b.bits + i * 0.1 - 0.4, 1)} className="tabular">
@@ -60,10 +140,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={enter(t, b.outro - 0.3, 0.4)}>
         <T x={50} y={22} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={31} size={2.8} color={MUTED} o={enter(t, b.drag, 0.5)} dy={rise(b.drag, 1)}>
-          拨动加数的每一位
+          {c.hint}
         </T>
         <Svg>
           <DownArrow t={t} at={b.drag + 0.3} still={still} y={37} />
@@ -79,13 +159,14 @@ const WB = [1, 0, 1, 1]
 const WX = [29, 43, 57, 71]
 
 function Weights({ t, b, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const wOn = [enter(t, b.w8, 0.4), enter(t, b.w4, 0.4), enter(t, (b.w1 + b.w4) / 2 + 0.1, 0.4), enter(t, b.w1, 0.4)]
   const wTxt = ["8", "4", "2", "1"]
   const pick = [enter(t, b.e8, 0.4), 0, enter(t, b.e2, 0.4), enter(t, b.e1, 0.4)]
   return (
     <>
       <T x={50} y={11} size={2.8} color={MUTED} o={enter(t, b.weight, 0.5)}>
-        二进制 <M>1011</M>
+        {c.binary} <M>1011</M>
       </T>
       <Svg>
         {WX.map((x, i) => (
@@ -123,6 +204,7 @@ const HB = [0, 0, 1, 1, 1, 1, 0, 0]
 const hx = (i: number) => 50 + 8 * (i - 3.5)
 
 function Hex({ t, b }: Pick<StageProps, "t" | "b">) {
+  const cp = useCopy(COPY)
   const nib = enter(t, b.nib, 0.5)
   const hex = enter(t, b.hex, 0.5)
   const byte = enter(t, b.byte - 0.2, 0.5)
@@ -148,13 +230,13 @@ function Hex({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={(hx(0) + hx(3)) / 2} y={30.6} size={2.4} color={MUTED} o={nib}>
-        四位
+        {cp.fourBits}
       </T>
       <T x={(hx(4) + hx(7)) / 2} y={30.6} size={2.4} color={MUTED} o={nib}>
-        四位
+        {cp.fourBits}
       </T>
       <T x={50} y={7.5} size={2.6} color={MUTED} o={byte}>
-        1 字节 = 8 位
+        {cp.oneByte}
       </T>
       <T x={50} y={46} size={5} weight={600} o={enter(t, b.byte, 0.5)} className="tabular">
         <M>0x3C</M>
@@ -166,6 +248,7 @@ function Hex({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── half adder ──────────────────────────────────────────────────────────────
 
 function Half({ t, b }: Pick<StageProps, "t" | "b">) {
+  const cp = useCopy(COPY)
   const steps = [0, 1, 2, 3].map((i) => lerp(b.half, b.and, i / 3))
   let idx = -1
   steps.forEach((s, i) => {
@@ -207,17 +290,17 @@ function Half({ t, b }: Pick<StageProps, "t" | "b">) {
         B
       </T>
       <T x={50} y={29} size={2.4} color={MUTED} o={enter(t, b.xor, 0.4)}>
-        异或
+        {cp.xor}
       </T>
       <T x={50} y={51} size={2.4} color={MUTED} o={enter(t, b.and, 0.4)}>
-        与
+        {cp.and}
       </T>
       <T x={70} y={18} size={3} anchor="start" o={wires}>
-        <span style={{ color: MUTED }}>和 S </span>
+        <span style={{ color: MUTED }}>{cp.sumS} </span>
         <span style={{ color: s ? HI : FG, fontWeight: 600 }}>{s}</span>
       </T>
       <T x={70} y={40} size={3} anchor="start" o={wires}>
-        <span style={{ color: MUTED }}>进位 C </span>
+        <span style={{ color: MUTED }}>{cp.carryC} </span>
         <span style={{ color: c ? HI : FG, fontWeight: 600 }}>{c}</span>
       </T>
     </>
@@ -230,6 +313,7 @@ const RX = [74, 62, 50, 38]
 const FX = 26
 
 function Ripple({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   // index 0 is the lowest bit (the rightmost column): 1111 + 0001
   const A = [1, 1, 1, 1]
   const B = [1, 0, 0, 0]
@@ -260,7 +344,7 @@ function Ripple({ t, b }: Pick<StageProps, "t" | "b">) {
         1
       </T>
       <T x={50} y={5.5} size={2.4} color={CUR} o={enter(t, b.carry, 0.4)}>
-        进位
+        {c.carry}
       </T>
       <Svg>
         <path d="M20 31.5 H80" stroke={LINE} strokeWidth={0.3} opacity={enter(t, b.carryL + 0.5, 0.4)} />
@@ -276,10 +360,10 @@ function Ripple({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={FX} y={47.5} size={2.8} weight={600} color={trace.power} o={over}>
-        溢出
+        {c.overflow}
       </T>
       <T x={62} y={47.5} size={2.8} color={MUTED} o={lost}>
-        只存四位，结果变成 0000
+        {c.onlyFour}
       </T>
     </>
   )
@@ -288,6 +372,7 @@ function Ripple({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── decoder ─────────────────────────────────────────────────────────────────
 
 function Decoder({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const seq = [2, 6, 3, 5]
   const times = [0, 1, 2, 3].map((i) => lerp(b.dec + 0.2, b.line, i / 3))
   let k = 0
@@ -313,7 +398,7 @@ function Decoder({ t, b }: Pick<StageProps, "t" | "b">) {
         ))}
       </Svg>
       <T x={47} y={28} size={3} weight={600} o={on}>
-        译码器
+        {c.decoder}
       </T>
       {bits.map((v, i) => (
         <T key={i} x={21} y={20 + i * 8} size={4} weight={600} anchor="end" color={v ? HI : MUTED} o={on} className="tabular">
@@ -321,7 +406,7 @@ function Decoder({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={17} y={10} size={2.4} color={MUTED} o={on}>
-        地址
+        {c.addr}
       </T>
       {Array.from({ length: 8 }, (_, i) => (
         <T key={i} x={86} y={oy(i) + 2} size={2.6} weight={i === sel ? 600 : 400} anchor="start" color={i === sel ? HI : MUTED} o={enter(t, b.decL + 0.3 + i * 0.05, 0.4)} className="tabular">
@@ -346,6 +431,7 @@ const SEGS: Record<string, [number, number, number, number]> = {
 const CODE = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"]
 
 function Seg({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const seq = [3, 7, 5, 2, 9, 0, 8]
   const k = Math.max(0, Math.floor((t - b.seg - 0.1) / 0.8)) % seq.length
   const d = seq[k]
@@ -354,7 +440,7 @@ function Seg({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={22} y={14} size={2.4} color={MUTED} o={on}>
-        四位输入
+        {c.fourIn}
       </T>
       {[3, 2, 1, 0].map((bit, i) => (
         <T key={bit} x={13 + i * 6.4} y={26} size={5} weight={600} color={(d >> bit) & 1 ? HI : MUTED} o={on} className="tabular">
@@ -371,7 +457,7 @@ function Seg({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={22} y={38} size={2.4} color={MUTED} o={lit}>
-        哪几段亮
+        {c.whichLit}
       </T>
       <T x={22} y={43} size={2.6} anchor="middle" weight={600} color={glow.red} o={lit} className="tabular">
         {CODE[d].split("").join(" ")}
@@ -383,6 +469,7 @@ function Seg({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── no memory ───────────────────────────────────────────────────────────────
 
 function Comb({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const seq = [5, 12, 9]
   const times = [0, 1, 2].map((i) => lerp(b.comb, b.mem - 0.4, i / 2))
   let k = 0
@@ -400,13 +487,13 @@ function Comb({ t, b }: Pick<StageProps, "t" | "b">) {
         <path d="M36.4 26.4 L38 28 L36.4 29.6 M72.4 26.4 L74 28 L72.4 29.6" stroke={HI} strokeWidth={0.4} opacity={on} />
       </Svg>
       <T x={50} y={28} size={3.2} weight={600} o={on}>
-        组合逻辑
+        {c.combLogic}
       </T>
       <T x={16} y={19} size={2.4} color={MUTED} o={on}>
-        输入
+        {c.input}
       </T>
       <T x={84} y={19} size={2.4} color={MUTED} o={on}>
-        输出
+        {c.output}
       </T>
       <T x={16} y={28} size={4.4} weight={600} color={HI} o={on * (1 - gone)} className="tabular">
         <M>{v.toString(2).padStart(4, "0")}</M>
@@ -421,7 +508,7 @@ function Comb({ t, b }: Pick<StageProps, "t" | "b">) {
         ?
       </T>
       <T x={50} y={42} size={3} weight={600} o={gone}>
-        输入撤掉，结果就没了
+        {c.noMem}
       </T>
     </>
   )
@@ -436,5 +523,6 @@ export const film: FilmDef = {
 }
 
 export default function CombinationalFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

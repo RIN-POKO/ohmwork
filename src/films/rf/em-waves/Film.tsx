@@ -1,7 +1,8 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, easeInOut, easeOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, easeInOut, easeOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { MUTED, Outro, riseOf, sinePath } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -9,6 +10,114 @@ import audio from "./audio.mp3"
 const VOLT = trace.voltage
 const AMP = trace.current
 const FG = "var(--foreground)"
+
+const COPY = {
+  zh: {
+    title: "电磁波",
+    subtitle: "信号离开导线之后",
+    wire: "导线",
+    air: "空中",
+    hint: "拖动下面的频率滑块，看波长怎么变",
+    antenna: "天线",
+    currentBackForth: "电流来回变化",
+    emWave: "电磁波",
+    speedKm: "每秒 30 万公里",
+    speedC: "光速",
+    wavelength: "波长",
+    freqHigher: "频率",
+    higher: "越高",
+    shorter: "越短",
+    antEqWl: "天线 ≈ 波长",
+    amTower: "中波电台 · 上百米",
+    boardAnt: "板上的天线",
+    spectrumSub: "无线电频谱：每一格是十倍频率",
+    bands: [
+      ["长波", "导航授时", "30 kHz"],
+      ["中波", "广播", "300 kHz"],
+      ["短波", "短波电台", "3 MHz"],
+      ["甚高频", "调频·对讲", "30 MHz"],
+      ["特高频", "手机·无线网", "300 MHz"],
+      ["超高频", "卫星·雷达", "3 GHz"],
+      ["极高频", "毫米波", "30 GHz"],
+    ] as [string, string, string][],
+    freqLow: "频率低",
+    farWall: "绕得远、能穿墙",
+    freqHigh: "频率高",
+    fastRate: "速率快",
+    blocked: "怕遮挡",
+    ismSub: "免执照 · ISM 频段",
+    ismCards: [
+      { head: "遥控器、门铃", len: "λ ≈ 69 cm" },
+      { head: "无线网、蓝牙", len: "λ ≈ 12 cm" },
+    ],
+  },
+  ja: {
+    title: "電磁波",
+    subtitle: "信号が導線を離れたあと",
+    wire: "導線",
+    air: "空間",
+    hint: "下の周波数スライダーを動かして波長の変わり方を見てみよう",
+    antenna: "アンテナ",
+    currentBackForth: "電流が往復変化",
+    emWave: "電磁波",
+    speedKm: "毎秒 30 万 km",
+    speedC: "光速",
+    wavelength: "波長",
+    freqHigher: "周波数",
+    higher: "が高いほど",
+    shorter: "は短い",
+    antEqWl: "アンテナ ≈ 波長",
+    amTower: "AM ラジオ塔 · 数百 m",
+    boardAnt: "基板上のアンテナ",
+    spectrumSub: "電波スペクトラム：1マスが10倍の周波数",
+    bands: [
+      ["長波", "航法・標準電波", "30 kHz"],
+      ["中波", "AM 放送", "300 kHz"],
+      ["短波", "短波放送", "3 MHz"],
+      ["VHF", "FM・無線機", "30 MHz"],
+      ["UHF", "携帯・Wi-Fi", "300 MHz"],
+      ["SHF", "衛星・レーダー", "3 GHz"],
+      ["EHF", "ミリ波", "30 GHz"],
+    ] as [string, string, string][],
+    freqLow: "低い周波数",
+    farWall: "回り込みやすく壁を通る",
+    freqHigh: "高い周波数",
+    fastRate: "高速通信",
+    blocked: "遮蔽物に弱い",
+    ismSub: "免許不要 · ISM バンド",
+    ismCards: [
+      { head: "リモコン・チャイム", len: "λ ≈ 69 cm" },
+      { head: "Wi-Fi・Bluetooth", len: "λ ≈ 12 cm" },
+    ],
+  },
+}
+
+const CAPTIONS_JA = [
+  "この課では電磁波を学びます。信号が導線を離れたあと空間をどう進むか見てみましょう。",
+  "電流が往復して変化するとエネルギーが外へ放たれ、電磁波になります。",
+  "電磁波はとても速く、毎秒30万km、つまり光の速さで進みます。",
+  "1回の振動で進む距離が波長です。",
+  "周波数が高いほど波長は短くなります。",
+  "2.45 GHz の Wi-Fi は、波長がわずか 12.2 cm です。",
+  "アンテナは波長と同程度の大きさが必要です。AM 放送は鉄塔、2.4 GHz ならわずか 3 cm です。",
+  "電波の周波数はいくつかの帯域に分けられ、それぞれ用途が決まっています。",
+  "周波数が低いと遠くまで回り込み壁も通りますが、高いと高速な代わりに遮蔽物に弱くなります。",
+  "免許不要で使える帯域もあります。たとえば 433 MHz や 2.4 GHz です。",
+  "下の周波数スライダーを動かして、波長がどう変わるか確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "この課では電磁波を学びます。信号が導線を離れたあと空間をどう進むか見てみましょう。",
+  shake: "電流が往復して変化するとエネルギーが外へ放たれ、電磁波になります。",
+  light: "電磁波はとても速く、毎秒30万km、つまり光の速さで進みます。",
+  wl: "1回の振動で進む距離が波長です。周波数が高いほど波長は短くなります。",
+  calc: "2.45 GHz の Wi-Fi は、波長がわずか 12.2 cm です。",
+  size: "アンテナは波長と同程度の大きさが必要です。AM 放送は鉄塔、2.4 GHz ならわずか 3 cm です。",
+  bands: "電波の周波数はいくつかの帯域に分けられ、それぞれ用途が決まっています。",
+  trade: "周波数が低いと遠くまで回り込み壁も通りますが、高いと高速な代わりに遮蔽物に弱くなります。",
+  ism: "免許不要で使える帯域もあります。たとえば 433 MHz や 2.4 GHz です。",
+  outro: "下の周波数スライダーを動かして、波長がどう変わるか確かめてみましょう。",
+}
 
 /*
  * 电磁波与无线电频谱, ~60 s. Scenes, each keyed to the words that introduce it:
@@ -19,6 +128,7 @@ const FG = "var(--foreground)"
  *   → licence-free bands → "drag the slider".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   // the old scene has faded out by the time the next line starts and the new one fades in from there,
   // so two scenes never sit on top of each other
@@ -40,10 +150,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={13} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          电磁波
+          {c.title}
         </T>
         <T x={50} y={22} size={3} color={MUTED} o={enter(t, b.intro + 1.1)} dy={rise(b.intro + 1.1, 1)}>
-          信号离开导线之后
+          {c.subtitle}
         </T>
         <Svg>
           <path d="M6 34 H30" opacity={enter(t, 0.6, 0.6)} />
@@ -55,10 +165,10 @@ function Stage({ t, b, still }: StageProps) {
           />
         </Svg>
         <T x={18} y={41} size={2.2} color={MUTED} o={enter(t, b.intro + 0.4)}>
-          导线
+          {c.wire}
         </T>
         <T x={62} y={41} size={2.2} color={MUTED} o={enter(t, b.intro + 2.2)}>
-          空中
+          {c.air}
         </T>
       </Scene>
 
@@ -94,7 +204,7 @@ function Stage({ t, b, still }: StageProps) {
         <Ism t={t} b={b} still={still} />
       </Scene>
 
-      <Outro t={t} b={b} still={still} hint="拖动下面的频率滑块，看波长怎么变" />
+      <Outro t={t} b={b} still={still} hint={c.hint} />
     </>
   )
 }
@@ -102,6 +212,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── an antenna throws the field out ──────────────────────────────────────────
 
 function Shake({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const cx = 22
   const cy = 28
@@ -137,13 +248,13 @@ function Shake({ t, b, still }: StageProps) {
         {rings}
       </Svg>
       <T x={cx} y={cy + 23} size={2.4} color={MUTED} o={flow}>
-        天线
+        {c.antenna}
       </T>
       <T x={cx} y={cy - 19} size={2.6} color={AMP} o={enter(t, b.shk)} dy={rise(b.shk, 1)}>
-        电流来回变化
+        {c.currentBackForth}
       </T>
       <T x={62} y={10} size={3.4} weight={600} o={enter(t, b.emw)} dy={rise(b.emw, 1)}>
-        电磁波
+        {c.emWave}
       </T>
     </>
   )
@@ -152,6 +263,7 @@ function Shake({ t, b, still }: StageProps) {
 // ── the speed of light ───────────────────────────────────────────────────────
 
 function Light({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const lane = 16
   const front = still ? 0.5 : ((t - b.fast) / 1.4) % 1
@@ -171,10 +283,10 @@ function Light({ t, b, still }: StageProps) {
         {still && <circle cx={60} cy={lane + 9} r={1.3} fill={FG} stroke="none" opacity={enter(t, b.fast)} />}
       </Svg>
       <T x={50} y={35} size={5.6} weight={600} o={enter(t, b.fast - 0.1)} dy={rise(b.fast - 0.1, 1)} className="tabular">
-        每秒 30 万公里
+        {c.speedKm}
       </T>
       <T x={50} y={45} size={3.6} color={MUTED} o={enter(t, b.lightc)} dy={rise(b.lightc, 1)}>
-        光速 <V c={VOLT}>c</V> <M>≈ 3×10⁸ m/s</M>
+        {c.speedC} <V c={VOLT}>c</V> <M>≈ 3×10⁸ m/s</M>
       </T>
     </>
   )
@@ -183,6 +295,7 @@ function Light({ t, b, still }: StageProps) {
 // ── wavelength ───────────────────────────────────────────────────────────────
 
 function Wavelength({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const lam = glide(t, b.hi, 20, 10, b.short - b.hi + 0.3)
   const phase = still ? 0 : t * 0.3
@@ -204,13 +317,13 @@ function Wavelength({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={xc + lam / 2} y={y - amp - 8.4} size={3} color={VOLT} o={br}>
-        波长 <V>λ</V>
+        {c.wavelength} <V>λ</V>
       </T>
       <T x={30} y={46} size={4} color={AMP} weight={600} o={f} dy={rise(b.hi, 1)}>
-        频率 <V>f</V> 越高
+        {c.freqHigher} <V>f</V> {c.higher}
       </T>
       <T x={70} y={46} size={4} color={VOLT} weight={600} o={l} dy={rise(b.short - 0.3, 1)}>
-        波长 <V>λ</V> 越短
+        {c.wavelength} <V>λ</V> {c.shorter}
       </T>
     </>
   )
@@ -248,6 +361,7 @@ function Calc({ t, b, still }: StageProps) {
 // ── antenna size follows wavelength ──────────────────────────────────────────
 
 function Sizes({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const head = enter(t, b.size + 0.7, 0.5)
   // the tower draws from "中波电台", the board antenna from "二点四吉赫"
@@ -269,7 +383,7 @@ function Sizes({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={lerp(24, 8, move)} size={lerp(5.4, 2.8, move)} weight={600} color={move > 0.5 ? MUTED : undefined} o={head} dy={rise(b.size + 0.7, 1.2)}>
-        天线 ≈ 波长
+        {c.antEqWl}
       </T>
       <Svg>
         <Draw d={legs} p={tower} />
@@ -284,13 +398,13 @@ function Sizes({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={tx} y={50} size={2.6} color={MUTED} o={enter(t, b.tower - 0.2)}>
-        中波电台 · 上百米
+        {c.amTower}
       </T>
       <T x={71} y={50} size={2.6} color={MUTED} o={enter(t, b.chip - 0.4)}>
         <M>2.4 GHz</M> · <M>3 cm</M>
       </T>
       <T x={71} y={28} size={2.6} color={MUTED} o={chip}>
-        板上的天线
+        {c.boardAnt}
       </T>
     </>
   )
@@ -298,17 +412,8 @@ function Sizes({ t, b, still }: StageProps) {
 
 // ── the spectrum ─────────────────────────────────────────────────────────────
 
-const BANDS: [string, string, string][] = [
-  ["长波", "导航授时", "30 kHz"],
-  ["中波", "广播", "300 kHz"],
-  ["短波", "短波电台", "3 MHz"],
-  ["甚高频", "调频·对讲", "30 MHz"],
-  ["特高频", "手机·无线网", "300 MHz"],
-  ["超高频", "卫星·雷达", "3 GHz"],
-  ["极高频", "毫米波", "30 GHz"],
-]
-
 function Bands({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const x0 = 6
   const w = 88 / 7
@@ -319,11 +424,11 @@ function Bands({ t, b, still }: StageProps) {
         300 GHz
       </T>
       <T x={50} y={9} size={3} color={MUTED} o={enter(t, b.bands)} dy={rise(b.bands, 1)}>
-        无线电频谱：每一格是十倍频率
+        {c.spectrumSub}
       </T>
       <Svg>
         <Draw d={`M${x0} 38 H${x0 + 88}`} p={axis} strokeWidth={0.25} />
-        {BANDS.map(([, , ], i) => {
+        {c.bands.map(([, , ], i) => {
           const o = enter(t, b.bands + 0.3 + i * 0.12, 0.4)
           return (
             <g key={i} opacity={o}>
@@ -332,7 +437,7 @@ function Bands({ t, b, still }: StageProps) {
           )
         })}
       </Svg>
-      {BANDS.map(([name, use, edge], i) => {
+      {c.bands.map(([name, use, edge], i) => {
         const o = enter(t, b.seg + i * 0.2, 0.4)
         const cx = x0 + (i + 0.5) * w
         return (
@@ -356,6 +461,7 @@ function Bands({ t, b, still }: StageProps) {
 // ── low frequencies go around, high ones are blocked ─────────────────────────
 
 function Trade({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const rows = [
     { y: 18, lam: 26, at: b.trade, pass: 0.85 },
@@ -381,19 +487,19 @@ function Trade({ t, b, still }: StageProps) {
         })}
       </Svg>
       <T x={6} y={5.5} size={3} anchor="start" weight={600} color={VOLT} o={enter(t, b.low)} dy={rise(b.low, 1)}>
-        频率低
+        {c.freqLow}
       </T>
       <T x={86} y={5.5} size={2.8} anchor="end" color={MUTED} o={enter(t, b.far)}>
-        绕得远、能穿墙
+        {c.farWall}
       </T>
       <T x={6} y={27.5} size={3} anchor="start" weight={600} color={AMP} o={enter(t, b.high)} dy={rise(b.high, 1)}>
-        频率高
+        {c.freqHigh}
       </T>
       <T x={86} y={27.5} size={2.8} anchor="end" color={MUTED} o={enter(t, b.bandw)}>
-        速率快
+        {c.fastRate}
       </T>
       <T x={86} y={51.5} size={2.8} anchor="end" color={MUTED} o={enter(t, b.block)}>
-        怕遮挡
+        {c.blocked}
       </T>
     </>
   )
@@ -410,15 +516,16 @@ const CHIPS: [string, number][] = [
 ]
 
 function Ism({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const cards = [
-    { cx: 30, at: b.f433, lam: 28, ph: 0.35, head: "遥控器、门铃", len: "λ ≈ 69 cm" },
-    { cx: 70, at: b.f24, lam: 5, ph: 1.2, head: "无线网、蓝牙", len: "λ ≈ 12 cm" },
+    { cx: 30, at: b.f433, lam: 28, ph: 0.35, ...c.ismCards[0] },
+    { cx: 70, at: b.f24, lam: 5, ph: 1.2, ...c.ismCards[1] },
   ]
   return (
     <>
       <T x={50} y={7} size={3} color={MUTED} o={enter(t, b.ism + 0.2)} dy={rise(b.ism + 0.2, 1)}>
-        免执照 · ISM 频段
+        {c.ismSub}
       </T>
       {CHIPS.map(([s, x], i) => {
         const hi = (x === 30 ? enter(t, b.f433 - 0.1, 0.3) : x === 70 ? enter(t, b.f24 - 0.1, 0.3) : 0) as number
@@ -459,5 +566,6 @@ export const film: FilmDef = {
 }
 
 export default function EmWavesFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

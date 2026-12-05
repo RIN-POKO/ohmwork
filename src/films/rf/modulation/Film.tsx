@@ -1,7 +1,8 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, V, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, V, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { MUTED, Outro, hash, riseOf, sinePath } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -10,6 +11,115 @@ const VOLT = trace.voltage
 const AMP = trace.current
 const PH = trace.second
 const TAU = Math.PI * 2
+
+const COPY = {
+  zh: {
+    filmTitle: "调制：把信息装上载波",
+    title: "调制",
+    subtitle: "把信息装到载波上",
+    lowFreqInfo: "低频的信息",
+    highFreqEm: "高频的电磁波",
+    hint: "在实验台里切换调制方式，看每种波形",
+    whyHead: "1 kHz 信号直接发成电磁波",
+    wavelength: "波长",
+    whySub: "四分之一波长的天线要",
+    highCarrier: "高频的载波",
+    amp: "幅度",
+    freq: "频率",
+    phase: "相位",
+    info: "信息",
+    carrier: "载波",
+    amDesc: "调幅：幅度跟着信息变",
+    fmDesc: "调频：频率跟着信息变",
+    fmDense: "信息大，波变密；信息小，波变疏",
+    amEnv: "蓝色虚线：包络",
+    bits: "比特",
+    digNames: ["开关载波", "换频率", "翻相位"],
+    lenAmp: "长度 = 幅度",
+    dirPhase: "方向 = 相位",
+    pts4: "4 个点",
+    bits2: "2 比特",
+    pts16: "16 个点",
+    bits4: "4 比特",
+    oneSymbol: "每个点 = 一个符号",
+    qpskBits: "QPSK · 2 比特",
+    qamBits: "16-QAM · 4 比特",
+    stillClear: "还分得清",
+    crowdedWrong: "挤在一起，认错",
+    bw2: "带宽 ×2",
+    rate2: "速率 ×2",
+    snr2: "信噪比 ×2",
+    rate10: "速率 +10%",
+    bwCheap: "加带宽更划算",
+  },
+  ja: {
+    filmTitle: "変調：情報を搬送波に乗せる",
+    title: "変調",
+    subtitle: "情報を搬送波に乗せる",
+    lowFreqInfo: "低周波の情報",
+    highFreqEm: "高周波の電磁波",
+    hint: "実験ベンチで変調方式を切り替えて各波形を見てみよう",
+    whyHead: "1 kHz 信号をそのまま電磁波として送ると",
+    wavelength: "波長",
+    whySub: "1/4 波長アンテナの長さは",
+    highCarrier: "高周波の搬送波",
+    amp: "振幅",
+    freq: "周波数",
+    phase: "位相",
+    info: "情報",
+    carrier: "搬送波",
+    amDesc: "AM（振幅変調）：振幅が情報に合わせて変化",
+    fmDesc: "FM（周波数変調）：周波数が情報に合わせて変化",
+    fmDense: "情報が大きいと波が密に、小さいと疎になる",
+    amEnv: "青い破線：包絡線",
+    bits: "ビット",
+    digNames: ["搬送波のオンオフ", "周波数を切り替え", "位相を反転"],
+    lenAmp: "長さ = 振幅",
+    dirPhase: "向き = 位相",
+    pts4: "4 点",
+    bits2: "2 ビット",
+    pts16: "16 点",
+    bits4: "4 ビット",
+    oneSymbol: "各点 = 1 シンボル",
+    qpskBits: "QPSK · 2 ビット",
+    qamBits: "16-QAM · 4 ビット",
+    stillClear: "まだ見分けられる",
+    crowdedWrong: "重なって誤判定",
+    bw2: "帯域幅 ×2",
+    rate2: "速度 ×2",
+    snr2: "SNR ×2",
+    rate10: "速度 +10%",
+    bwCheap: "帯域幅を広げる方が効率的",
+  },
+}
+
+const CAPTIONS_JA = [
+  "この課では変調を学びます。低周波の情報を高周波の電磁波にどう乗せるか見てみましょう。",
+  "1 kHz の音声信号をそのまま電磁波として送ると波長は 300 km にもなり、アンテナは作れません。",
+  "そこで高周波の搬送波に低周波の情報を運ばせます。",
+  "正弦波で変えられるパラメータは、振幅・周波数・位相の3つだけです。",
+  "振幅を変えるのが AM（振幅変調）で、搬送波の包絡線が情報に合わせて変化します。",
+  "周波数を変えるのが FM（周波数変調）で、振幅は一定のまま情報は波の疎密に込められます。",
+  "デジタル信号も同じです。搬送波のオンオフ、周波数の切り替え、位相の反転で行います。",
+  "振幅と位相を同時に変えれば、1つのシンボルに何ビットも詰め込めます。",
+  "点を密に並べるほど高速になりますが、ノイズが増えると誤判定しやすくなります。",
+  "通信速度の上限は帯域幅と SNR で決まり、帯域幅を広げる方がずっと効率的です。",
+  "下の実験ベンチで変調方式を切り替えて、それぞれの波形を確かめてみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "この課では変調を学びます。低周波の情報を高周波の電磁波にどう乗せるか見てみましょう。",
+  why: "1 kHz の音声信号をそのまま電磁波として送ると波長は 300 km にもなり、アンテナは作れません。",
+  carrier: "そこで高周波の搬送波に低周波の情報を運ばせます。",
+  three: "正弦波で変えられるパラメータは、振幅・周波数・位相の3つだけです。",
+  am: "振幅を変えるのが AM（振幅変調）で、搬送波の包絡線が情報に合わせて変化します。",
+  fm: "周波数を変えるのが FM（周波数変調）で、振幅は一定のまま情報は波の疎密に込められます。",
+  dig: "デジタル信号も同じです。搬送波のオンオフ、周波数の切り替え、位相の反転で行います。",
+  qam: "振幅と位相を同時に変えれば、1つのシンボルに何ビットも詰め込めます。",
+  noise: "点を密に並べるほど高速になりますが、ノイズが増えると誤判定しやすくなります。",
+  shannon: "通信速度の上限は帯域幅と SNR で決まり、帯域幅を広げる方がずっと効率的です。",
+  outro: "下の実験ベンチで変調方式を切り替えて、それぞれの波形を確かめてみましょう。",
+}
 
 /*
  * 调制, ~60 s. Scenes, each keyed to the words that introduce it:
@@ -21,6 +131,7 @@ const TAU = Math.PI * 2
  * Colours: information blue, the modulated wave orange, the bare carrier grey.
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   // the old scene has faded out by the time the next line starts and the new one fades in from there,
   // so two scenes never sit on top of each other
@@ -41,10 +152,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={13} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          调制
+          {c.title}
         </T>
         <T x={50} y={22} size={3} color={MUTED} o={enter(t, b.intro + 1.1)} dy={rise(b.intro + 1.1, 1)}>
-          把信息装到载波上
+          {c.subtitle}
         </T>
         <Svg>
           <path d={sinePath(6, 44, 35, 4, 19, still ? 0 : t * 0.2)} stroke={AMP} strokeWidth={0.45} opacity={enter(t, b.intro + 0.6, 0.6)} />
@@ -52,10 +163,10 @@ function Stage({ t, b, still }: StageProps) {
           <Draw d="M46.5 35 H53.5 M51.8 33.4 L53.5 35 L51.8 36.6" p={enter(t, b.intro + 3.6, 0.5)} strokeWidth={0.4} />
         </Svg>
         <T x={25} y={43} size={2.6} color={AMP} o={enter(t, b.intro + 0.8)}>
-          低频的信息
+          {c.lowFreqInfo}
         </T>
         <T x={75} y={43} size={2.6} color={VOLT} o={enter(t, b.intro + 2.8)}>
-          高频的电磁波
+          {c.highFreqEm}
         </T>
       </Scene>
 
@@ -87,7 +198,7 @@ function Stage({ t, b, still }: StageProps) {
         <Shannon t={t} b={b} still={still} />
       </Scene>
 
-      <Outro t={t} b={b} still={still} hint="在实验台里切换调制方式，看每种波形" />
+      <Outro t={t} b={b} still={still} hint={c.hint} />
     </>
   )
 }
@@ -95,12 +206,13 @@ function Stage({ t, b, still }: StageProps) {
 // ── why not send it directly ─────────────────────────────────────────────────
 
 function Why({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const y = 26
   return (
     <>
       <T x={50} y={9} size={3.4} weight={500} color={AMP} o={enter(t, b.why, 0.5)} dy={rise(b.why, 1)}>
-        1 kHz 信号直接发成电磁波
+        {c.whyHead}
       </T>
       <Svg>
         <path d={sinePath(8, 92, y, 6, 84, still ? 0 : t * 0.08)} stroke={AMP} strokeWidth={0.45} opacity={enter(t, b.why, 0.6)} />
@@ -109,10 +221,10 @@ function Why({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={50} y={44.5} size={4.4} weight={600} color={VOLT} o={enter(t, b.long)} dy={rise(b.long, 1)}>
-        波长 <M>300 km</M>
+        {c.wavelength} <M>300 km</M>
       </T>
       <T x={50} y={50.2} size={2.8} color={MUTED} o={enter(t, b.nomake)} dy={rise(b.nomake, 1)}>
-        四分之一波长的天线要 <M>75 km</M>
+        {c.whySub} <M>75 km</M>
       </T>
     </>
   )
@@ -121,6 +233,7 @@ function Why({ t, b, still }: StageProps) {
 // ── the carrier carries ──────────────────────────────────────────────────────
 
 function Carrier({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const y = 34
   const carry = enter(t, b.info, 0.6)
@@ -132,10 +245,10 @@ function Carrier({ t, b, still }: StageProps) {
         <path d="M50 20 V28" strokeWidth={0.3} strokeDasharray="0.8 1" opacity={carry} />
       </Svg>
       <T x={6} y={y + 10} size={2.8} anchor="start" color={MUTED} o={enter(t, b.car)} dy={rise(b.car, 1)}>
-        高频的载波
+        {c.highCarrier}
       </T>
       <T x={6} y={5.5} size={2.8} anchor="start" color={AMP} o={carry} dy={rise(b.info, 1)}>
-        低频的信息
+        {c.lowFreqInfo}
       </T>
     </>
   )
@@ -144,16 +257,17 @@ function Carrier({ t, b, still }: StageProps) {
 // ── three knobs ──────────────────────────────────────────────────────────────
 
 function Three({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
-  const piece = (at: number, c: string, letter: string, word: string) => (
+  const piece = (at: number, color: string, letter: string, word: string) => (
     <span className="relative">
       <span style={{ opacity: 0.22 + 0.78 * enter(t, at) }}>
-        <V c={c}>{letter}</V>
+        <V c={color}>{letter}</V>
       </span>
       <span
         data-film-text=""
         className="absolute whitespace-nowrap"
-        style={{ opacity: enter(t, at), top: "100%", marginTop: "0.45em", left: "50%", transform: "translateX(-50%)", fontSize: "max(12px, 0.36em)", color: c, fontFamily: "var(--font-sans, inherit)", fontStyle: "normal" }}
+        style={{ opacity: enter(t, at), top: "100%", marginTop: "0.45em", left: "50%", transform: "translateX(-50%)", fontSize: "max(12px, 0.36em)", color, fontFamily: "var(--font-sans, inherit)", fontStyle: "normal" }}
       >
         {word}
       </span>
@@ -173,12 +287,12 @@ function Three({ t, b, still }: StageProps) {
           <M>(</M>
           <V>t</V>
           <M>) =</M>
-          {piece(b.amp, VOLT, "A", "幅度")}
+          {piece(b.amp, VOLT, "A", c.amp)}
           <M>cos(2π</M>
-          {piece(b.freq, PH, "f", "频率")}
+          {piece(b.freq, PH, "f", c.freq)}
           <V>t</V>
           <M>+</M>
-          {piece(b.phase, trace.third, "φ", "相位")}
+          {piece(b.phase, trace.third, "φ", c.phase)}
           <M>)</M>
         </span>
       </T>
@@ -199,6 +313,7 @@ function Three({ t, b, still }: StageProps) {
 const LAMC = 3.2
 
 function Rows({ t, b, still, mode }: StageProps & { mode: "am" | "fm" }) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const start = mode === "am" ? b.am + 0.3 : b.fm
   const res = mode === "am" ? b.amw : b.fmw
@@ -234,22 +349,22 @@ function Rows({ t, b, still, mode }: StageProps & { mode: "am" | "fm" }) {
         )}
       </Svg>
       <T x={6} y={4} size={2.4} anchor="start" color={AMP} o={enter(t, start, 0.5)}>
-        信息
+        {c.info}
       </T>
       <T x={6} y={19.5} size={2.4} anchor="start" color={MUTED} o={enter(t, start + 0.2, 0.5)}>
-        载波
+        {c.carrier}
       </T>
       <T x={6} y={34.5} size={2.4} anchor="start" weight={600} color={VOLT} o={enter(t, res, 0.5)} dy={rise(res, 1)}>
-        {mode === "am" ? "调幅：幅度跟着信息变" : "调频：频率跟着信息变"}
+        {mode === "am" ? c.amDesc : c.fmDesc}
       </T>
       {mode === "fm" && (
         <T x={50} y={51.5} size={2.6} color={MUTED} o={enter(t, b.dense - 0.8)} dy={rise(b.dense - 0.8, 1)}>
-          信息大，波变密；信息小，波变疏
+          {c.fmDense}
         </T>
       )}
       {mode === "am" && (
         <T x={94} y={34.5} size={2.4} anchor="end" color={AMP} o={enter(t, b.env)} dy={rise(b.env, 1)}>
-          蓝色虚线：包络
+          {c.amEnv}
         </T>
       )}
     </>
@@ -261,13 +376,14 @@ function Rows({ t, b, still, mode }: StageProps & { mode: "am" | "fm" }) {
 const BITS = [1, 0, 1, 1, 0, 1, 0, 0]
 
 function Digital({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const x0 = 24
   const bw = 8.75
   const k = still ? 0 : t
   const rows = [
-    { y: 25, at: b.ask, name: "开关载波", abbr: "ASK" },
-    { y: 36.5, at: b.fsk, name: "换频率", abbr: "FSK" },
-    { y: 48, at: b.psk, name: "翻相位", abbr: "PSK" },
+    { y: 25, at: b.ask, name: c.digNames[0], abbr: "ASK" },
+    { y: 36.5, at: b.fsk, name: c.digNames[1], abbr: "FSK" },
+    { y: 48, at: b.psk, name: c.digNames[2], abbr: "PSK" },
   ]
   const seg = (row: number) => {
     const pts: string[] = []
@@ -287,7 +403,7 @@ function Digital({ t, b, still }: StageProps) {
   return (
     <>
       <T x={4} y={9} size={2.4} anchor="start" color={MUTED} o={enter(t, b.dig, 0.5)}>
-        比特
+        {c.bits}
       </T>
       <Svg>
         {BITS.map((_, i) => (
@@ -333,6 +449,7 @@ function Plane({ cx, cy, r, o }: { cx: number; cy: number; r: number; o: number 
 }
 
 function Qam({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const cx = 34
   const cy = 28
@@ -362,25 +479,25 @@ function Qam({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={78} y={20} size={3.4} weight={500} color={VOLT} o={vec * enter(t, b.qam, 0.5)} dy={rise(b.qam, 1)}>
-        长度 = 幅度
+        {c.lenAmp}
       </T>
       <T x={78} y={30} size={3.4} weight={500} color={PH} o={vec * enter(t, b.qam + 0.3, 0.5)} dy={rise(b.qam + 0.3, 1)}>
-        方向 = 相位
+        {c.dirPhase}
       </T>
       <T x={78} y={19} size={2.8} color={MUTED} o={q4}>
-        4 个点
+        {c.pts4}
       </T>
       <T x={78} y={28} size={5.4} weight={600} o={q4} className="tabular">
-        2 比特
+        {c.bits2}
       </T>
       <T x={78} y={19} size={2.8} color={MUTED} o={q16}>
-        16 个点
+        {c.pts16}
       </T>
       <T x={78} y={28} size={5.4} weight={600} o={q16} className="tabular">
-        4 比特
+        {c.bits4}
       </T>
       <T x={78} y={38} size={2.6} color={MUTED} o={enter(t, b.sym + 0.2) * (1 - vec)}>
-        每个点 = 一个符号
+        {c.oneSymbol}
       </T>
     </>
   )
@@ -401,6 +518,7 @@ function Cloud({ cx, cy, sigma, seed, o }: { cx: number; cy: number; sigma: numb
 }
 
 function Noise({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const sigma = glide(t, b.noisy, 0, 4.6, 1.6)
   const nOn = enter(t, b.noisy - 0.1, 0.4)
@@ -431,16 +549,16 @@ function Noise({ t, b, still }: StageProps) {
         )}
       </Svg>
       <T x={L.cx} y={8} size={3} weight={500} o={left} dy={rise(b.noise, 1)}>
-        QPSK · 2 比特
+        {c.qpskBits}
       </T>
       <T x={Rr.cx} y={8} size={3} weight={500} o={right} dy={rise(b.denser, 1)}>
-        16-QAM · 4 比特
+        {c.qamBits}
       </T>
       <T x={L.cx} y={51} size={2.8} color={trace.good} o={enter(t, b.wrong - 0.2)}>
-        还分得清
+        {c.stillClear}
       </T>
       <T x={Rr.cx} y={51} size={2.8} weight={600} color={trace.power} o={enter(t, b.wrong)} dy={rise(b.wrong, 1)}>
-        挤在一起，认错
+        {c.crowdedWrong}
       </T>
     </>
   )
@@ -449,6 +567,7 @@ function Noise({ t, b, still }: StageProps) {
 // ── Shannon ──────────────────────────────────────────────────────────────────
 
 function Shannon({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseOf(t, still)
   const bw = enter(t, b.bw, 0.5)
   const snr = enter(t, b.snr, 0.5)
@@ -456,8 +575,8 @@ function Shannon({ t, b, still }: StageProps) {
   const grow = (at: number) => enter(t, at + 0.2, 0.9)
   const base = 45
   const groups = [
-    { x: 27, at: b.bw, h2: 20, label: "带宽 ×2", out: "速率 ×2", c: trace.good },
-    { x: 73, at: b.snr, h2: 11, label: "信噪比 ×2", out: "速率 +10%", c: MUTED },
+    { x: 27, at: b.bw, h2: 20, label: c.bw2, out: c.rate2, c: trace.good },
+    { x: 73, at: b.snr, h2: 11, label: c.snr2, out: c.rate10, c: MUTED },
   ]
   return (
     <>
@@ -501,7 +620,7 @@ function Shannon({ t, b, still }: StageProps) {
         </React.Fragment>
       ))}
       <T x={50} y={22} size={2.4} weight={600} color={trace.good} o={cheap} dy={rise(b.cheap, 1)}>
-        加带宽更划算
+        {c.bwCheap}
       </T>
     </>
   )
@@ -516,5 +635,6 @@ export const film: FilmDef = {
 }
 
 export default function ModulationFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.filmTitle, CAPTIONS_JA, LINES_JA)} />
 }

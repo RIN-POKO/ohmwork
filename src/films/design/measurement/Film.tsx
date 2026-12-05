@@ -1,9 +1,122 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, BatteryV, Box, Check, GOOD, MUTED, POWER, VOLT, zig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "仪器与调试",
+    heroSub: "让你看见电，再告诉你先看哪里",
+    tryIt: "动手试试",
+    dragHint: "切换下面万用表的档位，看表笔该接在哪儿",
+    dmmOne: "万用表：一个数",
+    scopeLine: "示波器：一条随时间变化的线",
+    meterHeadings: ["量电压：表并联在两点上", "量电流：把回路断开，表串进去", "电流档去量电压：电源被短路"],
+    battery: "电池",
+    resistor: "电阻",
+    short: "短路",
+    lowR: "内阻很小：几乎是一根导线",
+    mostUsed: "不用断开电路，用得最多",
+    gap: "断口",
+    knobs: ["时基", "档位", "触发"],
+    timeArrow: "时间 →",
+    voltArrow: "↑ 电压",
+    threeKnobs: "三组旋钮",
+    fiveDivs: "一个周期 5 格",
+    perDiv: "200 μs / 格",
+    calcFreq: "5 × 200 μs = 1 ms，即 1 kHz",
+    trigLevel: "触发电平",
+    probe: "探头",
+    shortGnd: "接地夹线短",
+    longGnd: "线长：边沿多出振铃",
+    ringing: "振铃",
+    lanes: ["时钟", "数据", "片选"],
+    logicTitle: "逻辑分析仪：只分高低，多路同时录",
+    decode: "解码",
+    orderSteps: [
+      ["电压", "稳压器没输出"],
+      ["电流", "短路或焊反"],
+      ["复位", "一直被拉低"],
+      ["时钟", "晶振没起振"],
+      ["下载口", "线序接错"],
+      ["焊接", "虚焊、连锡"],
+    ],
+    orderTitle: "不工作，先电源，后信号",
+    powerFirst: "先电源",
+  },
+  ja: {
+    title: "計測器とデバッグ",
+    heroSub: "電気を見えるようにし、どこから見るかを決める",
+    tryIt: "試してみよう",
+    dragHint: "下のマルチメータのレンジを切り替えて、プローブをどこに当てるか見てみましょう",
+    dmmOne: "マルチメータ：1 つの数値",
+    scopeLine: "オシロスコープ：時間で変わる波形",
+    meterHeadings: ["電圧測定：2 点間に並列につなぐ", "電流測定：ループを切り直列につなぐ", "電流レンジで電圧測定：電源がショート"],
+    battery: "電池",
+    resistor: "抵抗",
+    short: "ショート",
+    lowR: "内部抵抗が極小：ほぼ導線と同じ",
+    mostUsed: "回路を切らずに済み、最もよく使う",
+    gap: "切断箇所",
+    knobs: ["時間軸", "垂直レンジ", "トリガ"],
+    timeArrow: "時間 →",
+    voltArrow: "↑ 電圧",
+    threeKnobs: "3 つのつまみ",
+    fiveDivs: "1 周期 5 目盛り",
+    perDiv: "200 μs / div",
+    calcFreq: "5 × 200 μs = 1 ms、すなわち 1 kHz",
+    trigLevel: "トリガレベル",
+    probe: "プローブ",
+    shortGnd: "GND リードが短い",
+    longGnd: "リードが長い：エッジにリンギング",
+    ringing: "リンギング",
+    lanes: ["クロック", "データ", "CS"],
+    logicTitle: "ロジックアナライザ：High/Low で多チャンネル同時記録",
+    decode: "デコード",
+    orderSteps: [
+      ["電圧", "レギュレータ無出力"],
+      ["電流", "ショート・逆実装"],
+      ["リセット", "Low に引かれたまま"],
+      ["クロック", "水晶が発振せず"],
+      ["書込口", "配線順の間違い"],
+      ["はんだ", "未はんだ・ブリッジ"],
+    ],
+    orderTitle: "動かないときは、まず電源、次に信号",
+    powerFirst: "まず電源",
+  },
+}
+
+const CAPTIONS_JA = [
+  "基板に初めて電源を入れた瞬間から完璧に動くことは、めったにありません。",
+  "デバッグには計測器と手順の両方が必要です。",
+  "マルチメータで電圧を測るときは、回路を切らずに 2 点間へ並列につなぎます。",
+  "電流を測るときはループを一度切り、テスタを直列に入れます。",
+  "電流レンジは内部抵抗が極小なので、それで電圧を測ると電源をショートさせます。",
+  "オシロスコープは時間に対する電圧を描きます。横軸が時間、縦軸が電圧です。",
+  "3 つのつまみ：時間軸が横、垂直レンジが縦、トリガが波形を止めます。",
+  "目盛りを数えて読みます。1 周期 5 目盛りで 200 μs/div なら、周波数は 1 kHz です。",
+  "プローブは ×10 にし、GND リードは短くします。長いとリンギングが増えます。",
+  "通信バスのデバッグにはロジックアナライザを使います。多チャンネルを同時に録り、バイト列へデコードできます。",
+  "まず電源、次に信号の順で追います：電圧、電流、リセット、クロック、書き込み口、はんだ付け。",
+  "まずは下のマルチメータでレンジを切り替え、プローブの当て方を確認してみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "基板に初めて電源を入れた瞬間から完璧に動くことは、めったにありません。デバッグには計測器と手順の両方が必要です。",
+  vmeas: "マルチメータで電圧を測るときは、回路を切らずに 2 点間へ並列につなぎます。",
+  amps: "電流を測るときはループを一度切り、テスタを直列に入れます。",
+  short: "電流レンジは内部抵抗が極小なので、それで電圧を測ると電源をショートさせます。",
+  scope: "オシロスコープは時間に対する電圧を描きます。横軸が時間、縦軸が電圧です。",
+  knobs: "3 つのつまみ：時間軸が横、垂直レンジが縦、トリガが波形を止めます。",
+  read: "目盛りを数えて読みます。1 周期 5 目盛りで 200 μs/div なら、周波数は 1 kHz です。",
+  probe: "プローブは ×10 にし、GND リードは短くします。長いとリンギングが増えます。",
+  logic: "通信バスのデバッグにはロジックアナライザを使います。多チャンネルを同時に録り、バイト列へデコードできます。",
+  order: "まず電源、次に信号の順で追います：電圧、電流、リセット、クロック、書き込み口、はんだ付け。",
+  outro: "まずは下のマルチメータでレンジを切り替え、プローブの当て方を確認してみましょう。",
+}
 
 /*
  * 仪器与调试, ~65 s.
@@ -14,6 +127,7 @@ import audio from "./audio.mp3"
  */
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -31,10 +145,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title} dy={lift(b.vmeas - 0.45)}>
         <T x={50} y={11} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          仪器与调试
+          {c.title}
         </T>
         <T x={50} y={19} size={2.8} color={MUTED} o={enter(t, b.intro + 0.9)} dy={rise(b.intro + 0.9, 1)}>
-          让你看见电，再告诉你先看哪里
+          {c.heroSub}
         </T>
         <Teaser t={t} b={b} />
       </Scene>
@@ -61,10 +175,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.try)} dy={rise(b.try, 1)}>
-          切换下面万用表的档位，看表笔该接在哪儿
+          {c.dragHint}
         </T>
         <Svg>
           <g opacity={enter(t, b.try + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -79,6 +193,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Teaser({ t, b }: Pick<StageProps, "t" | "b">) {
+  const cp = useCopy(COPY)
   const a = enter(t, b.intro + 2.8, 0.7)
   const c = enter(t, b.intro + 4.4, 0.7)
   const wave = "M54 36 V30 H60 V36 H66 V30 H72 V36 H78 V30 H84 V36"
@@ -99,10 +214,10 @@ function Teaser({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>3.30</M>
       </T>
       <T x={28} y={47.4} size={2.3} color={MUTED} o={a}>
-        万用表：一个数
+        {cp.dmmOne}
       </T>
       <T x={78} y={47.4} size={2.3} color={MUTED} o={c}>
-        示波器：一条随时间变化的线
+        {cp.scopeLine}
       </T>
     </>
   )
@@ -116,6 +231,7 @@ const TOP = 20
 const BOT = 44
 
 function Meter({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const loop = enter(t, b.vmeas - 0.1, 0.8)
   const vOn = Math.min(enter(t, b.mm, 0.5), 1 - enter(t, b.amps - 0.2, 0.4))
   const probes = enter(t, b.par - 0.2, 0.6)
@@ -128,7 +244,7 @@ function Meter({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={9} size={2.8} weight={600} color={heading === 2 ? POWER : undefined} o={1}>
-        {["量电压：表并联在两点上", "量电流：把回路断开，表串进去", "电流档去量电压：电源被短路"][heading]}
+        {c.meterHeadings[heading]}
       </T>
       <Svg>
         {/* the loop: battery on the left, a resistor on the right */}
@@ -161,10 +277,10 @@ function Meter({ t, b, still }: StageProps) {
         {sOn > 0.01 && !still && <circle cx={lerp(RX, mx - 5, (t * 1.6) % 1)} cy={lerp(28, 30, (t * 1.6) % 1)} r={0.6} fill={POWER} stroke="none" opacity={sOn} />}
       </Svg>
       <T x={LX - 3.5} y={30} size={2.2} color={MUTED} o={loop} anchor="end">
-        电池
+        {c.battery}
       </T>
       <T x={RX + 3.6} y={22.4} size={2.2} color={MUTED} anchor="start" o={loop * (1 - sOn - vOn)}>
-        电阻
+        {c.resistor}
       </T>
       <T x={mx} y={my} size={3.2} weight={600} font="var" o={vOn}>
         V
@@ -182,16 +298,16 @@ function Meter({ t, b, still }: StageProps) {
         A
       </T>
       <T x={mx} y={my + 9} size={3} weight={600} color={POWER} o={enter(t, b.shrt - 0.2) * sOn}>
-        短路
+        {c.short}
       </T>
       <T x={30} y={48.6} size={2.2} color={MUTED} o={enter(t, b.low) * sOn}>
-        内阻很小：几乎是一根导线
+        {c.lowR}
       </T>
       <T x={50} y={48.6} size={2.2} color={MUTED} o={enter(t, b.par + 1) * vOn}>
-        不用断开电路，用得最多
+        {c.mostUsed}
       </T>
       <T x={42} y={30.6} size={2.4} color={MUTED} o={enter(t, b.brk) * (1 - enter(t, b.ser - 0.2, 0.4)) * (1 - sOn)}>
-        断口
+        {c.gap}
       </T>
     </>
   )
@@ -207,6 +323,7 @@ const NX = 8
 const NY = 6
 
 function Scope({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const screen = enter(t, b.scope - 0.1, 0.7)
   // period in divisions: the time base moves it from 2.5 to 5; amplitude in divisions: the vertical knob from 1.4 to 3.3
   const period = glide(t, b.tb, 2.5, 5, 0.9)
@@ -232,9 +349,9 @@ function Scope({ t, b, still }: StageProps) {
   }
   const trigLvl = enter(t, b.trig, 0.5)
   const knobs: [string, number, number][] = [
-    ["时基", b.tb, 0],
-    ["档位", b.vd, 1],
-    ["触发", b.trig, 2],
+    [c.knobs[0], b.tb, 0],
+    [c.knobs[1], b.vd, 1],
+    [c.knobs[2], b.trig, 2],
   ]
   const readOn = enter(t, b.cells - 0.3, 0.5)
   const lock = t > b.trig
@@ -268,10 +385,10 @@ function Scope({ t, b, still }: StageProps) {
         })}
       </Svg>
       <T x={x1 - 0.5} y={SY0 + NY * CH - 1.8} size={2.2} color={MUTED} anchor="end" o={enter(t, b.time - 0.1) * (1 - readOn)}>
-        时间 →
+        {c.timeArrow}
       </T>
       <T x={SX0 + 1} y={SY0 + 2.2} size={2.2} color={MUTED} anchor="start" o={enter(t, b.svolt - 0.1) * (1 - readOn)}>
-        ↑ 电压
+        {c.voltArrow}
       </T>
       {knobs.map(([k, at, i]) => (
         <T key={k} x={87.5} y={22 + i * 10} size={2.6} weight={600} anchor="start" o={0.4 + 0.6 * enter(t, at - 0.1)}>
@@ -279,19 +396,19 @@ function Scope({ t, b, still }: StageProps) {
         </T>
       ))}
       <T x={86} y={14} size={2.2} color={MUTED} o={enter(t, b.tb - 0.5)}>
-        三组旋钮
+        {c.threeKnobs}
       </T>
       <T x={SX0 + 3.5 * CW} y={SY0 + 0.4 * CH - 0.4} size={2.2} weight={600} color={VOLT} o={enter(t, b.cells)} className="tabular">
-        一个周期 5 格
+        {c.fiveDivs}
       </T>
       <T x={SX0 + 1} y={SY0 + NY * CH + 3.6} size={2.4} color={MUTED} anchor="start" o={enter(t, b.div - 0.1)} className="tabular">
-        <M>200 μs / 格</M>
+        <M>{c.perDiv}</M>
       </T>
       <T x={SX0 + 4 * CW} y={SY0 + NY * CH + 3.6} size={2.4} weight={600} color={VOLT} o={enter(t, b.khz - 0.2)} className="tabular">
-        <M>5 × 200 μs = 1 ms，即 1 kHz</M>
+        <M>{c.calcFreq}</M>
       </T>
       <T x={x1 - 0.5} y={SY0 + 3.2 * CH - 1.6} size={2} color={GOOD} anchor="end" o={trigLvl && lock ? trigLvl : 0}>
-        触发电平
+        {c.trigLevel}
       </T>
     </>
   )
@@ -300,6 +417,7 @@ function Scope({ t, b, still }: StageProps) {
 // ── probe ×10 and ringing ───────────────────────────────────────────────────
 
 function Probe({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const sw = enter(t, b.probe, 0.6)
   const x10 = enter(t, b.x10 - 0.2, 0.4)
   const gnd = enter(t, b.gnd - 0.2, 0.6)
@@ -343,16 +461,16 @@ function Probe({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>×10</M>
       </T>
       <T x={30} y={11.8} size={2.4} color={MUTED} anchor="end" o={sw}>
-        探头
+        {c.probe}
       </T>
       <T x={28} y={50.6} size={2.4} weight={600} color={GOOD} o={gnd}>
-        接地夹线短
+        {c.shortGnd}
       </T>
       <T x={72} y={50.6} size={2.4} weight={600} color={POWER} o={gnd}>
-        线长：边沿多出振铃
+        {c.longGnd}
       </T>
       <T x={89} y={22.4} size={2.2} weight={600} color={POWER} anchor="end" o={ring}>
-        振铃
+        {c.ringing}
       </T>
     </>
   )
@@ -361,14 +479,15 @@ function Probe({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── logic analyzer ──────────────────────────────────────────────────────────
 
 function Logic({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const X0 = 20
   const BW = 4.6
   const bytes = [0x48, 0x1f]
   const bits = bytes.flatMap((v) => Array.from({ length: 8 }, (_, i) => (v >> (7 - i)) & 1))
   const lanes: [string, number, number][] = [
-    ["时钟", 17, b.logic + 0.5],
-    ["数据", 26, b.logic + 1.0],
-    ["片选", 35, b.logic + 1.5],
+    [c.lanes[0], 17, b.logic + 0.5],
+    [c.lanes[1], 26, b.logic + 1.0],
+    [c.lanes[2], 35, b.logic + 1.5],
   ]
   const clock = Array.from({ length: 16 }, (_, i) => `M${X0 + i * BW} 19 V14.5 H${X0 + i * BW + BW / 2} V19 H${X0 + (i + 1) * BW}`).join(" ")
   const data = (() => {
@@ -389,7 +508,7 @@ function Logic({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={50} y={9} size={2.8} weight={600} o={enter(t, b.logic)}>
-        逻辑分析仪：只分高低，多路同时录
+        {c.logicTitle}
       </T>
       <Svg>
         <Draw d={clock} p={scan} stroke={AMP} strokeWidth={0.45} />
@@ -406,7 +525,7 @@ function Logic({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={6} y={45} size={2.4} weight={600} color={GOOD} anchor="start" o={dec}>
-        解码
+        {c.decode}
       </T>
       {bytes.map((v, k) => (
         <T key={k} x={X0 + k * 8 * BW + 4 * BW} y={45} size={3} weight={600} o={enter(t, b.dec + 0.2 + k * 0.4)} className="tabular">
@@ -420,20 +539,21 @@ function Logic({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── the order of checks ─────────────────────────────────────────────────────
 
 function Order({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const steps: [string, string, number][] = [
-    ["电压", "稳压器没输出", b.o1],
-    ["电流", "短路或焊反", b.o2],
-    ["复位", "一直被拉低", b.o3],
-    ["时钟", "晶振没起振", b.o4],
-    ["下载口", "线序接错", b.o5],
-    ["焊接", "虚焊、连锡", b.o6],
+    [c.orderSteps[0][0], c.orderSteps[0][1], b.o1],
+    [c.orderSteps[1][0], c.orderSteps[1][1], b.o2],
+    [c.orderSteps[2][0], c.orderSteps[2][1], b.o3],
+    [c.orderSteps[3][0], c.orderSteps[3][1], b.o4],
+    [c.orderSteps[4][0], c.orderSteps[4][1], b.o5],
+    [c.orderSteps[5][0], c.orderSteps[5][1], b.o6],
   ]
   const X = (i: number) => 13 + i * 14.8
   const prog = Math.min(1, Math.max(0, (steps.reduce((a, [, , at]) => a + enter(t, at - 0.1, 0.5), 0) - 1) / 5))
   return (
     <>
       <T x={50} y={12.5} size={3} weight={600} o={enter(t, b.order)}>
-        不工作，先电源，后信号
+        {c.orderTitle}
       </T>
       <Svg>
         <path d={`M${X(0)} 28 H${X(5)}`} stroke="var(--border)" strokeWidth={0.4} opacity={enter(t, b.order + 0.3)} />
@@ -450,7 +570,7 @@ function Order({ t, b }: Pick<StageProps, "t" | "b">) {
         <path d={`M${X(0) - 3.4} 21 H${X(1) + 3.4}`} stroke={VOLT} strokeWidth={0.5} opacity={enter(t, b.order + 0.4)} />
       </Svg>
       <T x={(X(0) + X(1)) / 2} y={18} size={2.2} weight={600} color={VOLT} o={enter(t, b.order + 0.4)}>
-        先电源
+        {c.powerFirst}
       </T>
       {steps.map(([k, why, at], i) => (
         <React.Fragment key={k}>
@@ -478,5 +598,6 @@ export const film: FilmDef = {
 }
 
 export default function MeasurementFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

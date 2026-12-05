@@ -68,6 +68,29 @@ const COPY = {
     duty: "Duty cycle",
     highLow: (high: string, low: string) => `high ${high}, low ${low}`,
   },
+  ja: {
+    blink: (period: string, high: string, low: string, long: boolean) =>
+      `LED が ${period} ごとに点滅します。点灯 ${high}（C が RA + RB を通して 2/3 VCC まで充電）、消灯 ${low}（C が RB を通して 1/3 まで放電）です。${long ? "周期が長いので、C や抵抗を小さくすると速くなります。" : ""}`,
+    flicker: (n: string) => `毎秒 ${n} 回点滅：目ではちらつきがわかりますが画面では描ききれないため、図の LED は平均の明るさで表示しています。`,
+    tone: (f: string, duty: string) => `${f}：目より速く点滅しているため LED は常に点灯して見え、明るさはデューティ比の ${duty} 程度になります。出力をスピーカーにつなぐと ${f} の音が鳴ります。`,
+    ultrasonic: (f: string) => `${f}：人間の耳に聞こえる範囲を超えています。赤外線リモコンの 38 kHz キャリアもこのようにして作れます。`,
+    limit: (f: string) => `${f}：定番の NE555 の上限（数百 kHz）に近づいており、実際の出力波形はなまり周波数もずれます。これ以上速くするには別の発振器が必要です。`,
+    title: "555 無安定発振器",
+    hint: "RA、RB、C を変えて周波数とデューティ比を調整してみてください。コンデンサ電圧が 1/3 と 2/3 VCC（2本の破線）の間を行き来し、それに合わせて出力が反転します。",
+    circuit: "無安定発振器として配線した 555 が LED を駆動する回路",
+    time: (unit: string) => `時間 (${unit})`,
+    voltage: "電圧 (V)",
+    cap: "コンデンサ電圧",
+    out: "出力（3番ピン）",
+    now: "現在",
+    ra: "抵抗 RA",
+    rb: "抵抗 RB",
+    c: "コンデンサ C",
+    freq: "周波数",
+    period: "周期",
+    duty: "デューティ比",
+    highLow: (high: string, low: string) => `High ${high}、Low ${low}`,
+  },
 }
 
 /** 555 astable: C charges through RA + RB up to 2/3 VCC, discharges through RB down to 1/3 VCC, forever. */

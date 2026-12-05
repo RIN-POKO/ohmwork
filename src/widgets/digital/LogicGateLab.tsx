@@ -78,6 +78,36 @@ const COPY = {
     note: (name: string, rule: string, a: number, b: number | null, y: number, lit: boolean) =>
       `${name}: ${rule}. Now A = ${a}${b === null ? "" : ` and B = ${b}`}, so Y = ${y} and the LED is ${lit ? "on" : "off"}.`,
   },
+  ja: {
+    gates: {
+      and: { name: "AND ゲート", rule: "両方の入力が 1 のときだけ出力が 1 になります" },
+      or: { name: "OR ゲート", rule: "どちらかの入力が 1 であれば出力が 1 になります" },
+      not: { name: "NOT ゲート", rule: "出力は常に入力の反対になります" },
+      nand: { name: "NAND ゲート", rule: "AND の結果を反転したもので、両方の入力が 1 のときだけ出力が 0 になります" },
+      nor: { name: "NOR ゲート", rule: "OR の結果を反転したもので、両方の入力が 0 のときだけ出力が 1 になります" },
+      xor: { name: "XOR ゲート", rule: "2つの入力が異なるときに出力が 1 になります" },
+      xnor: { name: "XNOR ゲート", rule: "2つの入力が同じときに出力が 1 になります" },
+    },
+    option: (name: string, _english: string) => name,
+    flip: (name: string, on: number) => `入力 ${name} を切り替え（現在 ${on}）`,
+    title: "論理ゲートラボ",
+    hint: "ゲートを選び、入力 A と B を切り替えてみましょう（図上の入力もクリックできます）。オレンジの線はハイレベル、LED の点灯は出力 1 を表します。",
+    circuit: (name: string, single: boolean) => `${name}：入力 ${single ? "A" : "A・B"}、出力が電流制限抵抗を通して LED を点灯する回路`,
+    table: (name: string) => `${name}の真理値表`,
+    currentRow: "現在の行",
+    current: "現在",
+    gate: "論理ゲート",
+    inA: "入力 A",
+    inB: "入力 B",
+    high: "ハイ（1）",
+    low: "ロー（0）",
+    expr: "論理式",
+    out: "出力 Y",
+    outValue: (y: number, high: boolean) => `${y}（${high ? "ハイ" : "ロー"}）`,
+    chip: "74HC 型番",
+    note: (name: string, rule: string, a: number, b: number | null, y: number, lit: boolean) =>
+      `${name}：${rule}。現在 A = ${a}${b === null ? "" : `、B = ${b}`} なので Y = ${y} となり、LED は${lit ? "点灯" : "消灯"}しています。`,
+  },
 }
 
 const bit = (on: boolean) => (on ? 1 : 0)

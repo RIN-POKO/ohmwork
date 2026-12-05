@@ -200,6 +200,82 @@ const COPY = {
     dropoutUsed: (v: string) => `Using a ${v} V dropout`,
     status: { pass: "Pass", warn: "Caution", fail: "Fail" },
   },
+  ja: {
+    absTitle: "入力電圧 ≤ 絶対最大定格 15 V",
+    absFail: (vin: string) => `入力 ${vin} V は絶対最大定格 15 V を超えています。IC がその場で破損する恐れがあります。`,
+    absPass: (vin: string, left: string) => `入力 ${vin} V（絶対最大定格まで残り ${left} V）。`,
+    recTitle: "入力電圧が推奨範囲 4.75–12 V 内",
+    recHigh: "推奨範囲を超えています。すぐに壊れるとは限りませんが、データシートのどの特性も保証されません。",
+    recLow: "推奨下限を下回っています。出力を 3.3 V に安定維持できる保証がありません。",
+    recOk: "推奨範囲内なので、電気的特性表の数値が保証されます。",
+    dropTitle: (max: boolean) => `ドロップアウト電圧の余裕（${max ? "最大値" : "標準値"}基準）`,
+    dropOk: (over: string, max: boolean, vdo: string, headroom: string) =>
+      `入力は 3.3 V より ${over} V 高く、${max ? "最悪" : "標準"}ドロップアウト電圧 ${vdo} V に対して ${headroom} V の余裕があります。`,
+    dropFail: (need: string, out: string) => `最低でも ${need} V の入力が必要です。現在の条件では出力は約 ${out} V までしか上がりません。`,
+    currentTitle: "出力電流 ≤ 推奨 800 mA",
+    currentLimit: (i: string) => `${i} は電流制限の最小値 0.9 A に達しています。個体によっては電流制限が働き出力電圧が低下します。標準値 1.2 A で設計するのは危険な賭けです。`,
+    currentHigh: (i: string) => `${i} は推奨範囲を超えていますが、電流制限の最小値 0.9 A には達していません。`,
+    currentOk: (i: string) => `${i}（推奨範囲内）。`,
+    tjTitle: "ジャンクション温度 ≤ 推奨 125 °C",
+    tj: (formula: React.ReactNode, verdict: string) => (
+      <>
+        {formula}。{verdict}
+      </>
+    ),
+    tjFail: "絶対最大定格の 150 °C を超えています。サーマルシャットダウンが働くか、破損する恐れがあります。",
+    tjWarn: "推奨範囲を超えており、寿命が縮み限界にも近づいています。",
+    tjOk: (margin: string) => `余裕 ${margin} °C。`,
+    hidden: "標準値で計算するとドロップアウトもジャンクション温度も問題なく見えます。しかし標準値は保証値ではありません。「最大値」に切り替えると同じ条件でも不足します。設計はワーストケースで行います。",
+    fails: (fails: number, warns: number) => `${fails} 項目が不合格${warns ? `、${warns} 項目に注意` : ""}です。この設計は使えません。入力電圧を下げるか、電流を減らすか、より適したレギュレータに変更してください。`,
+    warns: (warns: number) => `致命的なエラーはありませんが、${warns} 項目が推奨範囲を外れています。データシートが性能を保証するのは推奨範囲内のみなので、量産前に余裕を持たせてください。`,
+    passMax: (margin: string | null) => `ワーストケース基準ですべて合格です${margin ? `。ただしジャンクション温度の余裕が ${margin} °C しかなく、夏場の筐体内ではさらに高温になります` : ""}。`,
+    passTyp: "標準値基準ではすべて合格です。念のため「最大値」に切り替えて再確認してください。",
+    title: "データシートと照合して設計をチェック",
+    hint: "設計条件を動かすと下の 5 項目のチェックがリアルタイムに更新されます。「設計基準」を標準値に切り替えて違いも比べてみましょう。",
+    part: "OW1117-3.3 低ドロップアウト（LDO）リニアレギュレータ",
+    madeUp: "学習用の架空デバイス（AMS1117 系の数値を参考に作成）",
+    abs: {
+      title: "絶対最大定格（超えると破損の恐れ）",
+      head: ["パラメータ", "最小", "最大"],
+      rows: [
+        ["入力電圧 VIN", "", "15 V"],
+        ["ジャンクション温度 TJ", "", "150 °C"],
+        ["保存温度", "−65 °C", "150 °C"],
+      ],
+    },
+    rec: {
+      title: "推奨動作条件",
+      head: ["パラメータ", "最小", "最大"],
+      rows: [
+        ["入力電圧 VIN", "4.75 V", "12 V"],
+        ["出力電流 IOUT", "0", "800 mA"],
+        ["ジャンクション温度 TJ", "−40 °C", "125 °C"],
+      ],
+    },
+    elec: {
+      title: "電気的特性（TJ = 25 °C）",
+      head: ["パラメータ（条件）", "最小", "標準", "最大"],
+      rows: [
+        ["出力電圧（10 mA）", "3.267 V", "3.300 V", "3.333 V"],
+        ["ドロップアウト（100 mA）", "", "1.00 V", "1.15 V"],
+        ["ドロップアウト（800 mA）", "", "1.10 V", "1.30 V"],
+        ["静止電流", "", "5 mA", "10 mA"],
+        ["電流制限", "0.9 A", "1.2 A", ""],
+      ],
+    },
+    thermal: { title: "熱特性", head: ["パラメータ（条件）", "標準"], rows: [["熱抵抗 θJA（SOT-223、標準評価基板）", "90 °C/W"]] },
+    vin: "入力電圧 VIN",
+    iout: "負荷電流 IOUT",
+    ta: "周囲温度 TA",
+    basis: "設計基準",
+    max: "最大値（ワーストケース）",
+    typ: "標準値",
+    heat: "レギュレータの発熱 P",
+    tjReadout: "ジャンクション温度 TJ",
+    headroom: "ドロップアウト余裕",
+    dropoutUsed: (v: string) => `ドロップアウト ${v} V で計算`,
+    status: { pass: "合格", warn: "注意", fail: "不合格" } satisfies Record<Status, string>,
+  },
 }
 
 const ROW = "border-t first:border-t-0"

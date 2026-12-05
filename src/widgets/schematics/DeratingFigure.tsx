@@ -25,6 +25,14 @@ const COPY = {
     marker: "0.94 W at 40 °C",
     aria: "Derating curve: the hotter the ambient, the less heat the regulator may dissipate. For the recommended 125 °C junction limit, about 1.1 W at 25 °C, falling to 0 at 125 °C",
   },
+  ja: {
+    x: "周囲温度 TA (°C)",
+    y: "許容損失 (W)",
+    rec: "ジャンクション温度 125 °C 以下（推奨）",
+    abs: "ジャンクション温度 150 °C 以下（絶対最大）",
+    marker: "40 °C で約 0.94 W",
+    aria: "ディレーティング曲線：周囲温度が高いほどレギュレータが放熱できる電力は小さくなり、推奨上限 125 °C では 25 °C 時に約 1.1 W、125 °C で 0 になる",
+  },
 }
 
 export function DeratingFigure() {

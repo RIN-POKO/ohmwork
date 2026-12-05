@@ -34,6 +34,17 @@ const COPY = {
     debug: "Debug port",
     debugSub: "SWD, UART",
   },
+  ja: {
+    label: "温湿度ロガーのシステムブロック図：電池がマイコンに給電し、マイコンは I²C でセンサーを読み、SPI で Flash に書き込み、書き込み・デバッグポートを引き出す",
+    battery: "電池",
+    sensor: "温湿度センサー",
+    sensorSub: "SHT30",
+    mcu: "マイコン",
+    mcuSub: "低消費電力",
+    flash: "Flash メモリ",
+    debug: "書き込み・デバッグ",
+    debugSub: "SWD・UART",
+  },
 }
 
 function Box({ x, y, w, h, title, sub }: { x: number; y: number; w: number; h: number; title: string; sub: string }) {

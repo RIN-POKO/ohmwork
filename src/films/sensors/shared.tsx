@@ -1,3 +1,4 @@
+import { useCopy } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Draw, Svg, T, enter, span } from "../kit"
 
@@ -50,13 +51,16 @@ export function curve(f: (x: number) => number, x0: number, x1: number, n = 60) 
   return d
 }
 
+const OUTRO_COPY = { zh: { title: "动手试试" }, ja: { title: "試してみよう" } }
+
 /** The closing scene: a title, a hint, and an arrow pointing at the lab under the film. */
-export function Outro({ t, still, at, hintAt, title = "动手试试", hint }: { t: number; still: boolean; at: number; hintAt: number; title?: string; hint: string }) {
+export function Outro({ t, still, at, hintAt, title, hint }: { t: number; still: boolean; at: number; hintAt: number; title?: string; hint: string }) {
+  const c = useCopy(OUTRO_COPY)
   const rise = riseFn(t, still)
   return (
     <>
       <T x={50} y={24} size={6} weight={600} o={enter(t, at, 0.45)} dy={rise(at)}>
-        {title}
+        {title ?? c.title}
       </T>
       <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, hintAt, 0.45)} dy={rise(hintAt, 1)}>
         {hint}

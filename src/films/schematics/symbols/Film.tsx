@@ -1,10 +1,100 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { Capacitor, Chip, Diode, Ground, Led, Mosfet, Bjt, Rail, Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { FG, MUTED, POWER, SECOND, VOLT, riseAt } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "原理图符号",
+    subtitle: "认全图上的记号",
+    refLabel: "位号：是哪一只",
+    valLabel: "数值：有多大",
+    zigzag: "折线",
+    ansi: "美标 ANSI",
+    rect: "空心矩形",
+    iec: "国标 IEC",
+    twoStyles: "同一只电阻的两种画法",
+    quizTitle: "符号测验",
+    quizSub: "看你能认对几个",
+    smd: "贴片电阻",
+    tht: "插件电阻",
+    sameSym: "同一个符号",
+    funcOnly: "只画功能，不画外形",
+    lettersSub: "位号的字母，说明器件种类",
+    letterNames: ["电阻", "电容", "二极管", "芯片"],
+    valueSub: "数值的写法",
+    valueNote: "字母站在小数点的位置：印糊了也不会看错",
+    diode: "二极管",
+    cathodeBar: "竖线一端是负极",
+    electrolytic: "电解电容",
+    anodePlus: "加号一端是正极",
+    sameNet: "名字相同，就是同一个网络",
+    diffSub: "读图时留心",
+    net1: "网络 1",
+    net2: "网络 2",
+    diffNote: "差一个字，不会连上",
+  },
+  ja: {
+    title: "回路図の記号",
+    subtitle: "図面上の記法を一通り覚える",
+    refLabel: "リファレンス番号：どの部品か",
+    valLabel: "定数：いくらか",
+    zigzag: "折れ線",
+    ansi: "米国規格 ANSI",
+    rect: "長方形",
+    iec: "IEC / JIS",
+    twoStyles: "同じ抵抗の2通りの描き方",
+    quizTitle: "記号クイズ",
+    quizSub: "いくつ当てられるか試してみよう",
+    smd: "チップ抵抗",
+    tht: "リード抵抗",
+    sameSym: "同じ1つの記号",
+    funcOnly: "機能だけを描き、外形は描かない",
+    lettersSub: "リファレンス番号の頭文字が部品の種類を示す",
+    letterNames: ["抵抗", "コンデンサ", "ダイオード", "IC"],
+    valueSub: "定数の書き方",
+    valueNote: "文字が小数点の位置に入り、印刷がかすれても読み違えない",
+    diode: "ダイオード",
+    cathodeBar: "縦線側がカソード（−）",
+    electrolytic: "電解コンデンサ",
+    anodePlus: "+ 側がアノード（+）",
+    sameNet: "名前が同じなら同じネット",
+    diffSub: "読むときの注意点",
+    net1: "ネット 1",
+    net2: "ネット 2",
+    diffNote: "1文字でも違えばつながらない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "これまでの課でも回路図を見てきましたが、この課ではまず図面上の記号を一通り覚えましょう。",
+  "米粒ほどのチップ抵抗も、リード線付きの抵抗も、回路図では同じ記号になります。",
+  "記号の横には2行の文字があります。リファレンス番号はどの部品か、定数はいくらかを表します。",
+  "頭文字で部品の種類がわかります。R は抵抗、C はコンデンサ、D はダイオード、U は IC です。",
+  "定数は小数点の代わりに文字を使うことが多く、4k7 は 4.7 kΩ を意味します。",
+  "極性のある部品は向きに注意します。ダイオードは縦線がマイナス、電解コンデンサは + がプラスです。",
+  "抵抗には2通りの描き方があります。折れ線が米国規格、長方形が IEC 規格で、両方読める必要があります。",
+  "同じ名前の電源記号やグランド記号は、線を引かなくてもすべてつながっています。",
+  "ただし 3V3 と 3.3V のように1文字でも違えば別のネットになります。",
+  "下のクイズでこれらの記号を見分けて、いくつ当てられるか試してみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "これまでの課でも回路図を見てきましたが、この課ではまず図面上の記号を一通り覚えましょう。",
+  shape: "米粒ほどのチップ抵抗も、リード線付きの抵抗も、回路図では同じ記号になります。",
+  tag: "記号の横には2行の文字があります。リファレンス番号はどの部品か、定数はいくらかを表します。",
+  letters: "頭文字で部品の種類がわかります。R は抵抗、C はコンデンサ、D はダイオード、U は IC です。",
+  value: "定数は小数点の代わりに文字を使うことが多く、4k7 は 4.7 kΩ を意味します。",
+  polar: "極性のある部品は向きに注意します。ダイオードは縦線がマイナス、電解コンデンサは + がプラスです。",
+  std: "抵抗には2通りの描き方があります。折れ線が米国規格、長方形が IEC 規格で、両方読める必要があります。",
+  same: "同じ名前の電源記号やグランド記号は、線を引かなくてもすべてつながっています。",
+  diff: "ただし 3V3 と 3.3V のように1文字でも違えば別のネットになります。",
+  outro: "下のクイズでこれらの記号を見分けて、いくつ当てられるか試してみましょう。",
+}
 
 /*
  * 原理图符号, ~60 s. Scenes, each keyed to its line:
@@ -13,6 +103,7 @@ import audio from "./audio.mp3"
  *   → same-named supply and ground join → 3V3 vs 3.3V do not → "try the quiz".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const title = span(t, 0.25, b.shape - 0.45)
   const shape = span(t, b.shape - 0.25, b.tag - 0.45)
   const tag = span(t, b.tag - 0.25, b.letters - 0.45)
@@ -29,10 +120,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={19} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          原理图符号
+          {c.title}
         </T>
         <T x={50} y={28.5} size={2.8} color={MUTED} o={enter(t, b.intro + 1.0)}>
-          认全图上的记号
+          {c.subtitle}
         </T>
         <Svg>
           <g opacity={enter(t, b.intro + 1.2)}>
@@ -69,13 +160,13 @@ function Stage({ t, b, still }: StageProps) {
           R1
         </T>
         <T x={50} y={13} size={2.5} color={MUTED} o={enter(t, b.ref + 0.1)}>
-          位号：是哪一只
+          {c.refLabel}
         </T>
         <T x={50} y={41} size={5.2} weight={600} color={VOLT} o={enter(t, b.val)} dy={rise(b.val, 1)} className="tabular">
           10k
         </T>
         <T x={50} y={47.5} size={2.5} color={MUTED} o={enter(t, b.val + 0.1)}>
-          数值：有多大
+          {c.valLabel}
         </T>
       </Scene>
 
@@ -101,22 +192,22 @@ function Stage({ t, b, still }: StageProps) {
           </Sym>
         </Svg>
         <T x={27} y={39} size={4} weight={600} o={enter(t, b.zig)} dy={rise(b.zig, 1)}>
-          折线
+          {c.zigzag}
         </T>
         <T x={27} y={45} size={2.5} color={MUTED} o={enter(t, b.zig + 0.1)}>
-          美标 ANSI
+          {c.ansi}
         </T>
         <T x={73} y={39} size={4} weight={600} o={enter(t, b.iec)} dy={rise(b.iec, 1)}>
-          空心矩形
+          {c.rect}
         </T>
         <T x={73} y={45} size={2.5} color={MUTED} o={enter(t, b.iec + 0.1)}>
-          国标 IEC
+          {c.iec}
         </T>
         <T x={50} y={28} size={5} color={MUTED} o={enter(t, b.iec + 0.5)} font="math">
           =
         </T>
         <T x={50} y={12} size={2.6} color={MUTED} o={enter(t, b.std + 0.2)}>
-          同一只电阻的两种画法
+          {c.twoStyles}
         </T>
       </Scene>
 
@@ -130,10 +221,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={17} size={6} weight={600} dy={rise(b.outro)}>
-          符号测验
+          {c.quizTitle}
         </T>
         <T x={50} y={25} size={2.8} color={MUTED} o={enter(t, b.quiz)} dy={rise(b.quiz, 1)}>
-          看你能认对几个
+          {c.quizSub}
         </T>
         <Svg>
           <g opacity={enter(t, b.outro + 0.4)}>
@@ -165,6 +256,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── a real resistor and its symbol ───────────────────────────────────────────
 
 function Shape({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const smd = enter(t, b.smd)
   const tht = enter(t, b.tht)
@@ -195,16 +287,16 @@ function Shape({ t, b, still }: StageProps) {
         </Sym>
       </Svg>
       <T x={sx} y={21.6} size={3} weight={500} o={smd} dy={rise(b.smd)}>
-        贴片电阻
+        {c.smd}
       </T>
       <T x={sx} y={43} size={3} weight={500} o={tht} dy={rise(b.tht)}>
-        插件电阻
+        {c.tht}
       </T>
       <T x={78} y={38} size={3.4} weight={600} o={sym} dy={rise(b.sym)}>
-        同一个符号
+        {c.sameSym}
       </T>
       <T x={78} y={44} size={2.4} color={MUTED} o={enter(t, b.sym + 0.4)}>
-        只画功能，不画外形
+        {c.funcOnly}
       </T>
     </>
   )
@@ -213,18 +305,19 @@ function Shape({ t, b, still }: StageProps) {
 // ── designator letters ───────────────────────────────────────────────────────
 
 function Letters({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const dim = (at: number) => Math.max(0.3 * enter(t, b.letters + 0.2), enter(t, at - 0.1))
   const cells = [
-    { x: 14, at: b.lR, letter: "R", name: "电阻" },
-    { x: 38, at: b.lC, letter: "C", name: "电容" },
-    { x: 62, at: b.lD, letter: "D", name: "二极管" },
-    { x: 86, at: b.lU, letter: "U", name: "芯片" },
+    { x: 14, at: b.lR, letter: "R", name: c.letterNames[0] },
+    { x: 38, at: b.lC, letter: "C", name: c.letterNames[1] },
+    { x: 62, at: b.lD, letter: "D", name: c.letterNames[2] },
+    { x: 86, at: b.lU, letter: "U", name: c.letterNames[3] },
   ]
   return (
     <>
       <T x={50} y={11} size={2.6} color={MUTED} o={enter(t, b.letters + 0.1)}>
-        位号的字母，说明器件种类
+        {c.lettersSub}
       </T>
       <Svg>
         <Sym x={cells[0].x} y={26} scale={0.28} opacity={dim(cells[0].at)}>
@@ -258,13 +351,14 @@ function Letters({ t, b, still }: StageProps) {
 // ── 4k7 ──────────────────────────────────────────────────────────────────────
 
 function Value({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const dotHit = enter(t, b.dot, 0.3)
   const k = enter(t, b.k47, 0.4)
   return (
     <>
       <T x={50} y={11} size={2.6} color={MUTED} o={enter(t, b.value + 0.1)}>
-        数值的写法
+        {c.valueSub}
       </T>
       <T x={50} y={21} size={7} font="math" o={enter(t, b.value + 0.2)} className="tabular">
         4<span style={{ color: dotHit > 0.5 ? VOLT : undefined }}>.</span>7 kΩ
@@ -278,7 +372,7 @@ function Value({ t, b, still }: StageProps) {
         4<span style={{ color: VOLT }}>k</span>7
       </T>
       <T x={50} y={48} size={2.6} color={MUTED} o={enter(t, b.k47 + 0.8)} dy={rise(b.k47 + 0.8, 1)}>
-        字母站在小数点的位置：印糊了也不会看错
+        {c.valueNote}
       </T>
     </>
   )
@@ -287,6 +381,7 @@ function Value({ t, b, still }: StageProps) {
 // ── polarity ─────────────────────────────────────────────────────────────────
 
 function Polar({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const dx = 26
   const cx = 74
@@ -307,16 +402,16 @@ function Polar({ t, b, still }: StageProps) {
         <circle cx={cx - 12 * s} cy={y - 9 * s} r={2.3 * plus + 0.01} stroke={VOLT} strokeWidth={0.34} opacity={plus} />
       </Svg>
       <T x={dx} y={14} size={3.4} weight={600} o={enter(t, b.diode)} dy={rise(b.diode)}>
-        二极管
+        {c.diode}
       </T>
       <T x={dx + 4} y={40} size={2.8} color={SECOND} weight={600} o={bar} dy={rise(b.bar, 1)}>
-        竖线一端是负极
+        {c.cathodeBar}
       </T>
       <T x={cx} y={14} size={3.4} weight={600} o={enter(t, b.cap)} dy={rise(b.cap)}>
-        电解电容
+        {c.electrolytic}
       </T>
       <T x={cx - 2} y={40} size={2.8} color={VOLT} weight={600} o={plus} dy={rise(b.plus, 1)}>
-        加号一端是正极
+        {c.anodePlus}
       </T>
     </>
   )
@@ -325,6 +420,7 @@ function Polar({ t, b, still }: StageProps) {
 // ── same name, same net ──────────────────────────────────────────────────────
 
 function Same({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const join = enter(t, b.join - 0.1, 0.8)
   const names = enter(t, b.sameName, 0.5)
@@ -362,7 +458,7 @@ function Same({ t, b, still }: StageProps) {
         GND
       </T>
       <T x={50} y={32} size={3.4} weight={600} o={enter(t, b.join)} dy={rise(b.join)}>
-        名字相同，就是同一个网络
+        {c.sameNet}
       </T>
     </>
   )
@@ -371,6 +467,7 @@ function Same({ t, b, still }: StageProps) {
 // ── 3V3 is not 3.3V ──────────────────────────────────────────────────────────
 
 function Diff({ t, b, still }: StageProps) {
+  const cp = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const a = enter(t, b.a, 0.45)
   const c = enter(t, b.b, 0.45)
@@ -381,7 +478,7 @@ function Diff({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={11} size={2.6} color={MUTED} o={enter(t, b.diff + 0.1)}>
-        读图时留心
+        {cp.diffSub}
       </T>
       <Svg>
         <Sym x={26} y={26} scale={s} opacity={a}>
@@ -403,13 +500,13 @@ function Diff({ t, b, still }: StageProps) {
         3.3V
       </T>
       <T x={26} y={42} size={2.6} color={MUTED} o={nets}>
-        网络 1
+        {cp.net1}
       </T>
       <T x={74} y={42} size={2.6} color={MUTED} o={nets}>
-        网络 2
+        {cp.net2}
       </T>
       <T x={50} y={48} size={3.2} weight={600} color={POWER} o={two} dy={rise(b.b + 1.1, 1)}>
-        差一个字，不会连上
+        {cp.diffNote}
       </T>
     </>
   )
@@ -424,5 +521,6 @@ export const film: FilmDef = {
 }
 
 export default function SymbolsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

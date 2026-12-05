@@ -1,8 +1,9 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { OpAmp, Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { clamp, poly, pop, sample } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
@@ -11,6 +12,69 @@ const VOLT = trace.voltage
 const AMP = trace.current
 const MUTED = "var(--muted-foreground)"
 const LINE = "var(--border)"
+
+const COPY = {
+  zh: {
+    title: "运放的常用电路",
+    tryIt: "动手试试",
+    changeR: "改动下面实验台的两只电阻",
+    vShort: "虚短",
+    vOpen: "虚断",
+    vg0: "虚地 0 V",
+    invAmp: "反相放大器",
+    nonAmp: "同相放大器",
+    inv: "反相",
+    non: "同相",
+    gainEq: "增益 =",
+    clipNote: "输出碰到电源，就被削平",
+    freq: "频率",
+    gain: "增益",
+    openGain: "开环增益",
+  },
+  ja: {
+    title: "オペアンプの応用回路",
+    tryIt: "試してみよう",
+    changeR: "下のラボの2本の抵抗を変えてみましょう",
+    vShort: "イマジナリーショート",
+    vOpen: "入力電流ゼロ",
+    vg0: "仮想接地 0 V",
+    invAmp: "反転増幅回路",
+    nonAmp: "非反転増幅回路",
+    inv: "逆相",
+    non: "同相",
+    gainEq: "利得 =",
+    clipNote: "出力が電源に当たるとクリッピング",
+    freq: "周波数",
+    gain: "利得",
+    openGain: "オープンループゲイン",
+  },
+}
+
+const CAPTIONS_JA = [
+  "イマジナリーショートと仮想開放を使えば、抵抗2本だけでさまざまな増幅回路を作れます。",
+  "まずは反転増幅回路です。信号を抵抗に通して反転入力につなぎます。",
+  "非反転入力が GND なので、イマジナリーショートにより反転入力も 0 V の仮想接地になります。",
+  "電流はオペアンプに入れないため、すべて帰還抵抗を通って流れます。",
+  "利得は2本の抵抗の比にマイナスがつき、出力は上下反転します。",
+  "非反転増幅回路では、信号を非反転入力に直接入れます。",
+  "同じ2本の抵抗でも利得は 5.7 倍になり、出力は入力と同相になります。",
+  "入力をさらに大きくすると、出力が電源にぶつかって波形が平らに切れます。",
+  "オペアンプにも限界があり、利得を高くするほど増幅できる周波数は低くなります。",
+  "下のラボで2本の抵抗を変えて、利得がどう変わるか試してみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "イマジナリーショートと仮想開放を使えば、抵抗2本だけでさまざまな増幅回路を作れます。",
+  inv: "まずは反転増幅回路です。信号を抵抗に通して反転入力につなぎます。",
+  gnd: "非反転入力が GND なので、イマジナリーショートにより反転入力も 0 V の仮想接地になります。",
+  cur: "電流はオペアンプに入れないため、すべて帰還抵抗を通って流れます。",
+  gain: "利得は2本の抵抗の比にマイナスがつき、出力は上下反転します。",
+  non: "非反転増幅回路では、信号を非反転入力に直接入れます。",
+  same: "同じ2本の抵抗でも利得は 5.7 倍になり、出力は入力と同相になります。",
+  clip: "入力をさらに大きくすると、出力が電源にぶつかって波形が平らに切れます。",
+  gbw: "オペアンプにも限界があり、利得を高くするほど増幅できる周波数は低くなります。",
+  outro: "下のラボで2本の抵抗を変えて、利得がどう変わるか試してみましょう。",
+}
 
 /*
  * 运放的常用电路, ~52 s. Scenes, each keyed to the words that introduce it:
@@ -21,6 +85,7 @@ const LINE = "var(--border)"
  *   → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const title = span(t, 0.25, b.inv - 0.15, 0.4, 0.3)
   const amp = span(t, b.inv - 0.3, b.gbw - 0.15, 0.3, 0.3)
@@ -39,10 +104,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro - 0.3)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          改动下面实验台的两只电阻
+          {c.changeR}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -64,17 +129,18 @@ function Rn({ sub }: { sub: string }) {
 }
 
 function Title({ t, b, rise }: { t: number; b: StageProps["b"]; rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const chip = "rounded-full border border-input px-[0.9em] py-[0.45em] text-muted-foreground"
   return (
     <>
       <T x={50} y={13} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        运放的常用电路
+        {c.title}
       </T>
       <T x={38} y={25} size={2.6} className={chip} o={enter(t, b.intro + 0.9)}>
-        虚短
+        {c.vShort}
       </T>
       <T x={62} y={25} size={2.6} className={chip} o={enter(t, b.intro + 1.5)}>
-        虚断
+        {c.vOpen}
       </T>
       <Svg>
         <g opacity={enter(t, b.two, 0.5)}>
@@ -147,6 +213,7 @@ function Ground({ x, y, o }: { x: number; y: number; o: number }) {
 }
 
 function Amplifier({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const k = enter(t, b.non - 0.1, 0.6) // 0 = inverting, 1 = non-inverting
   const inv = 1 - k
   const wires = enter(t, b.inv + 0.2, 0.7)
@@ -250,16 +317,16 @@ function Amplifier({ t, b, still }: StageProps) {
         <Rn sub="in" />
       </T>
       <T x={9 + OFF} y={32} size={2.4} weight={600} color={VOLT} o={vg * inv} className="tabular">
-        虚地 0 V
+        {c.vg0}
       </T>
       <T x={60 + OFF} y={34.5} size={2.4} font="var" o={wires}>
         Vout
       </T>
       <T x={84} y={8} size={3.2} weight={600} o={inv * enter(t, b.inv)}>
-        反相放大器
+        {c.invAmp}
       </T>
       <T x={84} y={8} size={3.2} weight={600} o={k}>
-        同相放大器
+        {c.nonAmp}
       </T>
       <T x={PX0} y={YIN - 4.6} size={2.2} anchor="start" font="var" color={VOLT} o={scope}>
         Vin
@@ -271,10 +338,10 @@ function Amplifier({ t, b, still }: StageProps) {
         Vout
       </T>
       <T x={PX1} y={YOUT - 12.6} size={2.2} anchor="end" weight={600} o={enter(t, b.neg) * inv * flipTag}>
-        反相
+        {c.inv}
       </T>
       <T x={PX1} y={YOUT - 12.6} size={2.2} anchor="end" weight={600} o={k * inphTag}>
-        同相
+        {c.non}
       </T>
       <T x={PX0 - 0.8} y={YOUT - 5 * KV} size={1.8} anchor="end" color={VOLT} o={rails * k}>
         +5 V
@@ -283,7 +350,7 @@ function Amplifier({ t, b, still }: StageProps) {
         −5 V
       </T>
       <T x={81.5} y={50.5} size={2.6} o={enter(t, b.gainw + 0.3) * inv}>
-        <M>增益 = −R</M>
+        <M>{c.gainEq} −R</M>
         <M>
           <sub>f</sub>
         </M>
@@ -297,7 +364,7 @@ function Amplifier({ t, b, still }: StageProps) {
         </M>
       </T>
       <T x={81.5} y={50.5} size={2.6} o={enter(t, b.x57 - 0.2) * k}>
-        <M>增益 = 1 + R</M>
+        <M>{c.gainEq} 1 + R</M>
         <M>
           <sub>f</sub>
         </M>
@@ -311,7 +378,7 @@ function Amplifier({ t, b, still }: StageProps) {
         </M>
       </T>
       <T x={26 + OFF} y={50.5} size={2.4} color={MUTED} o={enter(t, b.clipw) * k}>
-        输出碰到电源，就被削平
+        {c.clipNote}
       </T>
     </>
   )
@@ -328,6 +395,7 @@ const fx = (log10f: number) => GX0 + (log10f - 1) * DX
 const gy = (log10g: number) => GY0 + (5 - log10g) * DY
 
 function Bandwidth({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const axes = enter(t, b.gbw - 0.2, 0.6)
   const open = easeInOut((t - (b.gbw + 0.2)) / 1.2)
   const l10 = easeInOut((t - b.hg) / 0.8)
@@ -353,13 +421,13 @@ function Bandwidth({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={GX1} y={50.2} size={2.2} anchor="end" color={MUTED} o={axes}>
-        频率
+        {c.freq}
       </T>
       <T x={GX0} y={7.6} size={2.2} color={MUTED} o={axes}>
-        增益
+        {c.gain}
       </T>
       <T x={50} y={19} size={2.2} anchor="start" color={MUTED} o={open}>
-        开环增益
+        {c.openGain}
       </T>
       <T x={GX0 - 1.6} y={gy(1)} size={2.2} anchor="end" weight={600} color={VOLT} o={l10} className="tabular">
         10
@@ -386,5 +454,6 @@ export const film: FilmDef = {
 }
 
 export default function OpampCircuitsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

@@ -35,6 +35,15 @@ const COPY = {
     headers: "Headers",
     blocks: { power: "Power", usb: "USB-to-serial", auto: "Auto-program", en: "EN reset", boot: "Strapping", module: "Module" },
   },
+  ja: {
+    title: "基板全体：ブロックをクリックして移動",
+    hint: "ESP32-DevKitC を分解するとこの数ブロックになります。読み終えたブロックにはチェックが付きます。",
+    label:
+      "ESP32-DevKitC の機能ブロック図：Micro USB からの電源が電源ブロックで 3.3 V になりモジュールへ給電され、USB-シリアル変換 IC とモジュールの間はシリアル線でつながり、その DTR と RTS が自動書き込み回路を通じてモジュールの EN と IO0 を制御し、EN リセット回路とストラッピングピンがモジュールにつながり、モジュールのピンがピンヘッダへ出る",
+    usb: "Micro USB",
+    headers: "ピンヘッダ",
+    blocks: { power: "電源", usb: "USB-シリアル", auto: "自動書き込み", en: "EN リセット", boot: "ストラッピング", module: "モジュール" },
+  },
 }
 
 export function Esp32Map() {

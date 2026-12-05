@@ -49,6 +49,24 @@ const COPY = {
     resistor: "Compare: resistor",
     flat: "Independent of frequency",
   },
+  ja: {
+    many: (x: number) => (x >= 1e8 ? `${sig(x / 1e8, 2)} 億倍` : x >= 1e4 ? `${sig(x / 1e4, 2)} 万倍` : `${sig(x, 2)} 倍`),
+    low: (hz: string, xc: string, xl: string, many: string) => `${hz} はこの2つの部品にとって低い周波数です。容量性リアクタンス ${xc} は誘導性リアクタンス ${xl} の ${many} あります。この周波数の信号はインダクタを通りやすく、コンデンサは通りにくくなります。`,
+    high: (hz: string, xl: string, xc: string, many: string) => `${hz} はこの2つの部品にとって高い周波数です。誘導性リアクタンス ${xl} は容量性リアクタンス ${xc} の ${many} あります。この周波数の信号はコンデンサを通りやすく、インダクタは通りにくくなります。`,
+    middle: (hz: string, xc: string, xl: string) => `${hz} では両者のリアクタンスの差は 100 倍以内です（容量性 ${xc}、誘導性 ${xl}）。2本の線が交わる周波数が「共振」のレッスンで学ぶ共振周波数です。`,
+    title: "容量性・誘導性リアクタンスの周波数特性",
+    hint: "周波数を動かして2本の線上の点がどう動くか見てみましょう。さらにコンデンサとインダクタの値を変えると、線全体が上下に平行移動します。両軸とも対数目盛りです。",
+    xLabel: "周波数 (Hz)",
+    yLabel: "リアクタンス (Ω)",
+    xc: "容量性リアクタンス Xc",
+    xl: "誘導性リアクタンス XL",
+    reference: "1 kΩ 抵抗（比較用）",
+    frequency: "周波数 f",
+    capacitance: "静電容量 C",
+    inductance: "インダクタンス L",
+    resistor: "比較：抵抗",
+    flat: "周波数に無関係",
+  },
 }
 
 /** Reactance of one capacitor and one inductor across frequency, on log-log axes, next to a resistor that doesn't care. */

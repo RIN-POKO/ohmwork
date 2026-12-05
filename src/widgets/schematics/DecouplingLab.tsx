@@ -124,6 +124,38 @@ const COPY = {
     noCap: "No capacitor",
     capOnly: "The dip if the capacitor alone supplied it",
   },
+  ja: {
+    goodNone: (amp: string, l: string, drop: string) =>
+      `デカップリングコンデンサがありませんが、パルスが ${amp}、配線インダクタンスも ${l} と小さいため電圧降下は ${drop}（5% 以内）に収まっています。電流がもう少し増えると持ちこたえられません。`,
+    good: (c: string, drop: string, share: string) => `${c} のコンデンサがこの瞬間の電流を立て替えたため、電源ピンの電圧降下はわずか ${drop}（${share}）で、IC は影響を受けません。`,
+    warn: (drop: string, none: boolean) => `電源ピンが ${drop} 落ち込み、3.3 V の 5% を超えました。${none ? "100 nF を実装してみてください。" : "容量を増やすか、レギュレータを IC に近づけてください。"}`,
+    bad: (min: string, share: string, none: boolean) =>
+      `電源ピンが ${min} まで落ち込み、${share} 低下しました。${none ? "電流をすべて配線から供給しようとして、インダクタンスに阻まれています。" : "コンデンサ容量が小さすぎて、これだけの電流を立て替えられません。"} IC がリセットしたり、ADC の読み取り値が乱れたりする恐れがあります。`,
+    ring: (max: string) => ` 電流が止まった瞬間、電圧が ${max} まで跳ね上がっています。これは配線インダクタンスとコンデンサの共振（リンギング）です。`,
+    title: "デカップリングコンデンサのシミュレーション",
+    hint: "IC が 20 ns 時点で急に電流を吸い込みます。コンデンサを「未実装」にしたり、配線インダクタンスや電流を増やしたりして電源ピンの電圧を見てみましょう。",
+    circuit: "レギュレータから配線インダクタンスを通って IC に給電し、IC の電源ピン横に GND へのデカップリングコンデンサをつないだ回路",
+    regulator: "レギュレータ",
+    traceL: "配線インダクタンス",
+    traceSlider: "配線インダクタンス",
+    cap: "デカップリングコンデンサ",
+    capSlider: "デカップリングコンデンサ",
+    none: "未実装",
+    chip: "IC",
+    time: "時間 (ns)",
+    pinV: "IC 電源ピン電圧 (V)",
+    pinSeries: "電源ピン電圧",
+    band: "±5% 許容範囲",
+    start: "電流パルス開始",
+    pulse: "パルス電流",
+    min: "最低電圧",
+    drop: "最大電圧降下",
+    ofRail: (share: string) => `3.3 V の ${share}`,
+    charge: "1回で引き抜く電荷 Q",
+    rough: "概算",
+    noCap: "コンデンサなし",
+    capOnly: "コンデンサだけで供給した場合の降下",
+  },
 }
 
 /** A chip draws a sudden current pulse; the decoupling capacitor and the supply trace decide how far its pin voltage dips. */

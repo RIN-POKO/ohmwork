@@ -14,6 +14,12 @@ const COPY = {
     body: "Body diode",
     dual: "Dual LM358",
   },
+  ja: {
+    label: "1つの部品の複数の描き方：ボディダイオードを描くか省くかの MOSFET、U1A と U1B に分割したデュアルオペアンプ",
+    plain: "簡略図",
+    body: "ボディダイオード付き",
+    dual: "デュアルオペアンプ LM358",
+  },
 }
 
 /*

@@ -43,6 +43,14 @@ const COPY = {
     caption: "Drag to turn it. The board tilts about its own Y axis (the axle), so gravity only splits between X and Z, and the Y axis keeps reading 0.",
     label: (theta: number) => `3D view: a circuit board tilted ${theta} degrees about its Y axis, with gravity split along the board's X and Z axes.`,
   },
+  ja: {
+    x: "X",
+    z: "Z",
+    axle: "Y（回転軸）",
+    gravity: "重力 1 g",
+    caption: "ドラッグして回転。基板が自身の Y 軸（回転軸）周りに傾くため、重力は X・Z の2軸だけに分配され、Y 軸の読み取りはずっと 0 のままです。",
+    label: (theta: number) => `3D 表示：Y 軸周りに ${theta} 度傾いた回路基板。重力が基板の X 軸と Z 軸に分解されています。`,
+  },
 }
 
 function build({ stage, root, pin, onTheme }: SceneKit, labels: Record<"x" | "z" | "axle" | "gravity", HTMLElement>) {

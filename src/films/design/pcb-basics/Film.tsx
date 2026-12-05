@@ -1,9 +1,121 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, T, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, T, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Box, GOOD, MUTED, POWER, VOLT } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "PCB 基础",
+    heroSub: "从原理图的一根线，到板子上的一条铜",
+    tryIt: "动手试试",
+    dragHint: "拖动下面的叠层，再去试试线宽",
+    schOnly: "原理图：只说相连",
+    pcbReal: "板子：真正的铜线",
+    silk: "丝印",
+    mask: "阻焊",
+    cu: "铜",
+    fr4: "基材 FR-4",
+    sig: "信号",
+    gnd: "地",
+    pwr: "电源",
+    thick: "一块普通的板子，总厚约 1.6 mm",
+    fourStack: "层：信号 – 地 – 电源 – 信号",
+    sideView: "板子的侧面",
+    trace: "走线",
+    via: "过孔",
+    viaSub: "孔壁镀铜，连通上下层",
+    otherTrace: "另一层的走线",
+    sameLayer: "同一层，用走线",
+    pkg0402: "手焊难",
+    pkg0603: "手焊适中",
+    pkg0805: "手焊容易",
+    pkgTitle: "封装：元件的外形和焊盘",
+    header: "排针",
+    widthQ: "线该画多宽？",
+    widthCond: "外层，1 oz 铜，温升 10°C",
+    same1A: "同样 1 A",
+    outer: "外层",
+    inner: "内层",
+    innerPoor: "被板材包着，散热差",
+    topCu: "顶层铜",
+    botCu: "底层铜",
+    perLayer: "每一层一个文件",
+    drillFile: "钻孔文件",
+    toFab: "交给工厂",
+  },
+  ja: {
+    title: "PCB の基礎",
+    heroSub: "回路図の 1 本の線から、基板の上の銅箔へ",
+    tryIt: "試してみよう",
+    dragHint: "下の積層構造を動かしてから、配線幅も試してみましょう",
+    schOnly: "回路図：接続関係だけ",
+    pcbReal: "基板：実際の銅箔配線",
+    silk: "シルク",
+    mask: "レジスト",
+    cu: "銅箔",
+    fr4: "基材 FR-4",
+    sig: "信号",
+    gnd: "GND",
+    pwr: "電源",
+    thick: "一般的な基板の総厚は約 1.6 mm",
+    fourStack: "層：信号 – GND – 電源 – 信号",
+    sideView: "基板の断面",
+    trace: "配線",
+    via: "ビア",
+    viaSub: "穴壁の銅めっきで表裏をつなぐ",
+    otherTrace: "別層の配線",
+    sameLayer: "同じ層は配線でつなぐ",
+    pkg0402: "手はんだ難",
+    pkg0603: "手はんだ標準",
+    pkg0805: "手はんだ易",
+    pkgTitle: "パッケージ：部品の外形とパッド",
+    header: "ピンヘッダ",
+    widthQ: "配線幅はいくつにする？",
+    widthCond: "外層、1 oz 銅箔、温度上昇 10°C",
+    same1A: "同じ 1 A",
+    outer: "外層",
+    inner: "内層",
+    innerPoor: "基材に挟まれ放熱しにくい",
+    topCu: "表面銅箔",
+    botCu: "裏面銅箔",
+    perLayer: "層ごとに 1 ファイル",
+    drillFile: "ドリルファイル",
+    toFab: "工場へ提出",
+  },
+}
+
+const CAPTIONS_JA = [
+  "回路図は誰と誰がつながるかを示すだけで、基板がその接続を本物の銅線にします。",
+  "基板を横から切ると、何層も積み重なってできていることがわかります。",
+  "真ん中が基材で、上下に銅箔を貼り、銅の上にレジスト、最表面にシルクを載せます。",
+  "銅箔の枚数を層数と呼びます。",
+  "4 層基板では内側の 2 層を全面ベタの GND と電源にします。",
+  "同じ層の中をつなぐのが配線で、異なる層をつなぐのがビアです。",
+  "部品の外形規格をパッケージと呼びます。",
+  "よく使う表面実装サイズは 0402、0603、0805 です。",
+  "単位は 1 つ覚えておきます。100 mil はピンヘッダの 2.54 mm ピッチと同じです。",
+  "配線幅は電流で決まります。1 A で外層 1 oz 銅なら約 0.3 mm です。",
+  "内層は基材に包まれて放熱しにくいため、同じ 1 A でも 0.78 mm 必要です。",
+  "描き終えたら工場へ渡します。各層 1 つのガーバーファイルと、ドリルファイルです。",
+  "下の積層構造を動かして構造を確認し、配線幅も試してみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "回路図は誰と誰がつながるかを示すだけで、基板がその接続を本物の銅線にします。",
+  cutL: "基板を横から切ると、何層も積み重なってできていることがわかります。",
+  parts: "真ん中が基材で、上下に銅箔を貼り、銅の上にレジスト、最表面にシルクを載せます。",
+  count: "銅箔の枚数を層数と呼びます。4 層基板では内側の 2 層を全面ベタの GND と電源にします。",
+  viaL: "同じ層の中をつなぐのが配線で、異なる層をつなぐのがビアです。",
+  pkgL: "部品の外形規格をパッケージと呼びます。よく使う表面実装サイズは 0402、0603、0805 です。",
+  milL: "単位は 1 つ覚えておきます。100 mil はピンヘッダの 2.54 mm ピッチと同じです。",
+  width: "配線幅は電流で決まります。1 A で外層 1 oz 銅なら約 0.3 mm です。",
+  inner: "内層は基材に包まれて放熱しにくいため、同じ 1 A でも 0.78 mm 必要です。",
+  filesL: "描き終えたら工場へ渡します。各層 1 つのガーバーファイルと、ドリルファイルです。",
+  outro: "下の積層構造を動かして構造を確認し、配線幅も試してみましょう。",
+}
 
 /*
  * PCB 基础, ~65 s.
@@ -22,6 +134,7 @@ const COPPER = VOLT
 const LINE = Object.fromEntries(timing.lines.map((l) => [l.id, l.start])) as Record<string, number>
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -41,10 +154,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title} dy={lift(LINE.cutL - 0.45)}>
         <T x={50} y={11} size={7.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          PCB 基础
+          {c.title}
         </T>
         <T x={50} y={19} size={2.8} color={MUTED} o={enter(t, b.intro + 0.9)} dy={rise(b.intro + 0.9, 1)}>
-          从原理图的一根线，到板子上的一条铜
+          {c.heroSub}
         </T>
         <Title t={t} b={b} />
       </Scene>
@@ -79,10 +192,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          拖动下面的叠层，再去试试线宽
+          {c.dragHint}
         </T>
         <Svg>
           <g opacity={enter(t, b.drag + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -97,6 +210,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b }: Pick<StageProps, "t" | "b">) {
+  const cp = useCopy(COPY)
   const a = enter(t, b.intro + 1.2, 0.8)
   const c = enter(t, b.intro + 2.8, 0.8)
   return (
@@ -116,10 +230,10 @@ function Title({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={27} y={39.5} size={2.2} color={MUTED} o={a}>
-        原理图：只说相连
+        {cp.schOnly}
       </T>
       <T x={75} y={46} size={2.2} color={COPPER} o={c}>
-        板子：真正的铜线
+        {cp.pcbReal}
       </T>
     </>
   )
@@ -162,6 +276,7 @@ function stackY(list: [LayerKind, number][], y0: number, gap: number) {
 }
 
 function Stack({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const slab = enter(t, LINE.cutL, 0.6)
   const e = still ? (t > b.stack ? 1 : 0) : easeInOut((t - b.stack) / 0.9)
   const four = enter(t, b.n + 0.2, 0.5)
@@ -173,8 +288,8 @@ function Stack({ t, b, still }: StageProps) {
   const open = stackY(H2, 12.5, 3.3)
   const y4 = stackY(H4, 11.5, 1.8)
 
-  const names2: Record<number, [string, number]> = { 0: ["丝印", b.silk], 1: ["阻焊", b.mask], 2: ["铜", b.cu], 3: ["基材 FR-4", b.fr4], 4: ["铜", b.cu], 5: ["阻焊", b.mask], 6: ["丝印", b.silk] }
-  const names4: Record<number, [string, number, string?]> = { 2: ["信号", b.four], 4: ["地", b.gnd, undefined], 6: ["电源", b.pwr], 8: ["信号", b.four] }
+  const names2: Record<number, [string, number]> = { 0: [c.silk, b.silk], 1: [c.mask, b.mask], 2: [c.cu, b.cu], 3: [c.fr4, b.fr4], 4: [c.cu, b.cu], 5: [c.mask, b.mask], 6: [c.silk, b.silk] }
+  const names4: Record<number, [string, number, string?]> = { 2: [c.sig, b.four], 4: [c.gnd, b.gnd, undefined], 6: [c.pwr, b.pwr], 8: [c.sig, b.four] }
 
   const cutLine = span(t, b.cut + 0.1, b.stack - 0.1, 0.3, 0.3)
   return (
@@ -214,15 +329,15 @@ function Stack({ t, b, still }: StageProps) {
         )
       })}
       <T x={SX0 + SW / 2} y={43} size={2.6} color={MUTED} o={two * slab * (1 - e)}>
-        一块普通的板子，总厚约 1.6 mm
+        {c.thick}
       </T>
       {Object.entries(names4).map(([i, [name, at]]) => (
-        <T key={i} x={72} y={y4[Number(i)] + H4[Number(i)][1] / 2} size={2.8} anchor="start" weight={600} color={name === "电源" ? POWER : undefined} o={enter(t, at - 0.1) * four}>
+        <T key={i} x={72} y={y4[Number(i)] + H4[Number(i)][1] / 2} size={2.8} anchor="start" weight={600} color={name === c.pwr ? POWER : undefined} o={enter(t, at - 0.1) * four}>
           {name}
         </T>
       ))}
       <T x={SX0 + SW / 2} y={50.5} size={2.4} color={MUTED} o={enter(t, b.n) * four} className="tabular">
-        <M>4</M> 层：信号 – 地 – 电源 – 信号
+        <M>4</M> {c.fourStack}
       </T>
     </>
   )
@@ -235,6 +350,7 @@ const TOPY = 22
 const BOTY = 38
 
 function Via({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const top = enter(t, b.trace - 0.1, 0.7)
   const v = enter(t, b.via - 0.1, 0.6)
   const bot = enter(t, b.via + 0.3, 0.7)
@@ -257,7 +373,7 @@ function Via({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={11} size={3} color={MUTED} o={enter(t, LINE.viaL)}>
-        板子的侧面
+        {c.sideView}
       </T>
       <Svg>
         <rect x={10} y={TOPY - 1} width={80} height={BOTY - TOPY + 2} fill="var(--muted-foreground)" fillOpacity={0.12} stroke="none" opacity={enter(t, LINE.viaL)} />
@@ -268,19 +384,19 @@ function Via({ t, b, still }: StageProps) {
         {dots}
       </Svg>
       <T x={26} y={TOPY - 5} size={3.4} weight={600} color={COPPER} o={enter(t, b.trace)} dy={still ? 0 : (1 - enter(t, b.trace, 0.5)) * 1}>
-        走线
+        {c.trace}
       </T>
       <T x={VX + 4.5} y={30} size={3.4} weight={600} anchor="start" o={enter(t, b.via)} dy={still ? 0 : (1 - enter(t, b.via, 0.5)) * 1}>
-        过孔
+        {c.via}
       </T>
       <T x={VX + 4.5} y={34.2} size={2.2} anchor="start" color={MUTED} o={enter(t, b.via + 0.4)}>
-        孔壁镀铜，连通上下层
+        {c.viaSub}
       </T>
       <T x={72} y={BOTY + 4.5} size={2.4} color={COPPER} o={bot}>
-        另一层的走线
+        {c.otherTrace}
       </T>
       <T x={26} y={46} size={2.4} color={MUTED} o={enter(t, b.trace + 0.5)}>
-        同一层，用走线
+        {c.sameLayer}
       </T>
     </>
   )
@@ -289,16 +405,17 @@ function Via({ t, b, still }: StageProps) {
 // ── packages ────────────────────────────────────────────────────────────────
 
 function Packages({ t, b, still }: StageProps) {
+  const cp = useCopy(COPY)
   const U = 12 // stage units per mm
   const items: [string, number, number, string, string, number, string][] = [
-    ["0402", 1.0, 0.5, "1.0 × 0.5 mm", "手焊难", b.p0402, POWER],
-    ["0603", 1.6, 0.8, "1.6 × 0.8 mm", "手焊适中", b.p0603, VOLT],
-    ["0805", 2.0, 1.25, "2.0 × 1.25 mm", "手焊容易", b.p0805, GOOD],
+    ["0402", 1.0, 0.5, "1.0 × 0.5 mm", cp.pkg0402, b.p0402, POWER],
+    ["0603", 1.6, 0.8, "1.6 × 0.8 mm", cp.pkg0603, b.p0603, VOLT],
+    ["0805", 2.0, 1.25, "2.0 × 1.25 mm", cp.pkg0805, b.p0805, GOOD],
   ]
   return (
     <>
       <T x={50} y={12} size={3} color={MUTED} o={enter(t, b.pkg)}>
-        封装：元件的外形和焊盘
+        {cp.pkgTitle}
       </T>
       {items.map(([name, w, h, dim, hint, at, c], i) => {
         const cx = 20 + i * 30
@@ -334,6 +451,7 @@ function Packages({ t, b, still }: StageProps) {
 // ── mil ──────────────────────────────────────────────────────────────────────
 
 function Mil({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const pins = [10, 30, 50, 70, 90]
   const dim = enter(t, b.mil - 0.2, 0.8)
   return (
@@ -358,7 +476,7 @@ function Mil({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>= 2.54 mm</M>
       </T>
       <T x={50} y={18} size={2.4} color={MUTED} o={enter(t, LINE.milL + 0.8)}>
-        排针
+        {c.header}
       </T>
     </>
   )
@@ -389,6 +507,7 @@ function Strip({ x0, x1, y, w, p, c = COPPER, flow, phase = 0 }: { x0: number; x
 }
 
 function Width({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const U = 12
   const rows: [number, number, number, string][] = [
     [0.5, 21, b.mm03 + 0.3, "0.5 A"],
@@ -399,7 +518,7 @@ function Width({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={glideY(t, b.amp - 0.3)} size={glideS(t, b.amp - 0.3)} weight={600} color={t < b.amp ? undefined : MUTED} o={enter(t, b.width)}>
-        线该画多宽？
+        {c.widthQ}
       </T>
       {rows.map(([I, y, at, label]) => {
         const w = ipcWidth(I) * U
@@ -419,7 +538,7 @@ function Width({ t, b, still }: StageProps) {
         )
       })}
       <T x={50} y={glide(t, b.amp - 0.3, 33, 51, 0.6)} size={2.4} color={MUTED} o={enter(t, b.width + 0.6)}>
-        外层，1 oz 铜，温升 10°C
+        {c.widthCond}
       </T>
     </>
   )
@@ -430,16 +549,17 @@ const glideS = (t: number, at: number) => lerp(5.2, 2.8, easeInOut((t - at) / 0.
 // ── inner layer ──────────────────────────────────────────────────────────────
 
 function Inner({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const U = 12
   const phase = still ? 0 : t * 12
   const heat = enter(t, b.hot, 0.5)
   return (
     <>
       <T x={50} y={12} size={3} color={MUTED} o={enter(t, b.inner + 0.2)} className="tabular">
-        同样 1 A
+        {c.same1A}
       </T>
       <T x={10} y={25} size={3} weight={600} anchor="start" o={enter(t, b.inner + 0.2)}>
-        外层
+        {c.outer}
       </T>
       <Svg>
         <Strip x0={28} x1={70} y={25} w={ipcWidth(1) * U} p={enter(t, b.inner + 0.2, 0.7)} flow={1} phase={phase} />
@@ -454,13 +574,13 @@ function Inner({ t, b, still }: StageProps) {
         {`${ipcWidth(1).toFixed(2)} mm`}
       </T>
       <T x={10} y={40} size={3} weight={600} anchor="start" o={enter(t, b.inner + 0.6)}>
-        内层
+        {c.inner}
       </T>
       <T x={75} y={40} size={3.2} weight={600} anchor="start" color={POWER} o={enter(t, b.mm078)} className="tabular">
         {`${ipcWidth(1, 0.024).toFixed(2)} mm`}
       </T>
       <T x={48} y={50.6} size={2.4} color={POWER} o={heat}>
-        被板材包着，散热差
+        {c.innerPoor}
       </T>
     </>
   )
@@ -469,11 +589,12 @@ function Inner({ t, b, still }: StageProps) {
 // ── files for the factory ───────────────────────────────────────────────────
 
 function Files({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const cards: [string, number][] = [
-    ["顶层铜", b.files],
-    ["阻焊", b.files + 0.4],
-    ["丝印", b.files + 0.8],
-    ["底层铜", b.files + 1.2],
+    [c.topCu, b.files],
+    [c.mask, b.files + 0.4],
+    [c.silk, b.files + 0.8],
+    [c.botCu, b.files + 1.2],
   ]
   const drill = enter(t, b.drill - 0.1, 0.5)
   const arrow = enter(t, b.files + 1.6, 0.6)
@@ -482,7 +603,7 @@ function Files({ t, b }: Pick<StageProps, "t" | "b">) {
   return (
     <>
       <T x={21} y={12} size={2.6} color={MUTED} o={enter(t, b.files)}>
-        每一层一个文件
+        {c.perLayer}
       </T>
       <Svg>
         {cards.map(([, at], i) => (
@@ -504,10 +625,10 @@ function Files({ t, b }: Pick<StageProps, "t" | "b">) {
         </T>
       ))}
       <T x={21} y={48.7} size={2.5} color={AMP} o={drill}>
-        钻孔文件
+        {c.drillFile}
       </T>
       <T x={75} y={16} size={2.6} color={MUTED} o={fac}>
-        交给工厂
+        {c.toFab}
       </T>
     </>
   )
@@ -522,5 +643,6 @@ export const film: FilmDef = {
 }
 
 export default function PcbBasicsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

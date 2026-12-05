@@ -114,6 +114,43 @@ const COPY = {
     discharged: "Fully discharged: the capacitor is back at 0 and the current has stopped.",
     discharging: (pace: React.ReactNode) => <>Discharging. The voltage falls from wherever it was when you flipped the switch; it doesn't jump. The lower the voltage, the smaller the discharge current.{pace}</>,
   },
+  ja: {
+    slow: (tau: React.ReactNode, fiveTau: React.ReactNode, charging: boolean, window: number) => (
+      <>
+        {" "}{tau} のため、{charging ? "満充電" : "放電完了"}とみなせるまで {fiveTau} かかります。このグラフには最初の {window} 秒間だけ表示しています。
+      </>
+    ),
+    fast: (tau: string) => ` τ はわずか ${tau} なので、目には一瞬で終わるように見えます。`,
+    title: "RC 充放電ラボ",
+    hint: "アニメーションは実時間で動きます。スイッチを「放電」に切り替えて戻したり、R や C を変えたりして、曲線が速くなるか遅くなるか見てみましょう。",
+    circuit: "電源が SPDT スイッチと抵抗 R を通してコンデンサ C を充電し、スイッチを反対側に切り替えると C が R を通して放電する回路",
+    toDischarge: "スイッチを放電に切り替える",
+    toCharge: "スイッチを充電に切り替える",
+    charge: "充電",
+    discharge: "放電",
+    dischargeTag: "放電",
+    xLabel: "時間 (s)",
+    yLabel: "コンデンサ電圧 (V)",
+    supply: (v: number) => `電源 ${v} V`,
+    formula: "公式から求めた全体曲線",
+    traced: "経過した部分",
+    oneTau: "1τ：63% に到達",
+    resistance: "抵抗 R",
+    capacitance: "静電容量 C",
+    switchTo: "スイッチ切替",
+    switchPosition: "スイッチの位置",
+    tau: "時定数",
+    elapsed: "経過時間",
+    taus: (n: string) => `${n} τ`,
+    vc: "コンデンサ電圧",
+    ofSupply: (p: string) => `電源の ${p}`,
+    chargeCurrent: "充電電流",
+    dischargeCurrent: "放電電流",
+    charged: "5τ を過ぎるとコンデンサ電圧と電源電圧の差は 1% 未満になり、充電完了とみなせます。電流はほぼ 0 になり、直流に対しては断線と同じ状態です。",
+    charging: (pace: React.ReactNode) => <>充電中。コンデンサ電圧が電源に近づくほど抵抗両端の電位差が小さくなり、電流も減るため、曲線は次第に緩やかになります。{pace}</>,
+    discharged: "放電完了。コンデンサ電圧は 0 に戻り、電流も止まりました。",
+    discharging: (pace: React.ReactNode) => <>放電中。スイッチを切り替えた瞬間の電圧から下がり始め、急には跳ねません。電圧が下がるほど放電電流も小さくなります。{pace}</>,
+  },
 }
 
 /**

@@ -87,6 +87,44 @@ const COPY = {
     parallelReq: "Equivalent resistance = 1 ÷ sum of reciprocals",
     total: "Total current = voltage ÷ equivalent resistance",
   },
+  ja: {
+    three: "3",
+    two: "2",
+    third: "3分の1",
+    half: "半分",
+    seriesEqual: (i: string, count: string, each: string, sum: React.ReactNode) => (
+      <>
+        直列：同じ {i} の電流が各抵抗を順番に流れます。{count}本の抵抗が同じ値なので 6 V が均等に分かれ、1本あたり {each} になります。合成抵抗は {sum} です。
+      </>
+    ),
+    seriesUnequal: (i: string, name: string, v: string, sum: React.ReactNode) => (
+      <>
+        直列：同じ {i} の電流が各抵抗を順番に流れます。{name} が最大のため、最も高い電圧（{v}）がかかります。合成抵抗は {sum} です。
+      </>
+    ),
+    parallelEqual: (count: string, req: string, fraction: string) => `並列：どの抵抗の両端にも 6 V がかかります。同じ抵抗が${count}本並列なので電流は均等に分かれ、合成抵抗 ${req} はちょうど1本分の${fraction}になります。`,
+    parallelUnequal: (name: string, i: string, req: string, r: string) => `並列：どの抵抗の両端にも 6 V がかかります。${name} が最小のため、最も大きな電流（${i}）が流れます。合成抵抗は ${req} で、最小の ${name}（${r}）よりも小さくなります。`,
+    title: "直列と並列のラボ",
+    hint: "接続方式を切り替えて抵抗値を変えてみてください。青い点の速さが電流の大きさ、オレンジ色の数字が各抵抗の両端電圧です。",
+    seriesCircuit: (count: string) => `6 V の電池に ${count} 本の抵抗を直列につないだ回路`,
+    parallelCircuit: (count: string) => `6 V の電池に ${count} 本の抵抗を並列につないだ回路`,
+    loopCurrent: (i: string) => `回路電流 I = ${i}`,
+    seriesSplit: "電源の 6 V の分かれ方",
+    parallelSplit: (i: string) => `全体の電流 ${i} の分かれ方`,
+    seriesRule: "抵抗が大きいほど、高い電圧がかかります。",
+    parallelRule: "抵抗が小さいほど、大きな電流が流れます。",
+    wiring: "接続方式",
+    series: "直列",
+    parallel: "並列",
+    addR3: "3本目の抵抗 R3 を追加",
+    r1: "抵抗 R1",
+    r2: "抵抗 R2",
+    r3: "抵抗 R3",
+    supply: "電源電圧",
+    seriesReq: "合成抵抗 = 各抵抗の和",
+    parallelReq: "合成抵抗 = 逆数の和の逆数",
+    total: "全電流 = 電圧 ÷ 合成抵抗",
+  },
 }
 
 /**

@@ -1,6 +1,7 @@
 import { Activity, AudioWaveform, BatteryCharging, Binary, CircuitBoard, Cpu, Microchip, RadioTower, ScanSearch, Shapes, Thermometer, Triangle, Zap } from "lucide-react"
 import { defineCurriculum, type Stage } from "jim-learn/kit/config"
 import { CHAPTERS_EN, LESSONS_EN, STAGES_EN } from "./curriculum.en.ts"
+import { CHAPTERS_JA, LESSONS_JA, STAGES_JA } from "./curriculum.ja.ts"
 
 export type { Chapter, Level, LessonMeta, LessonRef, Stage } from "jim-learn/kit/config"
 
@@ -213,6 +214,10 @@ export const STAGES: Stage[] = [
   },
 ]
 
-export const curriculum = defineCurriculum(STAGES, { stages: STAGES_EN, chapters: CHAPTERS_EN, lessons: LESSONS_EN })
+export const curriculum = defineCurriculum(
+  STAGES,
+  { stages: STAGES_EN, chapters: CHAPTERS_EN, lessons: LESSONS_EN },
+  { stages: STAGES_JA, chapters: CHAPTERS_JA, lessons: LESSONS_JA },
+)
 
 export const { CHAPTERS, LESSONS, findLesson, findChapter, lessonPath, chapterPath, stageText, chapterText, lessonText, levelText } = curriculum

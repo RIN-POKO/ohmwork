@@ -1,9 +1,98 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { Led, Mosfet, OpAmp, Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Cross, FG, GOOD, Hl, MUTED, SECOND, VOLT, riseAt } from "../../schematics/shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "拆一块 Arduino Uno",
+    bPwr: "电源",
+    bUsb: "USB 转串口",
+    bRst: "自动复位",
+    bMcu: "主芯片 ATmega328P",
+    bLed: "L 灯",
+    page: "原理图一页 A3",
+    each: "一块一块拆",
+    guess: "先猜一猜",
+    step: "再按「下一步」",
+    pwrTitle: "电源：两路汇到 +5V",
+    adapter: "适配器",
+    cmp: "比较器",
+    pwrCut: "适配器够高，USB 那一路断开",
+    chipsTitle: "板上有两颗单片机",
+    serial: "串口",
+    usbToSer: "USB → 串口",
+    runCode: "跑你的程序",
+    rstTitle: "自动复位",
+    viaCap: "经 100 nF",
+    reset: "复位",
+    again: "打开串口监视器 → 程序从头跑",
+    ledTitle: "L 灯前面的运放",
+    follower: "跟随器",
+    alsoSck: "也是 SPI 时钟 SCK",
+    ledNote: "运放几乎不取电流，时钟线感觉不到这颗灯",
+  },
+  ja: {
+    title: "Arduino Uno を分解する",
+    bPwr: "電源",
+    bUsb: "USB-シリアル",
+    bRst: "自動リセット",
+    bMcu: "メイン IC ATmega328P",
+    bLed: "L LED",
+    page: "回路図は A3 で 1 枚",
+    each: "ブロックごとに分解",
+    guess: "まず予想する",
+    step: "次に「次へ」を押す",
+    pwrTitle: "電源：2 系統が +5V に合流",
+    adapter: "アダプタ",
+    cmp: "コンパレータ",
+    pwrCut: "アダプタが十分高ければ USB 側を切断",
+    chipsTitle: "基板上に 2 つのマイコン",
+    serial: "シリアル",
+    usbToSer: "USB → シリアル",
+    runCode: "プログラムを実行",
+    rstTitle: "自動リセット",
+    viaCap: "100 nF 経由",
+    reset: "リセット",
+    again: "シリアルモニタを開く → 最初から実行",
+    ledTitle: "L LED の手前のオペアンプ",
+    follower: "フォロワ",
+    alsoSck: "SPI クロック SCK を兼用",
+    ledNote: "オペアンプはほとんど電流を引かず、クロック線に負荷をかけない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "このレッスンでは、実在する基板 Arduino Uno を分解して読み解きます。",
+  "回路図は A3 用紙 1 枚にすべて収まっています。",
+  "分解すると、電源、USB-シリアル変換、自動リセット、メイン IC、そして L LED の 5 ブロックです。",
+  "まず電源から見ましょう。",
+  "USB と AC アダプタの 2 つの電源が、同じ 5 V ラインに合流します。",
+  "コンパレータがアダプタ側を監視しており、電圧の半分が 3.3 V を超えると USB 側を切り離します。",
+  "基板上には実は 2 つのマイコンが載っています。",
+  "1 つが USB をシリアルに翻訳し、もう 1 つがあなたのプログラムを動かします。",
+  "書き込みの前にパソコンが DTR を下げると、100 nF コンデンサを通じてメイン IC にリセットがかかります。",
+  "10 kΩ の抵抗が 1 ms 後に元の電圧へ戻します。",
+  "そのためシリアルモニタを開くたびに、プログラムは最初から動き直します。",
+  "L LED ですら手前にオペアンプが挟まっており、クロック線の邪魔をしないようになっています。",
+  "それでは 1 ブロックずつ分解して読んでいきましょう。",
+  "各ブロックでまず予想し、それから「次へ」を押してください。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "このレッスンでは、実在する基板 Arduino Uno を分解して読み解きます。回路図は A3 用紙 1 枚にすべて収まっています。",
+  blocks: "分解すると、電源、USB-シリアル変換、自動リセット、メイン IC、そして L LED の 5 ブロックです。",
+  power: "まず電源から見ましょう。USB と AC アダプタの 2 つの電源が、同じ 5 V ラインに合流します。",
+  decide: "コンパレータがアダプタ側を監視しており、電圧の半分が 3.3 V を超えると USB 側を切り離します。",
+  chips: "基板上には実は 2 つのマイコンが載っています。1 つが USB をシリアルに翻訳し、もう 1 つがあなたのプログラムを動かします。",
+  reset: "書き込みの前にパソコンが DTR を下げると、100 nF コンデンサを通じてメイン IC にリセットがかかります。",
+  back: "10 kΩ の抵抗が 1 ms 後に元の電圧へ戻します。そのためシリアルモニタを開くたびに、プログラムは最初から動き直します。",
+  led: "L LED ですら手前にオペアンプが挟まっており、クロック線の邪魔をしないようになっています。",
+  outro: "それでは 1 ブロックずつ分解して読んでいきましょう。各ブロックでまず予想し、それから「次へ」を押してください。",
+}
 
 /*
  * 拆一块 Arduino Uno, ~80 s. Scenes, each keyed to its line:
@@ -48,29 +137,31 @@ function Board({ o, lit = {} }: { o: number; lit?: Partial<Record<"pwr" | "usb" 
 }
 
 function BlockNames({ t, b, all }: { t: number; b: Record<string, number>; all?: number }) {
+  const c = useCopy(COPY)
   const at = (beat: number) => (all != null ? all : enter(t, beat))
   return (
     <>
       <T x={21} y={42} size={2.6} anchor="end" color={VOLT} o={at(b.bPwr)}>
-        电源
+        {c.bPwr}
       </T>
       <T x={21} y={22} size={2.6} anchor="end" color={AMP} o={at(b.bUsb)}>
-        USB 转串口
+        {c.bUsb}
       </T>
       <T x={37} y={11.5} size={2.6} color={SECOND} o={at(b.bRst)}>
-        自动复位
+        {c.bRst}
       </T>
       <T x={58} y={53} size={2.6} color={GOOD} o={at(b.bMcu)}>
-        主芯片 ATmega328P
+        {c.bMcu}
       </T>
       <T x={51} y={11.5} size={2.6} color={VOLT} o={at(b.bLed)}>
-        L 灯
+        {c.bLed}
       </T>
     </>
   )
 }
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => riseAt(t, at, still, d)
   const title = span(t, 0.25, b.blocks - 0.45)
   const board = span(t, b.board - 0.2, b.power - 0.45)
@@ -85,10 +176,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={7.5} size={5.2} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          拆一块 Arduino Uno
+          {c.title}
         </T>
         <T x={85} y={32} size={2.4} color={MUTED} o={enter(t, b.page)} dy={rise(b.page, 1)}>
-          原理图一页 A3
+          {c.page}
         </T>
       </Scene>
 
@@ -126,13 +217,13 @@ function Stage({ t, b, still }: StageProps) {
         </Svg>
         <BlockNames t={t} b={b} all={1} />
         <T x={86} y={24} size={2.8} weight={600} o={enter(t, b.each)} dy={rise(b.each, 1)}>
-          一块一块拆
+          {c.each}
         </T>
         <T x={86} y={31} size={2.4} color={MUTED} o={enter(t, b.guess)}>
-          先猜一猜
+          {c.guess}
         </T>
         <T x={86} y={36.5} size={2.4} color={MUTED} o={enter(t, b.step)}>
-          再按「下一步」
+          {c.step}
         </T>
       </Scene>
     </>
@@ -141,6 +232,7 @@ function Stage({ t, b, still }: StageProps) {
 
 /** Adapter → D1 → U1 and USB → T1 meeting on +5V; the comparator watching half of VIN, then cutting USB. */
 function Power({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const ad = Math.max(0.35 * enter(t, b.power + 0.2), enter(t, b.pAd))
   const usb = Math.max(0.35 * enter(t, b.power + 0.5), enter(t, b.pUsb))
   const rail = enter(t, b.pRail)
@@ -150,7 +242,7 @@ function Power({ t, b }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        电源：两路汇到 +5V
+        {c.pwrTitle}
       </T>
       <Svg>
         {/* adapter row */}
@@ -179,7 +271,7 @@ function Power({ t, b }: StageProps) {
         </g>
       </Svg>
       <T x={14} y={17} size={2.4} anchor="end" color={VOLT} o={ad}>
-        适配器
+        {c.adapter}
       </T>
       <T x={45} y={17} size={2} o={ad}>
         U1
@@ -194,13 +286,13 @@ function Power({ t, b }: StageProps) {
         +5V
       </T>
       <T x={39} y={37.5} size={2} o={cmp}>
-        比较器
+        {c.cmp}
       </T>
       <T x={28.5} y={23.5} size={2.2} color={MUTED} o={half} anchor="end">
         VIN/2 &gt; 3.3 V ?
       </T>
       <T x={50} y={52} size={2.4} color={VOLT} o={cut}>
-        适配器够高，USB 那一路断开
+        {c.pwrCut}
       </T>
     </>
   )
@@ -208,6 +300,7 @@ function Power({ t, b }: StageProps) {
 
 /** Two microcontrollers: the 16U2 turning USB into serial, the 328P running the sketch. */
 function Chips({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const two = enter(t, b.chips + 0.2)
   const trans = enter(t, b.trans)
   const run = enter(t, b.run)
@@ -215,7 +308,7 @@ function Chips({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        板上有两颗单片机
+        {c.chipsTitle}
       </T>
       <Svg>
         <g opacity={two}>
@@ -242,13 +335,13 @@ function Chips({ t, b, still }: StageProps) {
         USB
       </T>
       <T x={51} y={21.5} size={2} color={AMP} o={trans}>
-        串口
+        {c.serial}
       </T>
       <T x={35} y={42} size={2.4} color={AMP} o={trans}>
-        USB → 串口
+        {c.usbToSer}
       </T>
       <T x={69} y={42} size={2.4} color={GOOD} o={run}>
-        跑你的程序
+        {c.runCode}
       </T>
     </>
   )
@@ -256,12 +349,13 @@ function Chips({ t, b, still }: StageProps) {
 
 /** DTR falls; RESET dips with it and climbs back over about a millisecond. */
 function Reset({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const dtr = enter(t, b.reset + 0.2, 1.6)
   const res = enter(t, b.cap, 1.2)
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        自动复位
+        {c.rstTitle}
       </T>
       <Svg>
         <Draw d="M18 16 H44 V24 H88" p={dtr} stroke={SECOND} strokeWidth={0.45} />
@@ -275,16 +369,16 @@ function Reset({ t, b }: StageProps) {
         RESET
       </T>
       <T x={30} y={40} size={2.2} color={MUTED} o={enter(t, b.cap)}>
-        经 100 nF
+        {c.viaCap}
       </T>
       <T x={58} y={41} size={2.2} color={VOLT} o={enter(t, b.rst)}>
-        复位
+        {c.reset}
       </T>
       <T x={72} y={28.5} size={2.2} color={MUTED} o={enter(t, b.ms)}>
         10 kΩ × 100 nF ≈ 1 ms
       </T>
       <T x={50} y={52} size={2.4} o={enter(t, b.again)}>
-        打开串口监视器 → 程序从头跑
+        {c.again}
       </T>
     </>
   )
@@ -292,12 +386,13 @@ function Reset({ t, b }: StageProps) {
 
 /** D13 → op-amp follower → 1 kΩ → the L LED; the pin itself is also the SPI clock. */
 function LedScene({ t, b }: StageProps) {
+  const c = useCopy(COPY)
   const amp = enter(t, b.led + 0.6)
   const clk = enter(t, b.clk)
   return (
     <>
       <T x={50} y={6.5} size={3} weight={600}>
-        L 灯前面的运放
+        {c.ledTitle}
       </T>
       <Svg>
         <Draw d="M14 27 H38" p={enter(t, b.led - 0.1, 0.8)} stroke={clk > 0.5 ? SECOND : FG} />
@@ -320,13 +415,13 @@ function LedScene({ t, b }: StageProps) {
         D13
       </T>
       <T x={46} y={38} size={2.2} color={MUTED} o={amp}>
-        跟随器
+        {c.follower}
       </T>
       <T x={32} y={44} size={2.2} anchor="start" color={SECOND} o={clk}>
-        也是 SPI 时钟 SCK
+        {c.alsoSck}
       </T>
       <T x={50} y={51} size={2.4} color={MUTED} o={clk}>
-        运放几乎不取电流，时钟线感觉不到这颗灯
+        {c.ledNote}
       </T>
     </>
   )
@@ -341,5 +436,6 @@ export const film: FilmDef = {
 }
 
 export default function ArduinoUnoFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

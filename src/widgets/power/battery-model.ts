@@ -47,7 +47,7 @@ export interface DurationWords {
   hoursMinutes: (h: number, m: number) => string
 }
 
-export const DURATION: { zh: DurationWords; en: DurationWords } = {
+export const DURATION: { zh: DurationWords; en: DurationWords; ja: DurationWords } = {
   zh: {
     zero: "0 分钟",
     underMinute: "不到 1 分钟",
@@ -61,6 +61,13 @@ export const DURATION: { zh: DurationWords; en: DurationWords } = {
     minutes: (m) => `${m} min`,
     hours: (h) => `${h} h`,
     hoursMinutes: (h, m) => `${h} h ${m} min`,
+  },
+  ja: {
+    zero: "0分",
+    underMinute: "1分未満",
+    minutes: (m) => `${m}分`,
+    hours: (h) => `${h}時間`,
+    hoursMinutes: (h, m) => `${h}時間${m}分`,
   },
 }
 

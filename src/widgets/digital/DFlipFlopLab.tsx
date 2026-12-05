@@ -98,6 +98,27 @@ const COPY = {
     missed: (d: Bit) => `D is back at ${d}, the same as Q. The change in between never met a clock edge, so Q has no idea it happened.`,
     waiting: (d: Bit, q: Bit) => `D is now ${d}, but no clock edge has come yet, so Q still remembers ${q}. Try sending a clock pulse.`,
   },
+  ja: {
+    title: "Dフリップフロップ",
+    hint: "D を自由に切り替えてからクロックパルスを1回送ってみましょう。Q はクロックの立ち上がりエッジ（縦の破線）の瞬間だけ D をコピーし、それ以外の時間は D を無視します。",
+    circuit: (d: Bit, q: Bit) => `Dフリップフロップ：D = ${d}、Q = ${q}`,
+    chip: "Dフリップフロップ（74HC74 の半分）",
+    timing: "タイミング図：クロック CLK、入力 D、出力 Q の履歴",
+    inD: "入力 D",
+    high: "ハイ（1）",
+    low: "ロー（0）",
+    clock: "クロック CLK",
+    pulse: "クロックパルスを送る",
+    outQ: "出力 Q",
+    qd: "Q と D",
+    same: "一致",
+    differ: "不一致",
+    wait: "次のクロックエッジ待ち",
+    captured: (d: Bit) => `クロックの立ち上がりエッジが来ました。フリップフロップはこの瞬間の D（${d}）を Q にコピーし、そのまま保持します。`,
+    unchanged: (d: Bit) => `クロックの立ち上がりエッジが来ましたが、D が ${d} のままなので Q は同じ値をコピーして変化が見えません。先に D を変えてからクロックを入れてください。`,
+    missed: (d: Bit) => `D が ${d} に戻り、Q と同じになりました。途中の変化はクロックエッジに出会わなかったため、Q は変化があったことをまったく知りません。`,
+    waiting: (d: Bit, q: Bit) => `D は ${d} に変わりましたが、まだクロックエッジが来ていないため Q は ${q} を覚えたままです。クロックパルスを送ってみてください。`,
+  },
 }
 
 const hot = (on: boolean) => (on ? { color: trace.voltage, width: 2.25 } : {})

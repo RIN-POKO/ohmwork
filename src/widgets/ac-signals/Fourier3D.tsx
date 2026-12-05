@@ -52,6 +52,13 @@ const COPY = {
     label: (n: number) =>
       `3D view: ${n === 1 ? "1 sine wave" : `${n} sine waves`} lined up from front to back by frequency, with their sum in front. From the front it's the waveform in time; from the side it's the spectrum.`,
   },
+  ja: {
+    sum: "合成",
+    fundamental: "基本波",
+    time: "時間",
+    frequency: "周波数",
+    label: (n: number) => `立体図：${n} 個の正弦波が周波数順に手前から奥へ並び、一番手前にそれらの和があります。正面から見ると時間波形、横から見るとスペクトルになります。`,
+  },
 }
 
 /** One sine wave, b·sin(2π n t) over two periods, as points at depth z: about 20 points a cycle. */

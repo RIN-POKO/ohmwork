@@ -98,6 +98,45 @@ const COPY = {
     conducting: "Forward, on",
     notConducting: "Not conducting",
   },
+  ja: {
+    names: { si: "シリコンダイオード", schottky: "ショットキーダイオード" },
+    tags: { si: "シリコン", schottky: "ショットキー" },
+    zero: "電源電圧が 0 V のため回路に電流は流れません。右へドラッグすると順バイアス、左へドラッグすると逆バイアスになります。",
+    siReverse: (v: string, leak: string) => `逆方向で遮断：電源電圧 ${v} V がすべてダイオードにかかり、漏れ電流はわずか ${leak} で青い点は動きません。1N4148 のようなシリコンダイオードは 100 V 付近まで降伏しません。`,
+    schottkyReverse: (leak: string) => `逆方向で遮断していますが、漏れ電流が ${leak} ありシリコンの200倍です。電圧降下が小さい代償として漏れ電流が大きく、逆耐圧も低くなります（SS14 は 40 V まで）。`,
+    below: (vd: string, id: string) => `ダイオード両端の電圧は ${vd} V でまだしきい値に達しておらず、電流も ${id} しか流れないため実質オフの状態です。`,
+    on: (vd: string, vr: string, sum: React.ReactNode, hot: string | null) => (
+      <>
+        順方向で導通：ダイオードで {vd} V 下がり、残りの {vr} V が抵抗にかかります。電流は抵抗で決まります：
+        {sum}。
+        {hot && `抵抗の消費電力が ${hot} になるため、通常の 1/4 W 抵抗では焼損します。`}
+      </>
+    ),
+    title: "ダイオード I-V 特性ラボ",
+    hint: "電源電圧を正から負へ動かして、曲線上の点（動作点）がどう移動するか観察してみてください。ショットキーに切り替えて比較もできます。",
+    circuit: "電源から抵抗を通してダイオードにつなぐ回路",
+    reversed: "電源（逆向き）",
+    supply: "電源",
+    plotAria: "ダイオードの I-V 特性曲線、負荷線、および動作点",
+    xLabel: "ダイオード両端電圧 (V)",
+    yLabel: "電流 (mA)",
+    curve: (name: string) => `${name}の I-V 特性`,
+    loadLine: "負荷線（電源と抵抗）",
+    point: (v: string, i: string) => `${v} V、${i}`,
+    reverse: "逆方向",
+    forward: "順方向",
+    axisNote: "横軸の左右で目盛りが異なります。逆方向は1目盛り 5 V、順方向は1目盛り 0.5 V です。",
+    supplyVoltage: "電源電圧",
+    resistor: "直列抵抗 R",
+    kind: "ダイオードの種類",
+    vd: "ダイオード両端電圧",
+    current: "電流",
+    vr: "抵抗の両端電圧",
+    state: "状態",
+    off: "逆方向・遮断",
+    conducting: "順方向・導通",
+    notConducting: "非導通",
+  },
 }
 
 /*

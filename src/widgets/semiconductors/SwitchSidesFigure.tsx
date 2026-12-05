@@ -18,6 +18,14 @@ const COPY = {
     high: "PNP high-side switch: the transistor sits between the supply and the load, and the other end of the load goes to ground",
     highCaption: "High-side switch (PNP): on when the pin is low",
   },
+  ja: {
+    low: "NPN ローサイドスイッチ：負荷を電源につなぎ、トランジスタを負荷と GND の間に置く",
+    load: "負荷",
+    pin: "ピン",
+    lowCaption: "ローサイドスイッチ（NPN）：ピンが High のとき導通",
+    high: "PNP ハイサイドスイッチ：トランジスタを電源と負荷の間に置き、負荷の反対側を GND につなぐ",
+    highCaption: "ハイサイドスイッチ（PNP）：ピンが Low のとき導通",
+  },
 }
 
 /** Static picture: NPN low-side switch next to PNP high-side switch. */

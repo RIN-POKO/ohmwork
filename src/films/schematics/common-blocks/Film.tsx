@@ -1,9 +1,92 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { Capacitor, Chip, Crystal, Diode, Mosfet, Resistor, Source, Switch, Battery } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, enter, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, enter, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, FG, GOOD, Hl, MUTED, POWER, VOLT, riseAt } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
+
+const COPY = {
+  zh: {
+    title: "常见单元电路",
+    subtitle: "见到就认得",
+    outroTitle: "动手试试",
+    outroSub: "把电容从「装上」拖到「不装」",
+    vddPin: "电源脚",
+    decap: "去耦电容",
+    chipCurrent: "芯片电流",
+    pinVoltage: "电源脚电压",
+    withoutCap: "没有它：跌落 200 多 mV",
+    withCap: "装上它：几乎是平的",
+    resetTitle: "复位电路",
+    resetPin: "复位脚",
+    resetNote: "复位脚平时被拉高，按下按键才被拉低",
+    button: "按键",
+    gnd: "地",
+    mcu: "单片机",
+    xtal: "晶振",
+    loadCap: "负载电容",
+    seriesDiode: "串一只二极管",
+    dropDiode: "压降 0.3–0.5 V",
+    pmos: "P 沟道 MOSFET",
+    dropPmos: "压降约 0.05 V",
+    dev5v: "5 V 器件",
+    mcu3v3: "3.3 V 单片机",
+    levelShift: "电平转换",
+  },
+  ja: {
+    title: "定番の回路ブロック",
+    subtitle: "見ればすぐわかる定石",
+    outroTitle: "試してみよう",
+    outroSub: "コンデンサを「実装」から「未実装」へ動かそう",
+    vddPin: "電源ピン",
+    decap: "デカップリング",
+    chipCurrent: "IC の電流",
+    pinVoltage: "電源ピン電圧",
+    withoutCap: "なし：200 mV 以上低下",
+    withCap: "あり：ほぼ平坦",
+    resetTitle: "リセット回路",
+    resetPin: "リセットピン",
+    resetNote: "普段は High にプルアップ、押すと Low になる",
+    button: "ボタン",
+    gnd: "GND",
+    mcu: "マイコン",
+    xtal: "水晶振動子",
+    loadCap: "負荷容量",
+    seriesDiode: "ダイオード直列",
+    dropDiode: "電圧降下 0.3–0.5 V",
+    pmos: "P チャネル MOSFET",
+    dropPmos: "電圧降下 約 0.05 V",
+    dev5v: "5 V デバイス",
+    mcu3v3: "3.3 V マイコン",
+    levelShift: "レベルシフト",
+  },
+}
+
+const CAPTIONS_JA = [
+  "どんなマイコン基板を開いても、IC の周りにはいつも同じ定番の組み合わせが並んでいます。",
+  "最も数が多いのは電源ピンの横にある 100 nF コンデンサで、デカップリングコンデンサと呼びます。",
+  "IC が切り替わる瞬間に急激に電流を吸い込むため、すぐ横のコンデンサが先に立て替えます。",
+  "これがないと電源ピンが 200 mV 以上落ち込み、実装すると波形はほぼ平坦になります。",
+  "リセット回路は 10 kΩ 抵抗 1本、100 nF コンデンサ 1個、それにボタン 1つで構成されます。",
+  "水晶振動子の両側には負荷容量を 1個ずつ接続し、10〜22 pF がよく使われます。",
+  "電池の逆接続が心配なときは、",
+  "ダイオードを直列に入れるか、P チャネル MOSFET を使います。",
+  "5 V と 3.3 V のデバイス間で通信するときは、BSS138 を 1個使ってレベル変換を行います。",
+  "下の実験台でコンデンサを「実装」から「未実装」に動かして、電源ピンの落ち込みを見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "どんなマイコン基板を開いても、IC の周りにはいつも同じ定番の組み合わせが並んでいます。",
+  decap: "最も数が多いのは電源ピンの横にある 100 nF コンデンサで、デカップリングコンデンサと呼びます。",
+  why: "IC が切り替わる瞬間に急激に電流を吸い込むため、すぐ横のコンデンサが先に立て替えます。",
+  dip: "これがないと電源ピンが 200 mV 以上落ち込み、実装すると波形はほぼ平坦になります。",
+  reset: "リセット回路は 10 kΩ 抵抗 1本、100 nF コンデンサ 1個、それにボタン 1つで構成されます。",
+  xtal: "水晶振動子の両側には負荷容量を 1個ずつ接続し、10〜22 pF がよく使われます。",
+  rev: "電池の逆接続が心配なときは、ダイオードを直列に入れるか、P チャネル MOSFET を使います。",
+  level: "5 V と 3.3 V のデバイス間で通信するときは、BSS138 を 1個使ってレベル変換を行います。",
+  outro: "下の実験台でコンデンサを「実装」から「未実装」に動かして、電源ピンの落ち込みを見てみましょう。",
+}
 
 /*
  * 常见单元电路, ~58 s. Scenes, each keyed to its line:
@@ -12,6 +95,7 @@ import audio from "./audio.mp3"
  *   → reverse protection (diode vs P-MOSFET) → BSS138 level shifter → "drag the capacitor out".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const title = span(t, 0.25, b.decap - 0.45)
   const decap = span(t, b.decap - 0.25, b.reset - 0.45)
   // the button is the last word of the line: let the finished circuit stay up into the gap
@@ -26,10 +110,10 @@ function Stage({ t, b, still }: StageProps) {
     <>
       <Scene o={title}>
         <T x={50} y={19} size={8} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-          常见单元电路
+          {c.title}
         </T>
         <T x={50} y={28.5} size={2.8} color={MUTED} o={enter(t, b.intro + 1.0)}>
-          见到就认得
+          {c.subtitle}
         </T>
         <Svg>
           <g opacity={enter(t, b.intro + 1.2)}>
@@ -67,10 +151,10 @@ function Stage({ t, b, still }: StageProps) {
 
       <Scene o={outro}>
         <T x={50} y={15} size={6} weight={600} dy={rise(b.outro)}>
-          动手试试
+          {c.outroTitle}
         </T>
         <T x={50} y={23} size={2.8} color={MUTED} o={enter(t, b.drag)} dy={rise(b.drag, 1)}>
-          把电容从「装上」拖到「不装」
+          {c.outroSub}
         </T>
         <Svg>
           <g opacity={enter(t, b.outro + 0.3)}>
@@ -107,6 +191,7 @@ const Dot = ({ x, y, o = 1, color = FG }: { x: number; y: number; o?: number; co
 // ── decoupling ───────────────────────────────────────────────────────────────
 
 function Decap({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const w = enter(t, b.decap, 1.0)
   const pin = enter(t, b.pin, 0.4)
@@ -162,28 +247,28 @@ function Decap({ t, b, still }: StageProps) {
         GND
       </T>
       <T x={32.5} y={17.4} size={2.4} weight={600} color={VOLT} anchor="start" o={pin} dy={rise(b.pin, 0.6)}>
-        电源脚
+        {c.vddPin}
       </T>
       <T x={77} y={25} size={8} weight={600} o={card} className="tabular" dy={rise(b.cap, 1)}>
         100 nF
       </T>
       <T x={77} y={35} size={3.6} weight={600} color={AMP} o={Math.min(card, enter(t, b.name, 0.4))} dy={rise(b.name, 1)}>
-        去耦电容
+        {c.decap}
       </T>
       <T x={60} y={11.5} size={2.4} color={AMP} weight={600} anchor="start" o={plots}>
-        芯片电流
+        {c.chipCurrent}
       </T>
       <T x={60} y={29.5} size={2.4} color={VOLT} weight={600} anchor="start" o={plots}>
-        电源脚电压
+        {c.pinVoltage}
       </T>
       <T x={58.5} y={38} size={2} color={MUTED} anchor="end" o={plots} className="tabular">
         3.3 V
       </T>
       <T x={77} y={51} size={2.5} weight={600} color={POWER} o={without * (1 - withIt)}>
-        没有它：跌落 200 多 mV
+        {c.withoutCap}
       </T>
       <T x={77} y={51} size={2.5} weight={600} color={GOOD} o={withIt} dy={rise(b.with, 0.8)}>
-        装上它：几乎是平的
+        {c.withCap}
       </T>
     </>
   )
@@ -192,6 +277,7 @@ function Decap({ t, b, still }: StageProps) {
 // ── reset ────────────────────────────────────────────────────────────────────
 
 function Reset({ t, b, still }: StageProps) {
+  const cp = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const w = enter(t, b.reset, 1.0)
   const r = enter(t, b.r, 0.4)
@@ -201,7 +287,7 @@ function Reset({ t, b, still }: StageProps) {
   return (
     <>
       <T x={50} y={6} size={2.6} color={MUTED} o={enter(t, b.reset + 0.1)}>
-        复位电路
+        {cp.resetTitle}
       </T>
       <Svg>
         <Draw d="M17 12 H27" p={w} stroke={VOLT} />
@@ -239,10 +325,10 @@ function Reset({ t, b, still }: StageProps) {
         3V3
       </T>
       <T x={67} y={29} size={2.4} color={MUTED} anchor="end" o={w}>
-        复位脚
+        {cp.resetPin}
       </T>
       <T x={62} y={20} size={2.8} color={MUTED} o={span(t, b.reset + 0.3, b.sw + 0.6, 0.4, 0.4)}>
-        复位脚平时被拉高，按下按键才被拉低
+        {cp.resetNote}
       </T>
       <T x={27} y={22} size={2.8} weight={600} anchor="start" o={r} dy={rise(b.r, 0.8)} className="tabular">
         10 kΩ
@@ -251,10 +337,10 @@ function Reset({ t, b, still }: StageProps) {
         100 nF
       </T>
       <T x={61} y={40} size={2.8} weight={600} anchor="start" o={sw} dy={rise(b.sw - 0.6, 0.8)}>
-        按键
+        {cp.button}
       </T>
       <T x={46} y={51} size={2.4} color={MUTED} o={sw}>
-        地
+        {cp.gnd}
       </T>
     </>
   )
@@ -263,6 +349,7 @@ function Reset({ t, b, still }: StageProps) {
 // ── crystal ──────────────────────────────────────────────────────────────────
 
 function Xtal({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const w = enter(t, b.xtal, 0.9)
   const x = enter(t, b.x + 0.1, 0.5)
@@ -301,16 +388,16 @@ function Xtal({ t, b, still }: StageProps) {
         <Hl x={58} y={17.5} w={8} h={21} o={x * (1 - 0.6 * load)} color={VOLT} />
       </Svg>
       <T x={24} y={13} size={2.6} weight={600} o={w}>
-        单片机
+        {c.mcu}
       </T>
       <T x={69} y={28} size={3.4} weight={600} anchor="start" color={VOLT} o={x} dy={rise(b.x + 0.1, 0.8)}>
-        晶振
+        {c.xtal}
       </T>
       <T x={49.5} y={14} size={2.4} color={MUTED} anchor="start" o={load}>
-        负载电容
+        {c.loadCap}
       </T>
       <T x={49.5} y={43} size={2.4} color={MUTED} anchor="start" o={load}>
-        负载电容
+        {c.loadCap}
       </T>
       <T x={83} y={46} size={5} weight={600} color={AMP} o={load} dy={rise(b.load, 1)} className="tabular">
         10–22 pF
@@ -322,6 +409,7 @@ function Xtal({ t, b, still }: StageProps) {
 // ── reverse protection ───────────────────────────────────────────────────────
 
 function Reverse({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const w = enter(t, b.rev, 1.0)
   const d = enter(t, b.d, 0.45)
@@ -369,16 +457,16 @@ function Reverse({ t, b, still }: StageProps) {
         <Hl x={62} y={19} w={14} h={22} o={m} color={AMP} />
       </Svg>
       <T x={24} y={8} size={3.4} weight={600} o={d} dy={rise(b.d, 1)}>
-        串一只二极管
+        {c.seriesDiode}
       </T>
       <T x={24} y={50} size={2.6} color={POWER} weight={600} o={d}>
-        压降 0.3–0.5 V
+        {c.dropDiode}
       </T>
       <T x={74} y={8} size={3.4} weight={600} o={m} dy={rise(b.pmos, 1)}>
-        P 沟道 MOSFET
+        {c.pmos}
       </T>
       <T x={86} y={29} size={2.6} color={GOOD} weight={600} o={m}>
-        压降约 0.05 V
+        {c.dropPmos}
       </T>
     </>
   )
@@ -387,6 +475,7 @@ function Reverse({ t, b, still }: StageProps) {
 // ── level shifter ────────────────────────────────────────────────────────────
 
 function Level({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.2) => riseAt(t, at, still, d)
   const five = enter(t, b.five, 0.8)
   const three = enter(t, b.three, 0.8)
@@ -432,10 +521,10 @@ function Level({ t, b, still }: StageProps) {
         3V3
       </T>
       <T x={86} y={26} size={2.6} weight={600} o={five} dy={rise(b.five, 0.8)}>
-        5 V 器件
+        {c.dev5v}
       </T>
       <T x={14} y={47} size={2.6} weight={600} anchor="start" o={three} dy={rise(b.three, 0.8)}>
-        3.3 V 单片机
+        {c.mcu3v3}
       </T>
       <T x={54} y={30} size={5} color={MUTED} o={(five + three) / 2 * (1 - fet)}>
         ?
@@ -444,7 +533,7 @@ function Level({ t, b, still }: StageProps) {
         BSS138
       </T>
       <T x={66} y={44} size={2.4} color={MUTED} anchor="start" o={enter(t, b.fet + 0.3)}>
-        电平转换
+        {c.levelShift}
       </T>
     </>
   )
@@ -459,7 +548,8 @@ export const film: FilmDef = {
 }
 
 export default function CommonBlocksFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }
 
 void Source

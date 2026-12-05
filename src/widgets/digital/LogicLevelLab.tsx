@@ -100,6 +100,30 @@ const COPY = {
       `${v} V falls in the indeterminate region. That's exactly where a 3.3 V chip's high output (2.4–3.3 V) lands: a 5 V CMOS input needs ${vih} or more to guarantee a 1.`,
     noteUnsure: (v: string) => `${v} V is between VIL and VIH: the chip doesn't guarantee reading it as 0 or 1, its output may jitter, and its input stage draws extra power.`,
   },
+  ja: {
+    verdict: { over: "上限超過", high: "論理 1", low: "論理 0", unsure: "不定" },
+    title: "ロジックレベルのスケール",
+    hint: "入力電圧を動かして、0・1・不定領域のどこに入るか確かめてみましょう。ロジックファミリを切り替えると、しきい値も変わります。",
+    chart: (name: string, v: string) => `${name} のロジックレベル：出力が保証する範囲、入力が受け入れる範囲、および現在の入力電圧 ${v} V`,
+    outBar: "出力保証",
+    inBar: "入力判定",
+    undefinedBand: "不定",
+    overBand: "超過",
+    limit: (v: string) => `上限 ${v}`,
+    vin: "入力電圧",
+    family: "この電圧を受けるIC",
+    familyAria: "ロジックファミリ",
+    readAs: "判定結果",
+    nmLow: "ロー側ノイズマージン",
+    nmHigh: "ハイ側ノイズマージン",
+    noteOver: (v: string, limit: string) =>
+      `${v} V は上限の ${limit}（電源電圧 + 0.3 V）を超えています。5 V トレラントでないピンには電流が流れ込み、破損する恐れがあります。5 V 信号は先に分圧するかレベル変換してください。`,
+    noteHigh: (v: string, vih: string, name: string) => `${v} V は VIH（${vih}）以上なので、${name} の入力は確実に 1 と判定します。`,
+    noteLow: (v: string, vil: string, name: string) => `${v} V は VIL（${vil}）以下なので、${name} の入力は確実に 0 と判定します。`,
+    noteMixed: (v: string, vih: string) =>
+      `${v} V は不定領域に入っています。3.3 V IC が出すハイレベル（2.4–3.3 V）はちょうどここに当たり、5 V CMOS 入力で 1 を保証するには ${vih} 以上が必要です。`,
+    noteUnsure: (v: string) => `${v} V は VIL と VIH の間にあり、0 か 1 かの判定が保証されません。出力がばたついたり、入力段で余分な電流が流れたりします。`,
+  },
 }
 
 /**

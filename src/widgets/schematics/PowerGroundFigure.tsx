@@ -20,6 +20,15 @@ const COPY = {
     chassis: "Chassis",
     chassisSub: "To the case",
   },
+  ja: {
+    label: "電源記号 3V3 と、GND・AGND・PGND・シャーシグランドの4種類のグランド記号",
+    rail: "3.3 V 電源",
+    gnd: "共通 GND",
+    agnd: "アナログ GND",
+    pgnd: "パワー GND",
+    chassis: "シャーシ GND",
+    chassisSub: "金属筐体へ接続",
+  },
 }
 
 /*

@@ -166,6 +166,46 @@ const COPY = {
     noDiode: (i0: string, tEnd: string, vbd: number, ratio: number) =>
       `No flyback diode: the ${i0} current has nowhere to go and is cut off in about ${tEnd}. To keep its current from changing instantly, the coil drives the switch up to about ${vbd} V (assuming the contact gap breaks down and arcs at that voltage), ${ratio} times the supply voltage. With a transistor as the switch, it would break down.`,
   },
+  ja: {
+    xLabel: "時間 (ms)",
+    closeEvent: "スイッチ閉",
+    openEvent: "スイッチ開",
+    title: "コイルの遮断スパイク",
+    hint: "1000 倍のスロー再生です。画面上の 1 秒が回路内の 1 ミリ秒にあたります。スイッチを閉じて電流が立ち上がるのを待ち、開いてみてください。そのあと還流ダイオードを追加して同じ操作を試しましょう。",
+    circuit: (diode: boolean) => `12 V 電源、スイッチ、コイル（インダクタンス L と巻線抵抗 R の直列）${diode ? "、およびコイル両端に逆並列接続された還流ダイオード" : ""}`,
+    diodeName: "還流",
+    diodeValue: "ダイオード",
+    coil: "コイル",
+    arc: "アーク",
+    acrossSwitch: (v: string) => `スイッチ両端 ${v}`,
+    iLabel: "コイル電流 (mA)",
+    coilCurrent: "コイル電流",
+    vLabel: "スイッチ両端電圧 (V)",
+    switchVoltage: "スイッチ両端の電圧",
+    supply: (v: number) => `電源 ${v} V`,
+    inductance: "インダクタンス L",
+    coilResistance: "巻線抵抗 R",
+    close: "スイッチを閉じる",
+    addDiode: "還流ダイオードを追加",
+    diodeHint: "コイル両端に逆並列で接続",
+    tau: "時定数",
+    steady: "定常電流",
+    energy: "蓄積エネルギー",
+    closed: (tau: React.ReactNode, fiveTau: React.ReactNode, final: React.ReactNode) => (
+      <>
+        スイッチ閉：電流は一気に増えず、{tau} に従って立ち上がり、約 {fiveTau} 後に {final} で安定します。インダクタンスが大きいほど、また巻線抵抗が小さいほど立ち上がりは遅くなります。
+      </>
+    ),
+    nothing: "スイッチを開いた時点でコイルに電流が流れていなかったため、何も起きませんでした。先にスイッチを閉じて電流が上がるのを待ってから開いてください。",
+    withDiode: (i0: string, tEnd: string, sum: React.ReactNode) => (
+      <>
+        還流ダイオードあり：{i0} の電流はダイオードへ迂回してコイル内を循環し、{tEnd} かけて穏やかに減衰します。スイッチ両端の電圧は電源よりダイオード1個分だけ高い値に抑えられます：
+        {sum}。
+      </>
+    ),
+    noDiode: (i0: string, tEnd: string, vbd: number, ratio: number) =>
+      `還流ダイオードなし：${i0} の電流は行き場を失い、約 ${tEnd} で遮断されます。コイルは電流を急変させまいとしてスイッチ両端を約 ${vbd} V（接点間がこの電圧で絶縁破壊してアーク放電すると仮定）まで引き上げます。これは電源電圧の ${ratio} 倍です。スイッチがトランジスタなら破壊されます。`,
+  },
 }
 
 const INITIAL_PREV = { dur: HALF, i0: 0 }

@@ -1,12 +1,122 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { Resistor } from "@/lab/schematic"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, M, Scene, Svg, Sym, T, V, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, M, Scene, Svg, Sym, T, V, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, Box, GOOD, HArrow, HEAT, LINE, MUTED, Outro, VOLT, riseFn, sceneO } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const RES = trace.second
+
+const COPY = {
+  zh: {
+    title: "力、压力与环境传感器",
+    outroHint: "拖动实验台里的应变，看电桥怎么把这点变化挑出来",
+    weigh: "称重",
+    envItems: ["气压", "湿度", "气体"],
+    env: "环境",
+    strainGauge: "应变片",
+    foil: "蛇形金属箔",
+    stretch: "拉长",
+    resistancePrefix: "阻值 ",
+    resistanceUp: " ↑ 变大",
+    tinySub: "满载时，阻值只变千分之一",
+    excitation: "激励",
+    fixed: "固定",
+    twoDividers: "两个分压器并排",
+    onlyDiff: "只量两个中点的差",
+    balancedZero: "平衡：输出为 0",
+    baseSubtracted: "2.5 V 的底被减掉",
+    onlyChangeLeft: "剩下的只有变化",
+    bridge: "电桥",
+    dedicatedChip: "专用芯片",
+    amplify: "放大",
+    digitize: "变成数字",
+    bits24: "24 位",
+    pan: "秤盘",
+    weight: "砝码",
+    weightAxis: "重量",
+    readingAxis: "读数",
+    tareLabel: "空秤：去皮",
+    knownWeight: "放上已知的砝码",
+    height: "高度",
+    higherLowerP: "越往高处，气压越低",
+    baroAltimeter: "气压芯片 = 高度计",
+    gasProbe: "气体探头",
+    gasSteps: ["少", "中", "多"],
+    soilProbe: "土壤湿度探头",
+    soilSteps: ["干", "湿", "很湿"],
+    onlyMoreOrLess: "只能分多和少",
+    notAnAlarm: "不能当报警器",
+  },
+  ja: {
+    title: "力・圧力・環境センサー",
+    outroHint: "実験台のひずみをドラッグして、ブリッジがどう変化を取り出すか見てみよう",
+    weigh: "計量",
+    envItems: ["気圧", "湿度", "ガス"],
+    env: "環境",
+    strainGauge: "ひずみゲージ",
+    foil: "蛇行金属箔",
+    stretch: "引き伸ばす",
+    resistancePrefix: "抵抗値 ",
+    resistanceUp: " ↑ 増加",
+    tinySub: "定格荷重でも抵抗変化は 1000 分の 1",
+    excitation: "励起",
+    fixed: "固定",
+    twoDividers: "2 つの分圧器を並列に",
+    onlyDiff: "2 つの中点の差だけを測る",
+    balancedZero: "平衡：出力は 0",
+    baseSubtracted: "2.5 V の下駄が差し引かれる",
+    onlyChangeLeft: "残るのは変化分だけ",
+    bridge: "ブリッジ",
+    dedicatedChip: "専用チップ",
+    amplify: "増幅",
+    digitize: "デジタル化",
+    bits24: "24 bit",
+    pan: "計量皿",
+    weight: "分銅",
+    weightAxis: "重さ",
+    readingAxis: "読み値",
+    tareLabel: "空載：風袋引き",
+    knownWeight: "既知の分銅を載せる",
+    height: "高度",
+    higherLowerP: "高いほど気圧は下がる",
+    baroAltimeter: "気圧チップ = 高度計",
+    gasProbe: "ガスプローブ",
+    gasSteps: ["少", "中", "多"],
+    soilProbe: "土壌水分プローブ",
+    soilSteps: ["乾", "湿", "過湿"],
+    onlyMoreOrLess: "多い・少ないしか分からない",
+    notAnAlarm: "警報器には使えない",
+  },
+}
+
+const CAPTIONS_JA = [
+  "この回ではまず計量を、次に気圧・湿度・ガスの測り方を見ていきます。",
+  "ひずみゲージは蛇行した金属箔で、引き伸ばされると抵抗値が大きくなります。",
+  "ただし変化はわずか 1000 分の 1。350 Ω でも定格荷重で +0.35 Ω だけです。",
+  "ホイートストンブリッジは 2 つの分圧器を並べ、2 つの中点の差だけを測ります。",
+  "平衡時は出力が 0 になり、2.5 V の基準が引かれて変化分だけが残ります。",
+  "専用チップがそれを 128 倍に増幅し、デジタル値に変換します。",
+  "計量には校正も必要です。空の状態で 1 点、分銅を載せて 1 点記録します。",
+  "気圧は高度が上がるほど下がるため、気圧チップは高度計としても使えます。",
+  "ガスや土壌水分のプローブは基本的に多い・少ないの判別用で、警報器には向きません。",
+  "下の実験台でひずみをドラッグし、ブリッジがこの小さな変化をどう拾い出すか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: CAPTIONS_JA[0],
+  strain: CAPTIONS_JA[1],
+  tiny: CAPTIONS_JA[2],
+  bridge: CAPTIONS_JA[3],
+  bal: CAPTIONS_JA[4],
+  chip: CAPTIONS_JA[5],
+  cal: CAPTIONS_JA[6],
+  baro: CAPTIONS_JA[7],
+  gas: CAPTIONS_JA[8],
+  outro: CAPTIONS_JA[9],
+}
 
 /*
  * 力、压力与环境传感器, ~58 s. Scenes, each keyed to the words that introduce it:
@@ -17,6 +127,7 @@ const RES = trace.second
  *   → pressure falls with height → gas and soil probes can only say more or less → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const A = span(t, 0.25, b.strain - 0.15, 0.4, 0.3)
   const S = [
     sceneO(t, b.strain, b.tiny),
@@ -55,7 +166,7 @@ function Stage({ t, b, still }: StageProps) {
         <Qualitative t={t} b={b} />
       </Scene>
       <Scene o={outro}>
-        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint="拖动实验台里的应变，看电桥怎么把这点变化挑出来" />
+        <Outro t={t} still={still} at={b.outro} hintAt={b.try} hint={c.outroHint} />
       </Scene>
     </>
   )
@@ -64,13 +175,14 @@ function Stage({ t, b, still }: StageProps) {
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = riseFn(t, still)
   const weigh = enter(t, b.weigh, 0.5)
   const sag = still ? 1 : glide(t, b.weigh + 0.6, 0, 1.6, 0.8)
   return (
     <>
       <T x={50} y={9} size={7} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        力、压力与环境传感器
+        {c.title}
       </T>
       <Svg>
         <Box x={8} y={17} w={38} h={28} o={enter(t, b.weigh - 0.2, 0.5)} />
@@ -83,15 +195,15 @@ function Title({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={27} y={47.5} size={2.4} color={MUTED} o={enter(t, b.weigh + 0.3, 0.5)}>
-        称重
+        {c.weigh}
       </T>
-      {["气压", "湿度", "气体"].map((w, i) => (
+      {c.envItems.map((w, i) => (
         <T key={w} x={73} y={24 + i * 8} size={3.2} weight={600} o={enter(t, b.env + i * 0.5, 0.45)} dy={rise(b.env + i * 0.5, 1)}>
           {w}
         </T>
       ))}
       <T x={73} y={47.5} size={2.4} color={MUTED} o={enter(t, b.env + 0.3, 0.5)}>
-        环境
+        {c.env}
       </T>
     </>
   )
@@ -100,6 +212,7 @@ function Title({ t, b, still }: StageProps) {
 // ── strain gauge ────────────────────────────────────────────────────────────
 
 function Strain({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const base = enter(t, b.strain, 0.5)
   const foil = enter(t, b.foil, 0.6)
   const e = still ? 0.16 : glide(t, b.stretch, 0, 0.16, 1.0)
@@ -127,21 +240,21 @@ function Strain({ t, b, still }: StageProps) {
         <HArrow x0={x0 + W + 2} x1={x0 + W + 8} y={31} p={enter(t, b.stretch - 0.2, 0.4)} color={HEAT} />
       </Svg>
       <T x={50} y={13} size={3} weight={600} o={base}>
-        应变片
+        {c.strainGauge}
       </T>
       <T x={50} y={46} size={2.6} color={RES} o={foil} weight={600}>
-        蛇形金属箔
+        {c.foil}
       </T>
       <T x={9} y={31} size={2.4} color={HEAT} o={enter(t, b.stretch, 0.4)}>
-        拉长
+        {c.stretch}
       </T>
       <T x={91} y={31} size={2.4} color={HEAT} o={enter(t, b.stretch, 0.4)}>
-        拉长
+        {c.stretch}
       </T>
       <T x={50} y={51} size={2.8} weight={600} o={enter(t, b.stretch + 0.6, 0.5)} className="tabular">
-        <span style={{ color: MUTED, fontWeight: 400 }}>阻值 </span>
+        <span style={{ color: MUTED, fontWeight: 400 }}>{c.resistancePrefix}</span>
         <M>{r.toFixed(2)} Ω</M>
-        <span style={{ color: RES }}> ↑ 变大</span>
+        <span style={{ color: RES }}>{c.resistanceUp}</span>
       </T>
     </>
   )
@@ -150,6 +263,7 @@ function Strain({ t, b, still }: StageProps) {
 // ── only a thousandth ───────────────────────────────────────────────────────
 
 function Tiny({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const big = enter(t, b.thou, 0.5)
   const bar = enter(t, b.ohm, 0.6)
   const sliver = enter(t, b.ohm + 1.0, 0.5)
@@ -162,7 +276,7 @@ function Tiny({ t, b }: Pick<StageProps, "t" | "b">) {
         <M> ≈ 0.1 %</M>
       </T>
       <T x={50} y={24} size={2.6} color={MUTED} o={big}>
-        满载时，阻值只变千分之一
+        {c.tinySub}
       </T>
       <Svg>
         <rect x={14} y={32} width={72} height={5} rx={0.8} fill={RES} stroke="none" opacity={0.75 * bar} />
@@ -182,6 +296,7 @@ function Tiny({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── the Wheatstone bridge ───────────────────────────────────────────────────
 
 function Bridge({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const XL = 24
   const XR = 46
   const parts = enter(t, b.bridge, 0.6)
@@ -191,8 +306,8 @@ function Bridge({ t, b }: Pick<StageProps, "t" | "b">) {
   const base = enter(t, b.base, 0.5)
   const chg = enter(t, b.chg, 0.5)
   const gauge = glide(t, b.chg, 0, 1, 0.8)
-  const res = (x: number, y: number, variable = false, c?: string) => (
-    <Sym x={x} y={y} scale={0.25} opacity={parts} color={c}>
+  const res = (x: number, y: number, variable = false, col?: string) => (
+    <Sym x={x} y={y} scale={0.25} opacity={parts} color={col}>
       <Resistor x={0} y={0} rot={90} variable={variable} />
     </Sym>
   )
@@ -216,16 +331,16 @@ function Bridge({ t, b }: Pick<StageProps, "t" | "b">) {
         V
       </T>
       <T x={35} y={5.2} size={2.2} color={MUTED} o={wires}>
-        激励 <M>5 V</M>
+        {c.excitation} <M>5 V</M>
       </T>
       <T x={XL - 4} y={19} size={2.4} anchor="end" color={MUTED} o={parts}>
-        固定
+        {c.fixed}
       </T>
       <T x={XL - 4} y={39} size={2.4} anchor="end" color={MUTED} o={parts}>
-        固定
+        {c.fixed}
       </T>
       <T x={XR + 5} y={39} size={2.4} anchor="start" weight={600} color={HEAT} o={parts}>
-        应变片
+        {c.strainGauge}
       </T>
       <T x={35} y={34.5} size={2.6} weight={600} o={diff * (1 - 0.4 * chg)} className="tabular">
         <M c={chg > 0.5 ? HEAT : undefined}>{chg > 0.5 ? `${(1.25 * gauge).toFixed(2)} mV` : zero > 0.5 ? "0 V" : ""}</M>
@@ -237,19 +352,19 @@ function Bridge({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>2.5 V</M>
       </T>
       <T x={62} y={13} size={3.2} weight={600} anchor="start" o={enter(t, b.bridgew, 0.5)}>
-        两个分压器并排
+        {c.twoDividers}
       </T>
       <T x={62} y={19.5} size={2.6} anchor="start" color={MUTED} o={diff}>
-        只量两个中点的差
+        {c.onlyDiff}
       </T>
       <T x={62} y={30} size={3.2} weight={600} anchor="start" color={GOOD} o={zero * (1 - chg)}>
-        平衡：输出为 0
+        {c.balancedZero}
       </T>
       <T x={62} y={37} size={2.6} anchor="start" color={MUTED} o={base * (1 - chg)}>
-        2.5 V 的底被减掉
+        {c.baseSubtracted}
       </T>
       <T x={62} y={30} size={3.2} weight={600} anchor="start" color={HEAT} o={chg}>
-        剩下的只有变化
+        {c.onlyChangeLeft}
       </T>
     </>
   )
@@ -258,6 +373,7 @@ function Bridge({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── amplify and digitise ────────────────────────────────────────────────────
 
 function ChipChain({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const bridge = enter(t, b.chip, 0.5)
   const chip = enter(t, b.chipw, 0.5)
   const amp = enter(t, b.n128, 0.5)
@@ -275,25 +391,25 @@ function ChipChain({ t, b }: Pick<StageProps, "t" | "b">) {
         <HArrow x0={63} x1={67} y={27} p={amp} color={MUTED} />
       </Svg>
       <T x={17} y={27} size={2.8} weight={600} o={bridge}>
-        电桥
+        {c.bridge}
       </T>
       <T x={17} y={38} size={2.4} color={VOLT} o={bridge} className="tabular">
         <M>1.25 mV</M>
       </T>
       <T x={65} y={9} size={2.8} weight={600} o={chip}>
-        专用芯片
+        {c.dedicatedChip}
       </T>
       <T x={51} y={25.5} size={2.8} weight={600} o={amp}>
-        放大
+        {c.amplify}
       </T>
       <T x={51} y={30} size={2.4} color={AMP} o={amp} className="tabular">
         <M>× 128</M>
       </T>
       <T x={79} y={25.5} size={2.8} weight={600} o={amp}>
-        变成数字
+        {c.digitize}
       </T>
       <T x={79} y={30} size={2.2} color={MUTED} o={amp}>
-        24 位
+        {c.bits24}
       </T>
       <T x={51} y={46} size={3.2} weight={600} color={AMP} o={amp} className="tabular">
         <M>{mv < 10 ? mv.toFixed(2) : Math.round(mv)} mV</M>
@@ -310,8 +426,9 @@ function ChipChain({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── two-point calibration ───────────────────────────────────────────────────
 
 function Calibrate({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const gx = (g: number) => 44 + g * 0.08
-  const gy = (c: number) => 44 - c * 0.3
+  const gy = (cnt: number) => 44 - cnt * 0.3
   const axes = enter(t, b.cal, 0.6)
   const p0 = enter(t, b.tare, 0.45)
   const p1 = enter(t, b.wt, 0.45)
@@ -332,22 +449,22 @@ function Calibrate({ t, b }: Pick<StageProps, "t" | "b">) {
         <rect x={16} y={31} width={10} height={9} rx={0.8} fill="var(--muted)" opacity={p1} />
       </Svg>
       <T x={21} y={47.5} size={2.6} color={MUTED} o={enter(t, b.cal, 0.5)}>
-        秤盘
+        {c.pan}
       </T>
       <T x={21} y={27} size={2.6} weight={600} o={p1}>
-        砝码
+        {c.weight}
       </T>
       <T x={92} y={47.5} size={2.4} anchor="end" color={MUTED} o={axes}>
-        重量
+        {c.weightAxis}
       </T>
       <T x={42} y={9} size={2.4} anchor="end" color={MUTED} o={axes}>
-        读数
+        {c.readingAxis}
       </T>
       <T x={gx(0) + 3} y={47.5} size={2.6} anchor="start" weight={600} o={p0}>
-        空秤：去皮
+        {c.tareLabel}
       </T>
       <T x={gx(500) - 2.5} y={gy(108)} size={2.6} anchor="end" weight={600} o={p1}>
-        放上已知的砝码
+        {c.knownWeight}
       </T>
     </>
   )
@@ -356,6 +473,7 @@ function Calibrate({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── pressure and height ─────────────────────────────────────────────────────
 
 function Pressure({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const base = enter(t, b.baro, 0.5)
   const h = glide(t, b.press + 0.4, 0, 90, 4.0)
   const y = 44 - (h / 100) * 30
@@ -376,16 +494,16 @@ function Pressure({ t, b }: Pick<StageProps, "t" | "b">) {
         <M>100 m</M>
       </T>
       <T x={34} y={8} size={2.4} color={MUTED} o={base}>
-        高度
+        {c.height}
       </T>
       <T x={52} y={y} size={3.6} anchor="start" weight={600} color={HEAT} o={base} className="tabular">
         <M>{p.toFixed(1)} hPa</M>
       </T>
       <T x={78} y={36} size={2.6} color={MUTED} o={enter(t, b.press + 1.0, 0.5)}>
-        越往高处，气压越低
+        {c.higherLowerP}
       </T>
       <T x={78} y={46} size={3.2} weight={600} color={GOOD} o={alt}>
-        气压芯片 = 高度计
+        {c.baroAltimeter}
       </T>
     </>
   )
@@ -394,44 +512,45 @@ function Pressure({ t, b }: Pick<StageProps, "t" | "b">) {
 // ── gas and soil: only more or less ─────────────────────────────────────────
 
 function Qualitative({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const cards = [
-    { x: 27, name: "气体探头", steps: ["少", "中", "多"], at: b.gas },
-    { x: 73, name: "土壤湿度探头", steps: ["干", "湿", "很湿"], at: b.gas + 0.2 },
+    { x: 27, name: c.gasProbe, steps: c.gasSteps, at: b.gas },
+    { x: 73, name: c.soilProbe, steps: c.soilSteps, at: b.gas + 0.2 },
   ]
   const qual = enter(t, b.qual, 0.5)
   const no = enter(t, b.qual + 1.5, 0.5)
   return (
     <>
       <Svg>
-        {cards.map((c) => (
-          <Box key={c.name} x={c.x - 19} y={12} w={38} h={26} o={enter(t, c.at + 0.05, 0.5)} />
+        {cards.map((card) => (
+          <Box key={card.name} x={card.x - 19} y={12} w={38} h={26} o={enter(t, card.at + 0.05, 0.5)} />
         ))}
-        {cards.map((c) =>
-          c.steps.map((_, i) => (
-            <rect key={c.name + i} x={c.x - 14 + i * 10} y={26} width={8} height={6} rx={0.8} fill={i === 2 ? HEAT : "var(--muted)"} stroke="none" opacity={enter(t, c.at + 0.4 + i * 0.35, 0.4) * (i === 2 ? 0.8 : 1)} />
+        {cards.map((card) =>
+          card.steps.map((_, i) => (
+            <rect key={card.name + i} x={card.x - 14 + i * 10} y={26} width={8} height={6} rx={0.8} fill={i === 2 ? HEAT : "var(--muted)"} stroke="none" opacity={enter(t, card.at + 0.4 + i * 0.35, 0.4) * (i === 2 ? 0.8 : 1)} />
           )),
         )}
         <g opacity={no} stroke={HEAT} strokeWidth={0.5}>
           <path d="M52 43 l5 6 M57 43 l-5 6" />
         </g>
       </Svg>
-      {cards.map((c) => (
-        <T key={c.name} x={c.x} y={18} size={2.8} weight={600} o={enter(t, c.at, 0.45)}>
-          {c.name}
+      {cards.map((card) => (
+        <T key={card.name} x={card.x} y={18} size={2.8} weight={600} o={enter(t, card.at, 0.45)}>
+          {card.name}
         </T>
       ))}
-      {cards.map((c) =>
-        c.steps.map((s, i) => (
-          <T key={c.name + s} x={c.x - 10 + i * 10} y={35.2} size={2} color={MUTED} o={enter(t, c.at + 0.4 + i * 0.35, 0.4)}>
+      {cards.map((card) =>
+        card.steps.map((s, i) => (
+          <T key={card.name + s} x={card.x - 10 + i * 10} y={35.2} size={2} color={MUTED} o={enter(t, card.at + 0.4 + i * 0.35, 0.4)}>
             {s}
           </T>
         )),
       )}
       <T x={28} y={46} size={3.2} weight={600} o={qual}>
-        只能分多和少
+        {c.onlyMoreOrLess}
       </T>
       <T x={76} y={46} size={3.2} weight={600} color={HEAT} o={no}>
-        不能当报警器
+        {c.notAnAlarm}
       </T>
     </>
   )
@@ -446,5 +565,6 @@ export const film: FilmDef = {
 }
 
 export default function ForceEnvironmentFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

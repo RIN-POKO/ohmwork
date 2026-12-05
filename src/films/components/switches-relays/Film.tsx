@@ -1,13 +1,143 @@
+import { useCopy, useLocale } from "@/i18n/react"
 import { Bjt, Diode, Fuse, Inductor, Lamp, Resistor, Source, Switch } from "@/lab/schematic"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, BatteryV, FG, Ground, LoopFlow, MUTED, POWER, VOLT, integ } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const FIELD = trace.fourth
 const GOOD = trace.good
+
+const COPY = {
+  zh: {
+    title: "开关、继电器与保护元件",
+    tryIt: "动手试试",
+    energizeCoil: "在下面的实验台里给线圈通电，看触点怎么动",
+    switchName: "开关",
+    switchSub: "管通断",
+    relayName: "继电器",
+    relaySub: "小电路控制大电路",
+    protName: "保护元件",
+    protSub: "出事先牺牲",
+    pole: "刀",
+    throw: "掷",
+    poleDef: "刀：几条电路",
+    throwDef: "掷：几个位置",
+    spst: "单刀单掷",
+    spstSub: "只管通断",
+    spdt: "单刀双掷",
+    spdtSub: "二选一",
+    dpdt: "双刀双掷",
+    dpdtSub: "同时切两路",
+    coil: "线圈",
+    armature: "衔铁",
+    contact: "触点",
+    isolation: "电气隔离：只靠磁力",
+    pin: "引脚",
+    fewMa: "只有十几毫安",
+    coil70: "线圈 70 mA",
+    bjt: "三极管",
+    bjtSub: "当电子开关",
+    diode: "续流二极管",
+    diodeSub: "反着并在线圈上",
+    fuse: "保险丝",
+    inSeries: "串在回路里",
+    current: "电流",
+    rated2A: "额定 2 A",
+    blownOnce: "熔断：一次性",
+    signalLine: "信号线",
+    chip: "芯片",
+    tvs: "瞬态抑制二极管",
+    inParallel: "并在线和地之间",
+    spike: "尖峰",
+    clamped: "钳在 5.8 V",
+    fuseProtects: "保险丝保护的是",
+    wireAndSupply: "导线和电源",
+    notHuman: "不是人",
+    lethalMa: "几十毫安就致命",
+    blowOnOver: "过流时先熔断",
+    noBigger: "不要换更大的，更不能用铜丝",
+    findCause: "烧了，先找原因",
+  },
+  ja: {
+    title: "スイッチ・リレー・保護素子",
+    tryIt: "試してみよう",
+    energizeCoil: "下のラボでコイルに通電し、接点がどう動くか見てみよう",
+    switchName: "スイッチ",
+    switchSub: "オン・オフを担う",
+    relayName: "リレー",
+    relaySub: "小回路で大回路を制御",
+    protName: "保護素子",
+    protSub: "異常時に犠牲になる",
+    pole: "極",
+    throw: "投",
+    poleDef: "極：回路の数",
+    throwDef: "投：接点先の数",
+    spst: "単極単投",
+    spstSub: "オン・オフのみ",
+    spdt: "単極双投",
+    spdtSub: "二択で切替",
+    dpdt: "双極双投",
+    dpdtSub: "2回路を同時切替",
+    coil: "コイル",
+    armature: "アーマチュア",
+    contact: "接点",
+    isolation: "電気的絶縁：磁力のみで連動",
+    pin: "ピン",
+    fewMa: "十数 mA のみ",
+    coil70: "コイル 70 mA",
+    bjt: "トランジスタ",
+    bjtSub: "電子スイッチとして",
+    diode: "還流ダイオード",
+    diodeSub: "コイルに逆並列",
+    fuse: "ヒューズ",
+    inSeries: "回路に直列",
+    current: "電流",
+    rated2A: "定格 2 A",
+    blownOnce: "溶断：使い切り",
+    signalLine: "信号線",
+    chip: "IC",
+    tvs: "TVS ダイオード",
+    inParallel: "線と GND 間に並列",
+    spike: "サージ",
+    clamped: "5.8 V にクランプ",
+    fuseProtects: "ヒューズが守るのは",
+    wireAndSupply: "配線と電源",
+    notHuman: "人ではない",
+    lethalMa: "数十 mA で致命的",
+    blowOnOver: "過電流で先に切れる",
+    noBigger: "容量を上げたり銅線で代用したりしない",
+    findCause: "切れたら、まず原因を探す",
+  },
+}
+
+const CAPTIONS_JA = [
+  "スイッチは通電と遮断を担い、リレーは小回路で大回路を制御し、保護素子は異常時に自ら犠牲になります。",
+  "スイッチは極（回路数）と投（接続先数）で表します。",
+  "単極単投はオン・オフのみ、単極双投は二択の切替、双極双投は2回路を同時に切り替えます。",
+  "リレーの内部にはコイルと接点があり、コイルに通電するとアーマチュアを引き寄せて接点が切り替わります。",
+  "両側に導線はなく磁力だけで連動するため、5 V で安全に 220 V を制御できます。",
+  "マイコンのピンだけではコイルを駆動できないためトランジスタを使い、コイル両端の還流ダイオードも忘れずに付けます。",
+  "過電流を防ぐ素子は直列につなぎます。電流が定格を超えるとヒューズが溶断します。",
+  "過電圧を防ぐ素子は並列につなぎます。サージが来ると TVS ダイオードが電圧をクランプします。",
+  "ヒューズが守るのは配線であり人ではありません。切れたらまず原因を調べ、定格の大きいものに替えないでください。",
+  "下のラボでまずコイルに通電し、接点がどう動くか見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "スイッチは通電と遮断を担い、リレーは小回路で大回路を制御し、保護素子は異常時に自ら犠牲になります。",
+  pole: "スイッチは極（回路数）と投（接続先数）で表します。",
+  kinds: "単極単投はオン・オフのみ、単極双投は二択の切替、双極双投は2回路を同時に切り替えます。",
+  coil: "リレーの内部にはコイルと接点があり、コイルに通電するとアーマチュアを引き寄せて接点が切り替わります。",
+  iso: "両側に導線はなく磁力だけで連動するため、5 V で安全に 220 V を制御できます。",
+  drive: "マイコンのピンだけではコイルを駆動できないためトランジスタを使い、コイル両端の還流ダイオードも忘れずに付けます。",
+  fuse: "過電流を防ぐ素子は直列につなぎます。電流が定格を超えるとヒューズが溶断します。",
+  tvs: "過電圧を防ぐ素子は並列につなぎます。サージが来ると TVS ダイオードが電圧をクランプします。",
+  warn: "ヒューズが守るのは配線であり人ではありません。切れたらまず原因を調べ、定格の大きいものに替えないでください。",
+  outro: "下のラボでまずコイルに通電し、接点がどう動くか見てみましょう。",
+}
 
 /*
  * 开关、继电器与保护元件, ~67 s. Scenes, each keyed to the words that introduce it:
@@ -19,6 +149,7 @@ const GOOD = trace.good
  *   → what a fuse does not protect → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -56,10 +187,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro - 0.3)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.go)} dy={rise(b.go, 1)}>
-          在下面的实验台里给线圈通电，看触点怎么动
+          {c.energizeCoil}
         </T>
         <Svg>
           <g opacity={enter(t, b.go + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -76,6 +207,7 @@ type Rise = (at: number, d?: number) => number
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: Rise }) {
+  const c = useCopy(COPY)
   const a = enter(t, b.sw - 0.1, 0.5)
   const r = enter(t, b.relay - 0.1, 0.5)
   const p = enter(t, b.prot - 0.1, 0.5)
@@ -83,7 +215,7 @@ function Title({ t, b, still, rise }: { t: number; b: Record<string, number>; st
   return (
     <>
       <T x={50} y={10} size={6.4} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        开关、继电器与保护元件
+        {c.title}
       </T>
       <Svg>
         <g opacity={a}>
@@ -107,22 +239,22 @@ function Title({ t, b, still, rise }: { t: number; b: Record<string, number>; st
         </g>
       </Svg>
       <T x={20} y={38} size={3.2} weight={600} o={a}>
-        开关
+        {c.switchName}
       </T>
       <T x={20} y={44} size={2.4} color={MUTED} o={enter(t, b.sw + 0.4, 0.5)}>
-        管通断
+        {c.switchSub}
       </T>
       <T x={50} y={38} size={3.2} weight={600} o={r}>
-        继电器
+        {c.relayName}
       </T>
       <T x={50} y={44} size={2.4} color={MUTED} o={enter(t, b.relay + 0.4, 0.5)}>
-        小电路控制大电路
+        {c.relaySub}
       </T>
       <T x={80} y={38} size={3.2} weight={600} o={p}>
-        保护元件
+        {c.protName}
       </T>
       <T x={80} y={44} size={2.4} color={MUTED} o={enter(t, b.prot + 0.4, 0.5)}>
-        出事先牺牲
+        {c.protSub}
       </T>
     </>
   )
@@ -168,6 +300,7 @@ function Sw({ kind, v }: { kind: "spst" | "spdt" | "dpdt"; v: number }) {
 }
 
 function Kinds({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const big = glide(t, b.kinds - 0.1, 1, 0.5, 0.7)
   const dx = 50
   const dy = glide(t, b.kinds - 0.1, 28, 27, 0.7)
@@ -198,34 +331,34 @@ function Kinds({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={31} y={18.5} size={3.4} weight={600} color={VOLT} o={enter(t, b.polew, 0.4) * ann}>
-        刀
+        {c.pole}
       </T>
       <T x={73} y={28} size={3.4} weight={600} o={enter(t, b.throw, 0.4) * ann} anchor="start">
-        掷
+        {c.throw}
       </T>
       <T x={32} y={8} size={3} weight={600} color={VOLT} o={enter(t, b.n - 0.2, 0.5) * ann}>
-        刀：几条电路
+        {c.poleDef}
       </T>
       <T x={68} y={8} size={3} weight={600} o={enter(t, b.pos - 0.2, 0.5) * ann}>
-        掷：几个位置
+        {c.throwDef}
       </T>
       <T x={18} y={41} size={3} weight={600} o={enter(t, b.spst - 0.1, 0.5)}>
-        单刀单掷
+        {c.spst}
       </T>
       <T x={18} y={46.5} size={2.4} color={MUTED} o={enter(t, b.spst + 0.4, 0.5)}>
-        只管通断
+        {c.spstSub}
       </T>
       <T x={50} y={41} size={3} weight={600} o={enter(t, b.spdt - 0.1, 0.5)}>
-        单刀双掷
+        {c.spdt}
       </T>
       <T x={50} y={46.5} size={2.4} color={MUTED} o={enter(t, b.spdt + 0.4, 0.5)}>
-        二选一
+        {c.spdtSub}
       </T>
       <T x={82} y={41} size={3} weight={600} o={enter(t, b.dpdt - 0.1, 0.5)}>
-        双刀双掷
+        {c.dpdt}
       </T>
       <T x={82} y={46.5} size={2.4} color={MUTED} o={enter(t, b.dpdt + 0.4, 0.5)}>
-        同时切两路
+        {c.dpdtSub}
       </T>
     </>
   )
@@ -236,6 +369,7 @@ function Kinds({ t, b, still }: StageProps) {
 const PIV: [number, number] = [44, 17]
 
 function Relay({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const draw = enter(t, b.coil - 0.2, 0.7)
   const on = still ? (t > b.pull ? 1 : 0) : enter(t, b.pull, 0.45)
   const live = enter(t, b.pull - 0.6, 0.4)
@@ -283,13 +417,13 @@ function Relay({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={21} y={42} size={2.6} weight={600} o={enter(t, b.coilw, 0.5)}>
-        线圈
+        {c.coil}
       </T>
       <T x={31} y={12.5} size={2.6} weight={600} o={enter(t, b.pull, 0.5)} color={FG}>
-        衔铁
+        {c.armature}
       </T>
       <T x={65} y={16.5} size={2.6} weight={600} anchor="start" o={enter(t, b.contact, 0.5)}>
-        触点
+        {c.contact}
       </T>
       <T x={8} y={21} size={2.4} color={VOLT} o={enter(t, b.v5, 0.5)} className="tabular">
         5 V
@@ -298,7 +432,7 @@ function Relay({ t, b, still }: StageProps) {
         220 V
       </T>
       <T x={39} y={50} size={2.4} weight={600} color={MUTED} o={iso}>
-        电气隔离：只靠磁力
+        {c.isolation}
       </T>
     </>
   )
@@ -307,6 +441,7 @@ function Relay({ t, b, still }: StageProps) {
 // ── driving the coil ─────────────────────────────────────────────────────────
 
 function Drive({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const pin = enter(t, b.pin - 0.1, 0.5)
   const coil = enter(t, b.pin + 0.2, 0.6)
   const tr = enter(t, b.bjt - 0.2, 0.6)
@@ -348,25 +483,25 @@ function Drive({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
         5 V
       </T>
       <T x={7.5} y={33} size={2.2} o={pin}>
-        引脚
+        {c.pin}
       </T>
       <T x={7.5} y={41} size={2.3} color={MUTED} o={enter(t, b.pin + 0.3, 0.5)}>
-        只有十几毫安
+        {c.fewMa}
       </T>
       <T x={47} y={14} size={2.4} anchor="end" weight={600} color={POWER} o={coil} className="tabular">
-        线圈 70 mA
+        {c.coil70}
       </T>
       <T x={62} y={36} size={2.8} anchor="start" weight={600} o={tr} dy={rise(b.bjt - 0.2, 1)}>
-        三极管
+        {c.bjt}
       </T>
       <T x={62} y={41} size={2.3} anchor="start" color={MUTED} o={tr}>
-        当电子开关
+        {c.bjtSub}
       </T>
       <T x={73.5} y={16} size={2.6} anchor="start" weight={600} color={AMP} o={dio}>
-        续流二极管
+        {c.diode}
       </T>
       <T x={73.5} y={21} size={2.3} anchor="start" color={MUTED} o={dio}>
-        反着并在线圈上
+        {c.diodeSub}
       </T>
     </div>
   )
@@ -375,6 +510,7 @@ function Drive({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
 // ── a fuse in series ─────────────────────────────────────────────────────────
 
 function FuseScene({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const ramp = (s: number) => Math.min(1, Math.max(0, (s - (b.ser - 0.2)) / (b.blow - b.ser + 0.2)))
   const amps = (s: number) => (s < b.blow ? 1 + 5 * ramp(s) ** 1.5 : 0)
   const phase = still ? 0 : integ((s) => 2 + amps(s) * 2.2, 0, t)
@@ -402,22 +538,22 @@ function FuseScene({ t, b, still }: StageProps) {
         <LoopFlow x0={14} y0={14} x1={80} y1={42} phase={phase} spacing={3.6} o={loop * (blown ? 0 : 1) * (still ? 0 : 1)} skip={(x, y) => (y === 14 && x > 29 && x < 51) || (x === 14 && y > 26 && y < 29.5) || (x === 80 && y > 20 && y < 36)} />
       </Svg>
       <T x={40} y={7.4} size={2.8} weight={600} o={enter(t, b.fusew - 0.1, 0.5)}>
-        保险丝
+        {c.fuse}
       </T>
       <T x={40} y={20.2} size={2.4} color={MUTED} o={enter(t, b.ser, 0.5)}>
-        串在回路里
+        {c.inSeries}
       </T>
       <T x={47} y={28} size={2.4} anchor="end" color={MUTED} o={loop}>
-        电流
+        {c.current}
       </T>
       <T x={49} y={28} size={6} anchor="start" weight={600} color={blown ? MUTED : glow > 0.4 ? POWER : AMP} o={loop} className="tabular">
         {a.toFixed(1)} A
       </T>
       <T x={47} y={36} size={2.4} color={MUTED} o={enter(t, b.ser + 0.4, 0.5)}>
-        额定 2 A
+        {c.rated2A}
       </T>
       <T x={40} y={46.5} size={3.2} weight={600} color={POWER} o={enter(t, b.blow, 0.4)}>
-        熔断：一次性
+        {c.blownOnce}
       </T>
     </>
   )
@@ -426,6 +562,7 @@ function FuseScene({ t, b, still }: StageProps) {
 // ── a TVS in parallel ────────────────────────────────────────────────────────
 
 function Tvs({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const line = enter(t, b.tvs - 0.1, 0.6)
   const par = enter(t, b.par - 0.2, 0.6)
   const spikeP = enter(t, b.par + 0.6, 1.4)
@@ -457,25 +594,25 @@ function Tvs({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise 
         <Draw d={clipped} p={clipP} stroke={VOLT} strokeWidth={0.7} />
       </Svg>
       <T x={14} y={14.5} size={2.4} color={MUTED} o={line}>
-        信号线
+        {c.signalLine}
       </T>
       <T x={41.5} y={20} size={2.4} o={line}>
-        芯片
+        {c.chip}
       </T>
       <T x={24} y={46} size={2.6} weight={600} o={enter(t, b.tvsw - 0.1, 0.5)} dy={rise(b.tvsw - 0.1, 1)}>
-        瞬态抑制二极管
+        {c.tvs}
       </T>
       <T x={20.5} y={30} size={2.3} anchor="end" color={MUTED} o={par}>
-        并在线和地之间
+        {c.inParallel}
       </T>
       <T x={55} y={36} size={2.2} anchor="end" color={MUTED} o={line} className="tabular">
         5 V
       </T>
       <T x={66} y={12} size={2.6} weight={600} color={POWER} o={enter(t, b.par + 1.4, 0.4)}>
-        尖峰
+        {c.spike}
       </T>
       <T x={94} y={26.8} size={2.4} anchor="end" weight={600} color={VOLT} o={thr} className="tabular">
-        钳在 5.8 V
+        {c.clamped}
       </T>
     </>
   )
@@ -484,6 +621,7 @@ function Tvs({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise 
 // ── what a fuse does not do ──────────────────────────────────────────────────
 
 function Warn({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const l = enter(t, b.warn - 0.1, 0.6)
   const wire = enter(t, b.warn + 0.3, 0.5)
   const human = enter(t, b.human - 0.2, 0.5)
@@ -492,7 +630,7 @@ function Warn({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise
   return (
     <>
       <T x={50} y={8} size={3.2} weight={600} o={l} dy={rise(b.warn - 0.1, 1)}>
-        保险丝保护的是
+        {c.fuseProtects}
       </T>
       <Svg>
         <g opacity={wire}>
@@ -506,22 +644,22 @@ function Warn({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise
         <Draw d="M80 29 l5 5 M85 29 l-5 5" p={human} stroke={POWER} strokeWidth={0.7} />
       </Svg>
       <T x={26} y={38} size={3} weight={600} o={wire}>
-        导线和电源
+        {c.wireAndSupply}
       </T>
       <T x={74} y={40.5} size={3} weight={600} o={human}>
-        不是人
+        {c.notHuman}
       </T>
       <T x={74} y={44.5} size={2.3} color={MUTED} o={enter(t, b.human + 0.4, 0.5)}>
-        几十毫安就致命
+        {c.lethalMa}
       </T>
       <T x={26} y={44.5} size={2.3} color={MUTED} o={enter(t, b.wire + 0.4, 0.5)}>
-        过流时先熔断
+        {c.blowOnOver}
       </T>
       <T x={50} y={49.5} size={2.8} weight={600} color={POWER} o={bigger}>
-        不要换更大的，更不能用铜丝
+        {c.noBigger}
       </T>
       <T x={50} y={30} size={3.2} weight={600} o={why} dy={rise(b.why - 0.1, 1)}>
-        烧了，先找原因
+        {c.findCause}
       </T>
     </>
   )
@@ -536,5 +674,6 @@ export const film: FilmDef = {
 }
 
 export default function SwitchesRelaysFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

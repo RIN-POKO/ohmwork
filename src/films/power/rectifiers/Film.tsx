@@ -1,13 +1,100 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Frac, M, Scene, Svg, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Frac, M, Scene, Svg, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, LINE, MUTED, POWER, VOLT } from "../../basics/shared"
 import { DiodeMark, Outro, StepChip, lobe, vzig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const TEAL = trace.third
+
+const COPY = {
+  zh: {
+    title: "整流与滤波",
+    hint: "拖动下面实验台里的电容和负载",
+    ac: "交流 AC",
+    dc: "直流 DC",
+    perSec: "每秒反向 100 次",
+    step1: "第一步 · 降压",
+    xfmr: "变压器",
+    step2: "第二步 · 整流",
+    input: "输入",
+    output: "输出",
+    diode: "二极管",
+    bridge: "整流桥",
+    blocked: "负半周被挡住",
+    flipped: "负半周被翻上来",
+    step3: "第三步 · 滤波",
+    charging: "充电",
+    discharging: "放电",
+    cap: "电容",
+    ripple: "纹波",
+    afterRect: "整流后",
+    afterCap: "加电容后",
+    howBig: "纹波有多大？",
+    iLoad: "负载电流",
+    fRipple: "脉动频率",
+    load: "负载",
+  },
+  ja: {
+    title: "整流と平滑",
+    hint: "下のラボでコンデンサと負荷を動かしてみましょう",
+    ac: "交流 AC",
+    dc: "直流 DC",
+    perSec: "毎秒100回反転",
+    step1: "ステップ1 · 降圧",
+    xfmr: "トランス",
+    step2: "ステップ2 · 整流",
+    input: "入力",
+    output: "出力",
+    diode: "ダイオード",
+    bridge: "整流ブリッジ",
+    blocked: "負の半周期を遮断",
+    flipped: "負の半周期を折り返し",
+    step3: "ステップ3 · 平滑",
+    charging: "充電",
+    discharging: "放電",
+    cap: "コンデンサ",
+    ripple: "リップル",
+    afterRect: "整流後",
+    afterCap: "平滑後",
+    howBig: "リップルはどれくらい？",
+    iLoad: "負荷電流",
+    fRipple: "脈動周波数",
+    load: "負荷",
+  },
+}
+
+const CAPTIONS_JA = [
+  "壁のコンセントから来るのは交流ですが、ICが求めるのは直流です。",
+  "交流の向きは1秒間に100回も入れ替わるため、ICはそのままでは動きません。",
+  "第1段階として、トランスで 220 V を 9 V に下げます。",
+  "第2段階では、ダイオードが一方向にだけ電流を流し、逆向きの半周期を遮断します。",
+  "4本のダイオードでブリッジを組むと、負の半周期も上向きに折り返されます。",
+  "向きは揃いましたが、毎回ゼロまで落ちる山なりの波形のままです。",
+  "第3段階として、コンデンサを並列につなぎます。",
+  "山の頂点で充電し、谷のあいだは放電します。",
+  "谷が埋められて残った小さな揺れを、リップルと呼びます。",
+  "リップルは、負荷電流を周波数とコンデンサ容量で割った値にほぼ等しくなります。",
+  "コンデンサが大きいほどリップルは小さく、負荷が重いほど大きくなります。",
+  "下のラボでコンデンサと負荷を動かして、リップルの変化を見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "壁のコンセントから来るのは交流ですが、ICが求めるのは直流です。",
+  flipping: "交流の向きは1秒間に100回も入れ替わるため、ICはそのままでは動きません。",
+  xfmr: "第1段階として、トランスで 220 V を 9 V に下げます。",
+  diode: "第2段階では、ダイオードが一方向にだけ電流を流し、逆向きの半周期を遮断します。",
+  bridge: "4本のダイオードでブリッジを組むと、負の半周期も上向きに折り返されます。",
+  bump: "向きは揃いましたが、毎回ゼロまで落ちる山なりの波形のままです。",
+  cap: "第3段階として、コンデンサを並列につなぎます。山の頂点で充電し、谷のあいだは放電します。",
+  fill: "谷が埋められて残った小さな揺れを、リップルと呼びます。",
+  calc: "リップルは、負荷電流を周波数とコンデンサ容量で割った値にほぼ等しくなります。",
+  more: "コンデンサが大きいほどリップルは小さく、負荷が重いほど大きくなります。",
+  outro: "下のラボでコンデンサと負荷を動かして、リップルの変化を見てみましょう。",
+}
 
 /*
  * 整流与滤波, ~56 s. Scenes, each keyed to the words that introduce it:
@@ -46,6 +133,7 @@ function waveD(x0: number, x1: number, y: number, amp: number, f: (x: number) =>
 }
 
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
 
@@ -78,7 +166,7 @@ function Stage({ t, b, still }: StageProps) {
         <Compare t={t} b={b} still={still} />
       </Scene>
       <Scene o={outro}>
-        <Outro t={t} b={b} still={still} hint="拖动下面实验台里的电容和负载" />
+        <Outro t={t} b={b} still={still} hint={c.hint} />
       </Scene>
     </>
   )
@@ -87,6 +175,7 @@ function Stage({ t, b, still }: StageProps) {
 // ── title: AC → DC ──────────────────────────────────────────────────────────
 
 function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const off = scroll(t, still)
   const wave = enter(t, 1.0, 0.8)
   const dc = enter(t, b.dc - 0.3, 0.7)
@@ -94,7 +183,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
   return (
     <>
       <T x={50} y={13} size={7.5} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        整流与滤波
+        {c.title}
       </T>
       <Svg>
         <g opacity={wave}>
@@ -119,13 +208,13 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
         })}
       </Svg>
       <T x={25} y={43} size={3} weight={600} o={enter(t, b.ac, 0.4)}>
-        交流 AC
+        {c.ac}
       </T>
       <T x={75} y={43} size={3} weight={600} o={enter(t, b.dc, 0.4)}>
-        直流 DC
+        {c.dc}
       </T>
       <T x={25} y={49} size={2.4} color={POWER} o={span(t, b.hund - 0.1, b.xfmr - 0.8)}>
-        <M className="tabular">每秒反向 100 次</M>
+        <M className="tabular">{c.perSec}</M>
       </T>
     </>
   )
@@ -134,6 +223,7 @@ function Title({ t, b, still, rise }: StageProps & { rise: (at: number, d?: numb
 // ── step 1: transformer ─────────────────────────────────────────────────────
 
 function Transformer({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const off = scroll(t, still)
   const coil = enter(t, b.xf - 0.1, 0.7)
   const aIn = enter(t, b.xfmr, 0.5)
@@ -150,7 +240,7 @@ function Transformer({ t, b, still }: StageProps) {
   }
   return (
     <>
-      <StepChip o={enter(t, b.xfmr - 0.1)}>第一步 · 降压</StepChip>
+      <StepChip o={enter(t, b.xfmr - 0.1)}>{c.step1}</StepChip>
       <Svg>
         <Scope x={4} y={15} w={28} h={26} o={aIn} />
         <Scope x={68} y={15} w={28} h={26} o={aOut} />
@@ -185,7 +275,7 @@ function Transformer({ t, b, still }: StageProps) {
         <M>9 V</M>
       </T>
       <T x={50} y={48} size={2.6} color={MUTED} o={coil}>
-        变压器
+        {c.xfmr}
       </T>
     </>
   )
@@ -197,6 +287,7 @@ const PX0 = 46 // the plots
 const PX1 = 94
 
 function Rectify({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const off = scroll(t, still)
   const m = still ? (t > b.flip ? 1 : 0) : easeInOut((t - (b.flip - 0.2)) / 0.8)
   const bridge = enter(t, b.bridge - 0.1, 0.5)
@@ -236,7 +327,7 @@ function Rectify({ t, b, still }: StageProps) {
 
   return (
     <>
-      <StepChip o={enter(t, b.diode - 0.1)}>第二步 · 整流</StepChip>
+      <StepChip o={enter(t, b.diode - 0.1)}>{c.step2}</StepChip>
       <Svg>
         <clipPath id="rc-p">
           <rect x={PX0} y={10} width={PX1 - PX0} height={42} />
@@ -281,19 +372,19 @@ function Rectify({ t, b, still }: StageProps) {
         })}
       </Svg>
       <T x={PX0 - 1.5} y={inY} size={2.4} anchor="end" color={MUTED} o={enter(t, b.diode)}>
-        输入
+        {c.input}
       </T>
       <T x={PX0 - 1.5} y={outY - 7} size={2.4} anchor="end" color={MUTED} o={enter(t, b.diode)}>
-        输出
+        {c.output}
       </T>
       <T x={PX0 - 1.5} y={outY + 3} size={2} anchor="end" color={POWER} o={zeros * m}>
         <M>0 V</M>
       </T>
       <T x={20} y={22.4} size={2.4} color={MUTED} o={single * enter(t, b.diode, 0.5)}>
-        二极管
+        {c.diode}
       </T>
       <T x={30} y={49} size={2.4} color={MUTED} o={bridge}>
-        整流桥
+        {c.bridge}
       </T>
       <T x={12} y={30} size={2.6} color={MUTED} o={bridge}>
         ~
@@ -302,10 +393,10 @@ function Rectify({ t, b, still }: StageProps) {
         ~
       </T>
       <T x={72} y={11} size={2.4} color={POWER} o={span(t, b.blk - 0.1, b.bridge - 0.3) * (1 - m)}>
-        负半周被挡住
+        {c.blocked}
       </T>
       <T x={72} y={11} size={2.4} color={TEAL} o={flipped * (1 - 0)}>
-        负半周被翻上来
+        {c.flipped}
       </T>
     </>
   )
@@ -314,6 +405,7 @@ function Rectify({ t, b, still }: StageProps) {
 // ── step 3: the capacitor ───────────────────────────────────────────────────
 
 function Smoothing({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const off = scroll(t, still)
   const X0 = 6
   const X1 = 66
@@ -335,7 +427,7 @@ function Smoothing({ t, b, still }: StageProps) {
   const rip = enter(t, b.rip - 0.2, 0.5)
   return (
     <>
-      <StepChip o={enter(t, b.cap - 0.1)}>第三步 · 滤波</StepChip>
+      <StepChip o={enter(t, b.cap - 0.1)}>{c.step3}</StepChip>
       <Svg>
         <clipPath id="sm-c">
           <rect x={X0} y={12} width={X1 - X0} height={40} />
@@ -367,16 +459,16 @@ function Smoothing({ t, b, still }: StageProps) {
         </g>
       </Svg>
       <T x={84} y={charging ? 7.5 : 52} size={2.4} color={charging ? AMP : POWER} o={enter(t, b.chg - 0.1) * wave}>
-        {charging ? "充电" : "放电"}
+        {charging ? c.charging : c.discharging}
       </T>
       <T x={84} y={30} size={2.4} color={MUTED} o={enter(t, b.cap, 0.5)} className="font-medium">
-        电容
+        {c.cap}
       </T>
       <T x={X1 + 5.2} y={(peakY + valleyY) / 2} size={2.6} anchor="start" color={POWER} o={rip} className="font-semibold">
-        纹波
+        {c.ripple}
       </T>
       <T x={32} y={13} size={2.4} color={MUTED} o={wave}>
-        <span style={{ color: LINE }}>- - -</span> 整流后　<span style={{ color: VOLT }}>——</span> 加电容后
+        <span style={{ color: LINE }}>- - -</span> {c.afterRect}　<span style={{ color: VOLT }}>——</span> {c.afterCap}
       </T>
     </>
   )
@@ -385,11 +477,12 @@ function Smoothing({ t, b, still }: StageProps) {
 // ── the formula ─────────────────────────────────────────────────────────────
 
 function Formula({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: number, d?: number) => number }) {
+  const c = useCopy(COPY)
   const hi = (at: number, until: number) => 0.45 + 0.55 * span(t, at - 0.2, until, 0.25, 0.3)
   return (
     <>
       <T x={50} y={11} size={2.6} color={MUTED} o={enter(t, b.calc)}>
-        纹波有多大？
+        {c.howBig}
       </T>
       <T x={50} y={27} size={7.4}>
         <span className="inline-flex items-center gap-[0.3em]">
@@ -421,13 +514,13 @@ function Formula({ t, b, rise }: Pick<StageProps, "t" | "b"> & { rise: (at: numb
         </span>
       </T>
       <T x={20} y={44} size={2.5} color={AMP} o={enter(t, b.cI) * hi(b.cI, b.cF - 0.4)} dy={rise(b.cI, 1)}>
-        <span className="inline-flex items-center gap-[0.4em]"><V c={AMP}>I</V> 负载电流</span>
+        <span className="inline-flex items-center gap-[0.4em]"><V c={AMP}>I</V> {c.iLoad}</span>
       </T>
       <T x={50} y={44} size={2.5} o={enter(t, b.cF) * hi(b.cF, b.cC - 0.2)} dy={rise(b.cF, 1)}>
-        <span className="inline-flex items-center gap-[0.4em]"><V>f</V> 脉动频率 <M className="tabular">100 Hz</M></span>
+        <span className="inline-flex items-center gap-[0.4em]"><V>f</V> {c.fRipple} <M className="tabular">100 Hz</M></span>
       </T>
       <T x={82} y={44} size={2.5} o={enter(t, b.cC) * hi(b.cC, b.more - 0.4)} dy={rise(b.cC, 1)}>
-        <span className="inline-flex items-center gap-[0.4em]"><V>C</V> 电容</span>
+        <span className="inline-flex items-center gap-[0.4em]"><V>C</V> {c.cap}</span>
       </T>
     </>
   )
@@ -478,10 +571,11 @@ function Panel({ t, still, x0, at, go, title, badge, label, k0, k1, color, k0Lab
 }
 
 function Compare({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   return (
     <>
-      <Panel t={t} still={still} x0={6} at={b.more} go={b.bigC} title="电容" badge="×2" label="纹波" k0={0.36} k1={0.18} color={VOLT} k0Label="1×" k1Label="÷2" />
-      <Panel t={t} still={still} x0={54} at={b.more} go={b.heavy} title="负载" badge="×2" label="纹波" k0={0.36} k1={0.72} color={trace.power} k0Label="1×" k1Label="×2" />
+      <Panel t={t} still={still} x0={6} at={b.more} go={b.bigC} title={c.cap} badge="×2" label={c.ripple} k0={0.36} k1={0.18} color={VOLT} k0Label="1×" k1Label="÷2" />
+      <Panel t={t} still={still} x0={54} at={b.more} go={b.heavy} title={c.load} badge="×2" label={c.ripple} k0={0.36} k1={0.72} color={trace.power} k0Label="1×" k1Label="×2" />
     </>
   )
 }
@@ -495,5 +589,6 @@ export const film: FilmDef = {
 }
 
 export default function RectifiersFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }

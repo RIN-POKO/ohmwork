@@ -41,6 +41,12 @@ const COPY = {
     label: (l: string, peak: number) =>
       `3D radiation pattern of a dipole ${l} wavelengths long; the strongest direction is at ${peak} degrees to the antenna. A quarter is cut away, and the cut face shows the 2D pattern.`,
   },
+  ja: {
+    wire: "アンテナ",
+    cut: "断面",
+    caption: "ドラッグして回転。切り開いた断面が 2D 平面図の曲線そのものです。",
+    label: (l: string, peak: number) => `3D 指向性パターン：長さ ${l} 波長のダイポール（最強方向はアンテナと ${peak} 度）。4分の1を切り欠いており、断面に 2D パターンが現れています。`,
+  },
 }
 
 function positionsOf(geometry: BufferGeometry, values: Float32Array) {

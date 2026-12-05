@@ -1,13 +1,127 @@
 import * as React from "react"
+import { useCopy, useLocale } from "@/i18n/react"
 import { Capacitor, Inductor } from "@/lab/schematic"
 import { trace } from "@/lab/colors"
 import { FilmPlayer } from "../../FilmPlayer"
-import { Draw, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, span, type FilmDef, type StageProps } from "../../kit"
+import { Draw, Scene, Svg, Sym, T, V, easeInOut, enter, glide, lerp, localizeFilm, span, type FilmDef, type StageProps } from "../../kit"
 import { AMP, BatteryV, FG, LINE, LoopFlow, MUTED, POWER, VOLT, integ, zig } from "../shared"
 import timing from "./timing.json"
 import audio from "./audio.mp3"
 
 const FIELD = trace.fourth
+
+const COPY = {
+  zh: {
+    title: "电感器",
+    tryIt: "动手试试",
+    openSwitch: "断开开关，对比有没有续流二极管",
+    capacitor: "电容",
+    noVoltJump: "不让电压突变",
+    inductor: "电感",
+    noCurJump: "不让电流突变",
+    windCoil: "绕成线圈",
+    buildField: "建起磁场",
+    storeEnergy: "存下能量",
+    fieldStuck: "磁场不肯立刻变",
+    wantUp: "电流想变大",
+    pushBack: "线圈顶着它",
+    wantDown: "电流想变小",
+    pushOn: "线圈推着它",
+    current: "电流",
+    coilVolt: "线圈两端的电压",
+    fastHigh: "变得快：电压高",
+    flatZero: "不变：电压为 0",
+    supply: "电源",
+    coilCurrent: "线圈的电流",
+    time: "时间",
+    diode: "续流二极管",
+    switchSpike: "开关上的尖峰",
+    arcBreakdown: "触点拉弧，三极管会被击穿",
+    clampDrop: "只比电源高 0.7 V",
+    dissipate: "电流在回路里慢慢耗掉",
+    commonInd: "常见的电感",
+    powerInd: "功率电感",
+    powerIndNote: "电源里储能",
+    bead: "磁珠",
+    beadNote: "吸收噪声，变成热",
+    xfmr: "变压器",
+    xfmrNote: "改变电压，电气隔离",
+    noJumpQty: "不能突变的量",
+    voltage: "电压",
+    tau: "时间常数",
+    dcSteady: "对直流稳态",
+    openCkt: "相当于断路",
+    shortWire: "相当于导线",
+  },
+  ja: {
+    title: "インダクタ",
+    tryIt: "試してみよう",
+    openSwitch: "スイッチを開いて、還流ダイオードの有無を比べよう",
+    capacitor: "コンデンサ",
+    noVoltJump: "電圧を急変させない",
+    inductor: "インダクタ",
+    noCurJump: "電流を急変させない",
+    windCoil: "コイルに巻く",
+    buildField: "磁界を作る",
+    storeEnergy: "エネルギーを蓄える",
+    fieldStuck: "磁界は急に変われない",
+    wantUp: "電流が増えようとする",
+    pushBack: "コイルが押し返す",
+    wantDown: "電流が減ろうとする",
+    pushOn: "コイルが押し出す",
+    current: "電流",
+    coilVolt: "コイル両端の電圧",
+    fastHigh: "変化が急：高電圧",
+    flatZero: "一定：電圧は 0",
+    supply: "電源",
+    coilCurrent: "コイル電流",
+    time: "時間",
+    diode: "還流ダイオード",
+    switchSpike: "スイッチのスパイク",
+    arcBreakdown: "アーク放電、トランジスタが破壊",
+    clampDrop: "電源より 0.7 V 高いだけ",
+    dissipate: "ループ内でゆっくり消費",
+    commonInd: "代表的なインダクタ",
+    powerInd: "パワーインダクタ",
+    powerIndNote: "電源での蓄電",
+    bead: "フェライトビーズ",
+    beadNote: "ノイズを熱に変える",
+    xfmr: "トランス",
+    xfmrNote: "変圧・電気的絶縁",
+    noJumpQty: "急変できない量",
+    voltage: "電圧",
+    tau: "時定数",
+    dcSteady: "直流定常状態",
+    openCkt: "断線と同じ",
+    shortWire: "導線と同じ",
+  },
+}
+
+const CAPTIONS_JA = [
+  "コンデンサが電圧の急変を防ぐのに対し、インダクタは電流の急変を防ぎます。",
+  "導線をコイル状に巻くと、電流が流れたときに磁界が作られエネルギーが蓄えられます。",
+  "磁界はすぐには変われないため、電流が増えようとすれば押し返し、減ろうとすれば押し出します。",
+  "コイル両端の電圧は電流の変化の速さで決まり、電流が一定なら電圧はゼロです。",
+  "電源をつなぐと電流は曲線を描いてゆっくり立ち上がり、その速さは L ÷ R で決まります。",
+  "最も危険なのは遮断時です。電流の逃げ道がなくなり、コイルが電圧をどんどん引き上げます。",
+  "対策は還流ダイオードを並列につなぐことで、電流をコイル内で循環させて穏やかに消費させます。",
+  "代表的なインダクタには、蓄電用のパワーインダクタ、ノイズ対策の磁珠、変圧用のトランスがあります。",
+  "インダクタはコンデンサの鏡像であり、一方が電圧を、もう一方が電流を守ります。",
+  "下のラボでスイッチを開き、ダイオードがある場合とない場合の違いを見てみましょう。",
+]
+
+const LINES_JA: Record<string, string> = {
+  intro: "コンデンサが電圧の急変を防ぐのに対し、インダクタは電流の急変を防ぎます。",
+  coil: "導線をコイル状に巻くと、電流が流れたときに磁界が作られエネルギーが蓄えられます。",
+  inertia: "磁界はすぐには変われないため、電流が増えようとすれば押し返し、減ろうとすれば押し出します。",
+  volt: "コイル両端の電圧は電流の変化の速さで決まり、電流が一定なら電圧はゼロです。",
+  rise: "電源をつなぐと電流は曲線を描いてゆっくり立ち上がり、その速さは L ÷ R で決まります。",
+  off: "最も危険なのは遮断時です。電流の逃げ道がなくなり、コイルが電圧をどんどん引き上げます。",
+  diode: "対策は還流ダイオードを並列につなぐことで、電流をコイル内で循環させて穏やかに消費させます。",
+  types: "代表的なインダクタには、蓄電用のパワーインダクタ、ノイズ対策の磁珠、変圧用のトランスがあります。",
+  mirror: "インダクタはコンデンサの鏡像であり、一方が電圧を、もう一方が電流を守ります。",
+  outro: "下のラボでスイッチを開き、ダイオードがある場合とない場合の違いを見てみましょう。",
+}
 
 /*
  * 电感器, ~68 s. Scenes, each keyed to the words that introduce it:
@@ -19,6 +133,7 @@ const FIELD = trace.fourth
  *   → three kinds of inductor → the mirror table with the capacitor → "try it below".
  */
 function Stage({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const rise = (at: number, d = 1.6) => (still ? 0 : (1 - enter(t, at, 0.5)) * d)
   const lift = (at: number) => (still ? 0 : -easeInOut((t - at) / 0.45) * 2)
 
@@ -61,10 +176,10 @@ function Stage({ t, b, still }: StageProps) {
       </Scene>
       <Scene o={outro}>
         <T x={50} y={24} size={6} weight={600} dy={rise(b.outro + 0.1)}>
-          动手试试
+          {c.tryIt}
         </T>
         <T x={50} y={32.5} size={2.8} color={MUTED} o={enter(t, b.open)} dy={rise(b.open, 1)}>
-          断开开关，对比有没有续流二极管
+          {c.openSwitch}
         </T>
         <Svg>
           <g opacity={enter(t, b.open + 0.3)} transform={`translate(0 ${still ? 0 : Math.sin(t * 3.2) * 0.6})`} strokeWidth={0.45}>
@@ -81,12 +196,13 @@ type Rise = (at: number, d?: number) => number
 // ── title ────────────────────────────────────────────────────────────────────
 
 function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const l = enter(t, b.cap - 0.1, 0.5)
   const r = enter(t, b.ind - 0.1, 0.5)
   return (
     <>
       <T x={50} y={10} size={7.6} weight={600} o={enter(t, 0.3, 0.6)} dy={rise(0.3)}>
-        电感器
+        {c.title}
       </T>
       <Svg>
         <g opacity={l}>
@@ -101,16 +217,16 @@ function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
         </g>
       </Svg>
       <T x={27} y={37} size={3} weight={600} o={l}>
-        电容
+        {c.capacitor}
       </T>
       <T x={27} y={43} size={2.6} color={VOLT} o={enter(t, b.cap + 0.7, 0.5)}>
-        不让电压突变
+        {c.noVoltJump}
       </T>
       <T x={73} y={37} size={3} weight={600} o={r}>
-        电感
+        {c.inductor}
       </T>
       <T x={73} y={43} size={2.6} color={AMP} o={enter(t, b.cur - 0.1, 0.5)}>
-        不让电流突变
+        {c.noCurJump}
       </T>
     </>
   )
@@ -119,6 +235,7 @@ function Title({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
 // ── a coil and its field ─────────────────────────────────────────────────────
 
 function Coil({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const wire = enter(t, b.coil - 0.2, 0.6)
   const coilO = enter(t, b.coil + 0.1, 0.6)
   const field = enter(t, b.field - 0.2, 1.2)
@@ -152,13 +269,13 @@ function Coil({ t, b, still }: StageProps) {
         })}
       </Svg>
       <T x={26} y={45} size={3} weight={600} o={enter(t, b.coilw, 0.5)}>
-        绕成线圈
+        {c.windCoil}
       </T>
       <T x={50} y={45} size={3} weight={600} color={FIELD} o={enter(t, b.field, 0.5)}>
-        建起磁场
+        {c.buildField}
       </T>
       <T x={74} y={45} size={3} weight={600} color={VOLT} o={enter(t, b.energy, 0.5)}>
-        存下能量
+        {c.storeEnergy}
       </T>
     </>
   )
@@ -167,6 +284,7 @@ function Coil({ t, b, still }: StageProps) {
 // ── inertia: pushing back, pushing on ────────────────────────────────────────
 
 function Inertia({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const head = enter(t, b.inertia, 0.5)
   const stuck = enter(t, b.stuck + 0.3, 0.5)
   const up = enter(t, b.up - 0.2, 0.5)
@@ -175,7 +293,7 @@ function Inertia({ t, b, rise }: { t: number; b: Record<string, number>; rise: R
   return (
     <>
       <T x={50} y={9} size={3.6} weight={600} o={head} dy={rise(b.inertia - 0.1, 1)}>
-        磁场不肯立刻变
+        {c.fieldStuck}
       </T>
       <Svg>
         <g opacity={stuck}>
@@ -198,16 +316,16 @@ function Inertia({ t, b, rise }: { t: number; b: Record<string, number>; rise: R
         </g>
       </Svg>
       <T x={26} y={14.5} size={2.6} color={AMP} o={up}>
-        电流想变大
+        {c.wantUp}
       </T>
       <T x={26} y={42} size={2.8} weight={600} color={VOLT} o={enter(t, b.up + 0.3, 0.5)}>
-        线圈顶着它
+        {c.pushBack}
       </T>
       <T x={74} y={14.5} size={2.6} color={AMP} o={down}>
-        电流想变小
+        {c.wantDown}
       </T>
       <T x={74} y={42} size={2.8} weight={600} color={VOLT} o={enter(t, b.down + 0.3, 0.5)}>
-        线圈推着它
+        {c.pushOn}
       </T>
     </>
   )
@@ -229,6 +347,7 @@ const SX0 = 14
 const SX1 = 86
 
 function Slope({ t, b }: Pick<StageProps, "t" | "b">) {
+  const c = useCopy(COPY)
   const t0 = b.volt + 0.2
   const p = Math.max(0, Math.min(1, (t - t0) / 5.4))
   const axes = enter(t, b.volt - 0.1, 0.6)
@@ -285,16 +404,16 @@ function Slope({ t, b }: Pick<StageProps, "t" | "b">) {
         </g>
       </Svg>
       <T x={SX0 + 1.5} y={6.5} size={2.6} anchor="start" color={AMP} o={axes}>
-        电流 <V c={AMP}>I</V>
+        {c.current} <V c={AMP}>I</V>
       </T>
       <T x={SX0 + 1.5} y={29} size={2.6} anchor="start" color={VOLT} o={enter(t, b.lv, 0.5)}>
-        线圈两端的电压 <V c={VOLT}>V</V>
+        {c.coilVolt} <V c={VOLT}>V</V>
       </T>
       <T x={x(0.45)} y={51} size={2.6} weight={600} color={VOLT} o={steep}>
-        变得快：电压高
+        {c.fastHigh}
       </T>
       <T x={x(0.91)} y={51} size={2.6} weight={600} color={AMP} o={flat}>
-        不变：电压为 0
+        {c.flatZero}
       </T>
     </>
   )
@@ -320,6 +439,7 @@ function SwitchH({ x0, x1, y, closed, o = 1 }: { x0: number; x1: number; y: numb
 }
 
 function Climb({ t, b, still, rise }: { t: number; b: Record<string, number>; still: boolean; rise: Rise }) {
+  const c = useCopy(COPY)
   const ts = b.rise + 0.4
   const closed = enter(t, ts - 0.2, 0.25)
   const t0 = ts + 0.1
@@ -368,16 +488,16 @@ function Climb({ t, b, still, rise }: { t: number; b: Record<string, number>; st
         <V>R</V>
       </T>
       <T x={16} y={31.5} size={2.6} anchor="start" color={VOLT} o={circuit}>
-        电源
+        {c.supply}
       </T>
       <T x={GX0 - 2} y={yv(1)} size={2.2} anchor="end" color={AMP} o={axes}>
         <V c={AMP}>V</V> ÷ <V>R</V>
       </T>
       <T x={GX0} y={GY1 - 5} size={2.4} color={MUTED} o={axes}>
-        线圈的电流
+        {c.coilCurrent}
       </T>
       <T x={GX1 + 2} y={GY0 - 2.4} size={2.2} anchor="end" color={MUTED} o={axes}>
-        时间
+        {c.time}
       </T>
       <T x={xu(1)} y={GY0 + 3} size={2.2} color={MUTED} o={m}>
         1τ
@@ -400,6 +520,7 @@ function Climb({ t, b, still, rise }: { t: number; b: Record<string, number>; st
 // ── switching off, without and with the diode ────────────────────────────────
 
 function Kick({ t, b, still }: StageProps) {
+  const c = useCopy(COPY)
   const off1 = b.offw
   const on2 = b.diode + 0.3
   const off2 = b.loop
@@ -450,29 +571,29 @@ function Kick({ t, b, still }: StageProps) {
         12 V
       </T>
       <T x={46} y={42.5} size={2.6} weight={600} color={AMP} o={enter(t, b.dio - 0.1, 0.5)}>
-        续流二极管
+        {c.diode}
       </T>
 
       <T x={59} y={14} size={2.5} anchor="start" color={MUTED} o={o}>
-        开关上的尖峰
+        {c.switchSpike}
       </T>
       <T x={92} y={14} size={4.8} anchor="end" weight={600} color={volts > 100 ? POWER : VOLT} o={o} className="tabular">
         {volts >= 100 ? Math.round(volts) : volts.toFixed(volts === 0 ? 0 : 1)} V
       </T>
       <T x={59} y={30.5} size={2.5} anchor="start" color={POWER} o={spikeLbl}>
-        触点拉弧，三极管会被击穿
+        {c.arcBreakdown}
       </T>
       <T x={59} y={30.5} size={2.5} anchor="start" color={VOLT} o={enter(t, off2, 0.5)}>
-        只比电源高 0.7 V
+        {c.clampDrop}
       </T>
       <T x={59} y={38} size={2.5} anchor="start" color={MUTED} o={o}>
-        线圈的电流
+        {c.coilCurrent}
       </T>
       <T x={92} y={38} size={4.8} anchor="end" weight={600} color={AMP} o={o} className="tabular">
         {Math.round(readI)} mA
       </T>
       <T x={59} y={46} size={2.5} anchor="start" color={MUTED} o={enter(t, b.burn - 0.3, 0.5)}>
-        电流在回路里慢慢耗掉
+        {c.dissipate}
       </T>
     </>
   )
@@ -481,18 +602,19 @@ function Kick({ t, b, still }: StageProps) {
 // ── three kinds ──────────────────────────────────────────────────────────────
 
 function Kinds({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const cc = useCopy(COPY)
   const a = enter(t, b.types, 0.5)
   const c = enter(t, b.types + 0.3, 0.5)
   const d = enter(t, b.types + 0.6, 0.5)
   const cols = [
-    { x: 17, name: "功率电感", note: "电源里储能", at: b.pwr },
-    { x: 50, name: "磁珠", note: "吸收噪声，变成热", at: b.bead },
-    { x: 83, name: "变压器", note: "改变电压，电气隔离", at: b.xfmr },
+    { x: 17, name: cc.powerInd, note: cc.powerIndNote, at: b.pwr },
+    { x: 50, name: cc.bead, note: cc.beadNote, at: b.bead },
+    { x: 83, name: cc.xfmr, note: cc.xfmrNote, at: b.xfmr },
   ]
   return (
     <>
       <T x={50} y={8} size={2.8} color={MUTED} o={a}>
-        常见的电感
+        {cc.commonInd}
       </T>
       <Svg>
         <g opacity={a}>
@@ -528,12 +650,13 @@ function Kinds({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ris
 // ── mirror table ─────────────────────────────────────────────────────────────
 
 function Mirror({ t, b, rise }: { t: number; b: Record<string, number>; rise: Rise }) {
+  const c = useCopy(COPY)
   const head = enter(t, b.mirror - 0.1, 0.5)
   const m = enter(t, b.mir, 0.5)
   const rows = [
-    { y: 28, label: "不能突变的量", l: <span style={{ color: VOLT }}>电压</span>, r: <span style={{ color: AMP }}>电流</span>, la: b.cv, ra: b.ci },
-    { y: 36.5, label: "时间常数", l: <span><V>R</V><V>C</V></span>, r: <span><V>L</V> ÷ <V>R</V></span>, la: b.mir, ra: b.mir },
-    { y: 45, label: "对直流稳态", l: <span>相当于断路</span>, r: <span>相当于导线</span>, la: b.mir + 0.8, ra: b.mir + 0.8 },
+    { y: 28, label: c.noJumpQty, l: <span style={{ color: VOLT }}>{c.voltage}</span>, r: <span style={{ color: AMP }}>{c.current}</span>, la: b.cv, ra: b.ci },
+    { y: 36.5, label: c.tau, l: <span><V>R</V><V>C</V></span>, r: <span><V>L</V> ÷ <V>R</V></span>, la: b.mir, ra: b.mir },
+    { y: 45, label: c.dcSteady, l: <span>{c.openCkt}</span>, r: <span>{c.shortWire}</span>, la: b.mir + 0.8, ra: b.mir + 0.8 },
   ]
   return (
     <>
@@ -550,10 +673,10 @@ function Mirror({ t, b, rise }: { t: number; b: Record<string, number>; rise: Ri
         <path d="M65 8 V50" stroke={LINE} strokeWidth={0.25} strokeDasharray="0.8 0.8" opacity={m} />
       </Svg>
       <T x={50} y={18} size={2.8} weight={600} o={head} dy={rise(b.mirror - 0.1, 1)}>
-        电容
+        {c.capacitor}
       </T>
       <T x={80} y={18} size={2.8} weight={600} o={head} dy={rise(b.mirror - 0.1, 1)}>
-        电感
+        {c.inductor}
       </T>
       {rows.map((r) => (
         <React.Fragment key={r.label}>
@@ -581,5 +704,6 @@ export const film: FilmDef = {
 }
 
 export default function InductorsFilm() {
-  return <FilmPlayer film={film} />
+  const locale = useLocale()
+  return <FilmPlayer film={localizeFilm(film, locale, COPY.ja.title, CAPTIONS_JA, LINES_JA)} />
 }
