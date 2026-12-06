@@ -61,24 +61,24 @@ export declare function pick<T>(words: Localized<T>, locale: Locale): T;
 if (
   writeIfChanged(
     "locale.js",
-    `export const LOCALES = ["zh", "en", "ja"];
-export const DEFAULT_LOCALE = "zh";
+    `export const LOCALES = ["ja", "zh", "en"];
+export const DEFAULT_LOCALE = "ja";
 /** BCP 47, for <html lang> and hreflang. */
 export const LANG_TAG = { zh: "zh-CN", en: "en", ja: "ja" };
 /** Open Graph's own format. */
 export const OG_LOCALE = { zh: "zh_CN", en: "en_US", ja: "ja_JP" };
 /** What the language switch calls each language, in that language. */
 export const LOCALE_NAME = { zh: "中文", en: "English", ja: "日本語" };
-const PREFIX = { zh: "", en: "/en", ja: "/ja" };
-/** The language a path is in: "/en" and "/en/…" are English, "/ja" and "/ja/…" are Japanese, everything else Chinese. */
+const PREFIX = { ja: "", zh: "/zh", en: "/en" };
+/** The language a path is in: "/en" and "/en/…" are English, "/zh" and "/zh/…" are Chinese, everything else Japanese. */
 export function localeOf(pathname) {
     if (pathname === "/en" || pathname.startsWith("/en/"))
         return "en";
-    if (pathname === "/ja" || pathname.startsWith("/ja/"))
-        return "ja";
-    return "zh";
+    if (pathname === "/zh" || pathname.startsWith("/zh/"))
+        return "zh";
+    return "ja";
 }
-/** The path without its language prefix: "/en/learn/x" → "/learn/x", "/ja/learn/x" → "/learn/x", "/en" → "/". */
+/** The path without its language prefix: "/en/learn/x" → "/learn/x", "/zh/learn/x" → "/learn/x", "/en" → "/". */
 export function stripLocale(pathname) {
     const locale = localeOf(pathname);
     if (locale === DEFAULT_LOCALE)
@@ -87,7 +87,7 @@ export function stripLocale(pathname) {
     return rest === "" ? "/" : rest;
 }
 /**
- * A site path in a language: ("/learn/x", "en") → "/en/learn/x"; ("/", "ja") → "/ja". Query strings and
+ * A site path in a language: ("/learn/x", "en") → "/en/learn/x"; ("/", "zh") → "/zh". Query strings and
  * hashes are kept. External links, hashes on their own and paths already in a language pass through.
  */
 export function withLocale(path, locale) {
@@ -100,9 +100,9 @@ export function withLocale(path, locale) {
     const [, rest = ""] = path.match(/^\\/([^?#]*)/) ?? [];
     return PREFIX[locale] + (rest === "" ? "" : \`/\${rest}\`) + path.slice(1 + rest.length);
 }
-/** The words for a language, falling back to Chinese. */
+/** The words for a language, falling back to Japanese then Chinese. */
 export function pick(words, locale) {
-    return (locale !== "zh" && words[locale]) || words.zh;
+    return words[locale] || words.ja || words.zh;
 }
 `,
   )
@@ -112,13 +112,22 @@ export function pick(words, locale) {
 // 3. site-config.d.ts
 if (
   replaceInFile("site-config.d.ts", (s) => {
-    if (s.includes("imageJa?: string;")) return s
-    return s
-      .replace(
+    let next = s
+    if (!next.includes("imageJa?: string;")) {
+      next = next
+        .replace(
+          `    en?: {\n        title: string;\n        description: string;\n    };`,
+          `    en?: {\n        title: string;\n        description: string;\n    };\n    ja?: {\n        title: string;\n        description: string;\n    };`,
+        )
+        .replace(`    imageEn?: string;`, `    imageEn?: string;\n    imageJa?: string;`)
+    }
+    if (!next.includes("zh?:")) {
+      next = next.replace(
         `    en?: {\n        title: string;\n        description: string;\n    };`,
-        `    en?: {\n        title: string;\n        description: string;\n    };\n    ja?: {\n        title: string;\n        description: string;\n    };`,
+        `    zh?: {\n        title: string;\n        description: string;\n    };\n    en?: {\n        title: string;\n        description: string;\n    };`,
       )
-      .replace(`    imageEn?: string;`, `    imageEn?: string;\n    imageJa?: string;`)
+    }
+    return next
   })
 )
   patched++
@@ -130,9 +139,9 @@ if (
     `export function defineSite(site) {
     return site;
 }
-/** Which languages are published, Chinese always. */
+/** Which languages are published, Japanese always. */
 export function publishedOf(site) {
-    return { zh: true, en: site.published?.en ?? false, ja: site.published?.ja ?? false };
+    return { ja: true, zh: site.published?.zh ?? true, en: site.published?.en ?? false };
 }
 `,
   )
@@ -511,12 +520,24 @@ if (
       `const texts = { zh: mergeText(KIT_TEXT.zh, opts.text?.zh), en: mergeText(KIT_TEXT.en, opts.text?.en), ja: mergeText(KIT_TEXT.ja, opts.text?.ja) };`,
     )
     next = next.replace(
+      `const lessonFile = (key, locale = DEFAULT_LOCALE) => \`\${CONTENT}\${key}\${locale === DEFAULT_LOCALE ? "" : \`.\${locale}\`}.mdx\`;`,
+      `const lessonFile = (key, locale = DEFAULT_LOCALE) => \`\${CONTENT}\${key}\${locale === "zh" ? "" : \`.\${locale}\`}.mdx\`;`,
+    )
+    next = next.replace(
+      `const fileFor = (key, locale) => (lessonFile(key, locale) in content ? lessonFile(key, locale) : lessonFile(key));`,
+      `const fileFor = (key, locale) => (lessonFile(key, locale) in content ? lessonFile(key, locale) : lessonFile(key, "zh"));`,
+    )
+    next = next.replace(
+      `const own = lessonFile(key, locale) in content;\n            const file = own ? lessonFile(key, locale) : lessonFile(key);`,
+      `const own = lessonFile(key, locale) in content;\n            const file = own ? lessonFile(key, locale) : lessonFile(key, "zh");`,
+    )
+    next = next.replace(
       `        lessonFilm(key, locale = DEFAULT_LOCALE) {\n            if (locale !== DEFAULT_LOCALE)\n                return null;`,
-      `        lessonFilm(key, locale = DEFAULT_LOCALE) {\n            if (locale !== DEFAULT_LOCALE && locale !== "ja")\n                return null;`,
+      `        lessonFilm(key, locale = DEFAULT_LOCALE) {\n            if (locale !== "zh" && locale !== "ja")\n                return null;`,
     )
     next = next.replace(
       `    return (locale === "en" && copy.en) || copy.zh;`,
-      `    return (locale !== "zh" && copy[locale]) || copy.zh;`,
+      `    return copy[locale] || copy.ja || copy.zh;`,
     )
     return next
   })
@@ -529,7 +550,11 @@ if (
     let next = s
     next = next.replace(
       `const home = (locale) => (locale === "en" && site.en) || { title: site.title, description: site.description };`,
+      `const home = (locale) => (locale === "ja" && site.ja) || (locale === "zh" && site.zh) || (locale === "en" && site.en) || { title: site.title, description: site.description };`,
+    )
+    next = next.replace(
       `const home = (locale) => (locale === "ja" && site.ja) || (locale === "en" && site.en) || { title: site.title, description: site.description };`,
+      `const home = (locale) => (locale === "ja" && site.ja) || (locale === "zh" && site.zh) || (locale === "en" && site.en) || { title: site.title, description: site.description };`,
     )
     next = next.replace(
       `const siteImage = (locale) => (locale === "en" && site.imageEn) || site.image;`,

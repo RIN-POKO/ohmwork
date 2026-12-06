@@ -67,13 +67,18 @@ function installAccountService(opts: { patchDelayMs?: number } = {}) {
   }
 }
 
-function renderApp(initialUrl = "/learn/basics/ohms-law") {
+function renderApp(initialUrl = "/zh/learn/basics/ohms-law") {
+  const url = initialUrl.startsWith("/zh") ? initialUrl : `/zh${initialUrl}`
   return render(
     <TooltipProvider>
       <CourseProvider course={course}>
-        <MemoryRouter initialEntries={[initialUrl]}>
+        <MemoryRouter initialEntries={[url]}>
           <Routes>
             <Route element={<Shell />}>
+              <Route path="zh">
+                <Route index element={<div>home</div>} />
+                <Route path="learn/:chapterId/:lessonSlug" element={<LessonPage />} />
+              </Route>
               <Route index element={<div>home</div>} />
               <Route path="learn/:chapterId/:lessonSlug" element={<LessonPage />} />
             </Route>
@@ -86,9 +91,10 @@ function renderApp(initialUrl = "/learn/basics/ohms-law") {
 }
 
 /** The browser coming back to a URL (same localStorage and sessionStorage, fresh app state). */
-function loadPage(url: URL | string, route = "/learn/basics/ohms-law") {
+function loadPage(url: URL | string, route = "/zh/learn/basics/ohms-law") {
   const u = new URL(url, window.location.origin)
-  window.history.replaceState(null, "", `${u.pathname}${u.search}${u.hash}`)
+  const pathname = u.pathname === "/" ? "/zh/" : u.pathname
+  window.history.replaceState(null, "", `${pathname}${u.search}${u.hash}`)
   cleanup()
   resetAuthForTest()
   return renderApp(route)
@@ -104,7 +110,7 @@ function signInBrowserAs(acc: { token: string; user: unknown }) {
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
-  window.history.replaceState(null, "", "/")
+  window.history.replaceState(null, "", "/zh/")
   setAccountBaseForTest(null)
   setExternalNavigatorForTest(null)
   resetAuthForTest()
@@ -198,7 +204,7 @@ describe("optional sign-in & cloud sync", () => {
     const authorize = new URL(svc.navigations[0])
     expect(`${authorize.origin}${authorize.pathname}`).toBe(`${ACCOUNT}/authorize`)
     expect(authorize.searchParams.get("app")).toBe("ohmwork")
-    expect(authorize.searchParams.get("redirect_uri")).toBe(`${window.location.origin}/`)
+    expect(authorize.searchParams.get("redirect_uri")).toBe(`${window.location.origin}/zh/`)
     expect(authorize.searchParams.get("code_challenge_method")).toBe("S256")
     expect(document.querySelector('input[type="password"]')).toBeNull()
 

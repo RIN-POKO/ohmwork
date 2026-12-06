@@ -10,9 +10,13 @@ import type { SiteConfig } from "jim-learn/kit/config"
 export const SITE = {
   name: "Ohmwork",
   /** Where the built site lives. No trailing slash. */
-  origin: "https://ohmwork.linjiejim.com",
-  title: "Ohmwork · 交互式电子电路学堂",
-  description: "Ohmwork：用可以动手拨弄的仿真和动画学电子电路。从电压电流到传感器、射频与 PCB 设计，循序渐进。",
+  origin: "https://rin-poko.github.io/ohmwork",
+  title: "Ohmwork · 手を動かして学ぶインタラクティブ電子回路講座",
+  description: "Ohmworkは、ドラッグして調整できるシミュレーションとアニメーションで電子回路を学ぶ講座です。電圧・電流の基礎からセンサー、無線・RF、基板設計まで順を追って学べます。",
+  zh: {
+    title: "Ohmwork · 交互式电子电路学堂",
+    description: "Ohmwork：用可以动手拨弄的仿真和动画学电子电路。从电压电流到传感器、射频与 PCB 设计，循序渐进。",
+  },
   en: {
     title: "Ohmwork · Learn electronics by nudging circuits",
     description: "Ohmwork teaches electronics with simulations and animations you can drag and tune: from voltage and current to sensors, radio and PCB design, one step at a time.",
@@ -27,10 +31,10 @@ export const SITE = {
   storageKey: "ohmwork",
   /** This site's id in the shared account service (jim-learn's courses.ts). */
   accountApp: "ohmwork",
-  repo: "https://github.com/linjiejim/ohmwork",
+  repo: "https://github.com/RIN-POKO/ohmwork",
   author: { name: "Jim Lin", url: "https://jimlin.me" },
   /** The brand mark's stroke (a wave through a resistor's zigzag), drawn on a filled 24 × 24 rounded square. */
   mark: "M3.5 12H7L8.5 7.5L11.5 16.5L14.5 7.5L16 12H20.5",
   devPort: 5273,
-  published: { en: true, ja: true },
+  published: { zh: true, en: true, ja: true },
 } satisfies SiteConfig

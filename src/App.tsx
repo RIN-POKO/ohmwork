@@ -30,6 +30,7 @@ export function App() {
       {/* development only: a contact sheet of a lesson film's frames (npx jim-learn-films frames) */}
       {import.meta.env.DEV && <Route path="dev/film/:chapter/:slug" element={<FilmSheet films={import.meta.glob("/src/films/*/*/Film.tsx")} />} />}
       <Route element={<Shell />}>
+        {(SITE.published.zh || import.meta.env.DEV) && <Route path="zh">{pages()}</Route>}
         {(SITE.published.en || import.meta.env.DEV) && <Route path="en">{pages()}</Route>}
         {pages()}
       </Route>

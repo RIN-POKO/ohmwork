@@ -13,12 +13,12 @@ import { MDXProvider } from "@mdx-js/react"
 import { LESSONS } from "@/curriculum/curriculum"
 import { TooltipProvider } from "jim-learn/kit/ui"
 import { mdxComponents } from "jim-learn/kit"
-import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/locale"
+import { LOCALES, type Locale } from "@/i18n/locale"
 import { LocaleContext } from "@/i18n/react"
 
 const modules = import.meta.glob<{ default: React.ComponentType }>("/src/content/*/*.mdx")
 /** Where a lesson's text is in a language: Chinese as <slug>.mdx, a translation beside it as <slug>.<locale>.mdx. */
-const lessonFile = (key: string, locale: Locale) => `/src/content/${key}${locale === DEFAULT_LOCALE ? "" : `.${locale}`}.mdx`
+const lessonFile = (key: string, locale: Locale) => `/src/content/${key}${locale === "zh" ? "" : `.${locale}`}.mdx`
 
 const BROKEN = /NaN|undefined|\[object Object\]/
 /** Chinese characters, which a translated lesson must not show (a widget without its English copy). */
@@ -30,7 +30,7 @@ describe("lessons", () => {
   for (const locale of LOCALES)
   for (const { key } of LESSONS) {
     const load = modules[lessonFile(key, locale)]
-    const translated = locale !== DEFAULT_LOCALE
+    const translated = locale !== "zh"
     it.skipIf(!load)(`${key}${translated ? ` (${locale})` : ""} renders and its controls work`, async () => {
       const { default: Content } = await load()
       const { container } = render(

@@ -1,50 +1,50 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-zh-dark.png">
-  <img alt="Ohmwork：动手拨一拨，电路就看懂了。右边是课里能拖着转的立体 Arduino Uno" src="docs/images/cover-zh-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-en-dark.png">
+  <img alt="Ohmwork：手を動かして試せば、回路が見えてくる。右側には講座内でドラッグして回せる3DのArduino Uno" src="docs/images/cover-en-light.png">
 </picture>
 
-交互式电子电路课：每个概念配一个能拖、能调的小实验。57 节课，从欧姆定律讲到射频和 PCB 设计，最后拆三块真实的开源开发板。不用注册，手机上也能学。
+手を動かしながら学べるインタラクティブ電子回路講座です。すべてのテーマに、ドラッグやスライダーで数値を調整できる小さな実験ラボを備えました。オームの法則から高周波・PCB設計まで全57レッスンを収録し、最後には3種類の実在するオープンソース開発ボードを分解して読み解きます。登録不要で、スマートフォンからも学べます。
 
-**[开始学 →](https://ohmwork.linjiejim.com)** · [English](README.en.md)
+**[学習を始める →](https://rin-poko.github.io/ohmwork/)** · [中文](README.zh.md) · [English](README.en.md)
 
-- **能拖的实验**：改一个参数，算式、曲线、波形一起变
-- **一分钟动画讲解**，每节课配几道小题
-- **立体视图**：天线方向图、电磁波、整块开发板，拖着转
-- **随手查**：12 个计算器、符号速查、术语表
+- **動かせる実験ラボ**：値を1つ変えると、計算式・グラフ・波形がリアルタイムに連動します
+- **1分間のアニメーション解説**と、各レッスンに理解度を確認できる小テスト（解説付き）を収録
+- **3Dビュー**：アンテナの指向性パターン、電磁波、開発ボード全体をドラッグで回転して観察できます
+- **リファレンス**：12種類の計算ツール、回路記号早見表、用語集をいつでも参照できます
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-zh-dark.gif">
-    <img alt="用正弦波拼出方波：谐波滑块从 1 拖到 25，合成波形一步步逼近方波，频谱里的柱子一根根亮起来" src="docs/images/demo-zh-light.gif" width="600">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-en-dark.gif">
+    <img alt="正弦波を重ねて方形波を作るデモ：高調波スライダーを1から25へ動かすと合成波形が方形波に近づき、スペクトラムの棒が順に点灯する" src="docs/images/demo-en-light.gif" width="600">
   </picture>
 </p>
 
-## 课程大纲
+## カリキュラム
 
-五个阶段、13 章、57 节课，点章节名直接打开：
+5つのステージ、全13章・57レッスンで構成されています。各章の名前をクリックすると直接開けます。
 
-| 阶段 | 讲什么 | 章节 |
+| ステージ | 学べること | 章 |
 | --- | --- | --- |
-| **电路基础** | 电是什么，电路怎么算，常见元件怎么用 | [电的基础](https://ohmwork.linjiejim.com/learn/basics) · [基本元件](https://ohmwork.linjiejim.com/learn/components) · [交流与信号](https://ohmwork.linjiejim.com/learn/ac-signals) |
-| **半导体与模拟电路** | 开关、放大、稳压 | [半导体器件](https://ohmwork.linjiejim.com/learn/semiconductors) · [模拟电路](https://ohmwork.linjiejim.com/learn/analog) · [电源](https://ohmwork.linjiejim.com/learn/power) |
-| **数字、单片机与传感器** | 从 0 和 1 到一个能感知世界的系统 | [数字电路](https://ohmwork.linjiejim.com/learn/digital) · [单片机与通信接口](https://ohmwork.linjiejim.com/learn/mcu) · [传感器](https://ohmwork.linjiejim.com/learn/sensors) |
-| **无线与设计实战** | 射频入门，再画原理图、做板子 | [射频与无线](https://ohmwork.linjiejim.com/learn/rf) · [读懂原理图](https://ohmwork.linjiejim.com/learn/schematics) · [电路与 PCB 设计](https://ohmwork.linjiejim.com/learn/design) |
-| **拆板子** | 真实的开源开发板，按功能一块一块读 | [Arduino Uno](https://ohmwork.linjiejim.com/learn/boards/arduino-uno) · [Raspberry Pi Pico](https://ohmwork.linjiejim.com/learn/boards/raspberry-pi-pico) · [ESP32-DevKitC](https://ohmwork.linjiejim.com/learn/boards/esp32-devkitc) |
+| **回路の基礎** | 電気の正体、回路の計算方法、よく使う基本部品 | [電気の基礎](https://rin-poko.github.io/ohmwork/learn/basics) · [基本部品](https://rin-poko.github.io/ohmwork/learn/components) · [交流と信号](https://rin-poko.github.io/ohmwork/learn/ac-signals) |
+| **半導体とアナログ回路** | スイッチング、増幅、電圧の安定化 | [半導体素子](https://rin-poko.github.io/ohmwork/learn/semiconductors) · [アナログ回路](https://rin-poko.github.io/ohmwork/learn/analog) · [電源回路](https://rin-poko.github.io/ohmwork/learn/power) |
+| **デジタル・マイコン・センサー** | 0と1から、外界を感知するシステムまで | [デジタル回路](https://rin-poko.github.io/ohmwork/learn/digital) · [マイコンと通信バス](https://rin-poko.github.io/ohmwork/learn/mcu) · [センサー](https://rin-poko.github.io/ohmwork/learn/sensors) |
+| **無線と実践設計** | 高周波（RF）の入門から、回路図と基板の設計へ | [RFと無線](https://rin-poko.github.io/ohmwork/learn/rf) · [回路図の読み方](https://rin-poko.github.io/ohmwork/learn/schematics) · [回路とPCB設計](https://rin-poko.github.io/ohmwork/learn/design) |
+| **実機ボード解析** | 実在のオープンソース開発ボードをブロックごとに解読 | [Arduino Uno](https://rin-poko.github.io/ohmwork/learn/boards/arduino-uno) · [Raspberry Pi Pico](https://rin-poko.github.io/ohmwork/learn/boards/raspberry-pi-pico) · [ESP32-DevKitC](https://rin-poko.github.io/ohmwork/learn/boards/esp32-devkitc) |
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-zh-dark.png">
-  <img alt="Ohmwork 首页：左边侧栏按阶段列出全部章节和学习进度，右边是标语和欧姆定律实验台" src="docs/images/home-zh-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-en-dark.png">
+  <img alt="Ohmworkのトップページ：左側のサイドバーにステージ別の全章と学習進捗、右側にキャッチコピーとオームの法則の実験台" src="docs/images/home-en-light.png">
 </picture>
 
-## 本地运行
+## ローカルでの実行
 
 ```bash
 npm install
-npm run dev    # http://localhost:5273
+npm run dev    # http://localhost:5273（日本語がデフォルト、/zh で中国語、/en で英語）
 ```
 
-[开发文档](docs/DEVELOPMENT.md) · [课程编写规范](docs/AUTHORING.md) · [设计](docs/DESIGN.md)
+[開発ドキュメント](docs/DEVELOPMENT.md) · [レッスン作成ガイド](docs/AUTHORING.md) · [設計ドキュメント](docs/DESIGN.md)（中国語）
 
-## 许可
+## ライセンス
 
-[MIT](LICENSE)。拆板子里改绘自厂家设计的部分沿用原来的许可，写在各课末尾的「图从哪来」。
+[MIT](LICENSE)。実機ボード解析においてメーカーの設計をもとに描き直した図版は元のライセンスを継承しており、各レッスンの末尾に「図版の出典」として記載しています。

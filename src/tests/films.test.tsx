@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { TooltipProvider } from "jim-learn/kit/ui"
 import type { FilmDef } from "@/films/kit"
+import { LocaleContext } from "@/i18n/react"
 
 // loaded one by one, so a film that doesn't compile yet fails only its own tests
 const films = import.meta.glob<{ film: FilmDef; default: React.ComponentType }>("/src/films/*/*/Film.tsx")
@@ -49,9 +50,11 @@ describe.each(Object.keys(films))("%s", (path) => {
   it("starts idle, and seeking shows the line being spoken", () => {
     const Film = mod.default
     render(
-      <TooltipProvider>
-        <Film />
-      </TooltipProvider>,
+      <LocaleContext.Provider value="zh">
+        <TooltipProvider>
+          <Film />
+        </TooltipProvider>
+      </LocaleContext.Provider>,
     )
     expect(screen.getByRole("button", { name: /播放动画讲解/ })).toBeTruthy()
     const first = film.timing.captions[1]

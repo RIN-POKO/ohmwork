@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { CourseProvider, ShareButton } from "jim-learn/kit"
 import { Toaster } from "jim-learn/kit/ui"
 import { course } from "@/course"
+import { LocaleContext } from "@/i18n/react"
 import { SITE } from "@/site/seo"
 
 const URL_ = `${SITE.origin}/learn/basics/ohms-law`
@@ -24,10 +25,12 @@ afterEach(() => {
 // the kit's button, with the real toasts it raises
 const renderButton = () =>
   render(
-    <CourseProvider course={course}>
-      <ShareButton path="/learn/basics/ohms-law" title="欧姆定律 · Ohmwork" text="知道其中两个量，就能算出第三个。" />
-      <Toaster />
-    </CourseProvider>,
+    <LocaleContext.Provider value="zh">
+      <CourseProvider course={course}>
+        <ShareButton path="/learn/basics/ohms-law" title="欧姆定律 · Ohmwork" text="知道其中两个量，就能算出第三个。" />
+        <Toaster />
+      </CourseProvider>
+    </LocaleContext.Provider>,
   )
 
 describe("share button", () => {

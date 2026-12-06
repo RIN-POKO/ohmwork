@@ -8,6 +8,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router"
 import { TooltipProvider } from "jim-learn/kit/ui"
 import { TOOLS } from "@/site/tools"
 import { ToolsPage } from "@/site/ToolsPage"
+import { LocaleContext } from "@/i18n/react"
 
 let path = ""
 function Where() {
@@ -17,14 +18,17 @@ function Where() {
 
 function renderAt(url: string) {
   return render(
-    <TooltipProvider>
-      <MemoryRouter initialEntries={[url]}>
-        <Routes>
-          <Route path="tools/:toolId?" element={<ToolsPage />} />
-        </Routes>
-        <Where />
-      </MemoryRouter>
-    </TooltipProvider>,
+    <LocaleContext.Provider value="zh">
+      <TooltipProvider>
+        <MemoryRouter initialEntries={[url]}>
+          <Routes>
+            <Route path="tools/:toolId?" element={<ToolsPage />} />
+            <Route path="zh/tools/:toolId?" element={<ToolsPage />} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </TooltipProvider>
+    </LocaleContext.Provider>,
   )
 }
 
@@ -53,7 +57,7 @@ describe("tools page", () => {
     expect(title()).toContain("欧姆定律与功率")
     expect(screen.getByLabelText("电压")).toHaveProperty("value", "5")
     expect(screen.getByText("5 mA")).toBeTruthy()
-    expect(screen.getByRole("link", { name: "欧姆定律" }).getAttribute("href")).toBe("/learn/basics/ohms-law")
+    expect(screen.getByRole("link", { name: "欧姆定律" }).getAttribute("href")).toBe("/zh/learn/basics/ohms-law")
   })
 
   it("shows the empty state for an unknown tool", () => {
@@ -62,7 +66,7 @@ describe("tools page", () => {
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "回到工具箱" }))
     })
-    expect(path).toBe("/tools")
+    expect(path).toBe("/zh/tools")
   })
 
   it("renders every tool in the list", () => {
@@ -84,7 +88,7 @@ describe("tools page", () => {
       (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
     )
     renderAt("/tools")
-    expect(path).toBe("/tools/color-code")
+    expect(path).toBe("/zh/tools/color-code")
     expect(title()).toContain("电阻色环")
   })
 
@@ -137,18 +141,18 @@ describe("tools page", () => {
     act(() => {
       fireEvent.keyDown(document.body, { key: "ArrowDown" })
     })
-    expect(path).toBe(`/tools/${TOOLS[1].id}`)
+    expect(path).toBe(`/zh/tools/${TOOLS[1].id}`)
     act(() => {
       fireEvent.keyDown(document.body, { key: "j" })
     })
-    expect(path).toBe(`/tools/${TOOLS[2].id}`)
+    expect(path).toBe(`/zh/tools/${TOOLS[2].id}`)
     act(() => {
       fireEvent.keyDown(document.body, { key: "k" })
     })
-    expect(path).toBe(`/tools/${TOOLS[1].id}`)
+    expect(path).toBe(`/zh/tools/${TOOLS[1].id}`)
     act(() => {
       fireEvent.keyDown(screen.getAllByRole("textbox")[0], { key: "ArrowDown" })
     })
-    expect(path).toBe(`/tools/${TOOLS[1].id}`)
+    expect(path).toBe(`/zh/tools/${TOOLS[1].id}`)
   })
 })

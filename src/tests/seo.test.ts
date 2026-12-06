@@ -30,8 +30,8 @@ describe("site pages", () => {
   })
 
   it("names a lesson after itself", () => {
-    expect(pageMeta("/learn/basics/ohms-law")?.title).toBe("欧姆定律 · Ohmwork")
-    expect(pageMeta("/learn/basics/ohms-law/")?.title).toBe("欧姆定律 · Ohmwork")
+    expect(pageMeta("/learn/basics/ohms-law")?.title).toBe("オームの法則 · Ohmwork")
+    expect(pageMeta("/learn/basics/ohms-law/")?.title).toBe("オームの法則 · Ohmwork")
     expect(pageMeta("/learn/basics/nope")).toBeUndefined()
   })
 })
@@ -39,12 +39,12 @@ describe("site pages", () => {
 describe("page HTML", () => {
   it("retitles the real index.html with canonical URL and share card", () => {
     const html = pageHtml(indexHtml, pageMeta("/learn/basics/ohms-law"))
-    expect(html).toContain("<title>欧姆定律 · Ohmwork</title>")
+    expect(html).toContain("<title>オームの法則 · Ohmwork</title>")
     expect(html.match(/<title>/g)).toHaveLength(1)
     expect(html.match(/<meta name="description"/g)).toHaveLength(1)
     expect(html).toContain(`<link rel="canonical" href="${SITE.origin}/learn/basics/ohms-law" />`)
     expect(html).toContain(`<meta property="og:image" content="${SITE.origin}/og/learn/basics/ohms-law.png" />`)
-    expect(html).toContain('<meta property="og:image:alt" content="欧姆定律" />')
+    expect(html).toContain('<meta property="og:image:alt" content="オームの法則" />')
     expect(html).toContain('<meta property="og:type" content="article" />')
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
     expect(html).not.toContain("noindex")

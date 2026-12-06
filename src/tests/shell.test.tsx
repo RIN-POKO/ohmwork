@@ -24,13 +24,17 @@ const setOs = (dark: boolean) =>
     osListeners.forEach((l) => l())
   })
 
-function renderShell(url = "/") {
+function renderShell(url = "/zh") {
   return render(
     <TooltipProvider>
       <CourseProvider course={course}>
         <MemoryRouter initialEntries={[url]}>
           <Routes>
             <Route element={<Shell />}>
+              <Route path="zh">
+                <Route index element={<div>home</div>} />
+                <Route path="*" element={<div>page</div>} />
+              </Route>
               <Route path="en">
                 <Route index element={<div>home</div>} />
                 <Route path="*" element={<div>page</div>} />
@@ -149,12 +153,12 @@ describe("appearance", () => {
 
 describe("page title", () => {
   it("names the page in the browser tab", () => {
-    renderShell("/learn/basics/ohms-law")
+    renderShell("/zh/learn/basics/ohms-law")
     expect(document.title).toBe("欧姆定律 · Ohmwork")
   })
 
   it("says so when there is no such page", () => {
-    renderShell("/learn/basics/nope")
+    renderShell("/zh/learn/basics/nope")
     expect(document.title).toBe("没有这个页面 · Ohmwork")
   })
 })

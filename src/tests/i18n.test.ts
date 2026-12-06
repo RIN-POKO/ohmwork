@@ -17,27 +17,30 @@ const indexHtml = fs.readFileSync(path.resolve(import.meta.dirname, "../../index
 
 describe("paths", () => {
   it("tells the language from the path", () => {
-    expect(localeOf("/")).toBe("zh")
-    expect(localeOf("/learn/basics/ohms-law")).toBe("zh")
+    expect(localeOf("/")).toBe("ja")
+    expect(localeOf("/learn/basics/ohms-law")).toBe("ja")
     expect(localeOf("/en")).toBe("en")
     expect(localeOf("/en/learn/basics/ohms-law")).toBe("en")
-    expect(localeOf("/ja")).toBe("ja")
-    expect(localeOf("/ja/learn/basics/ohms-law")).toBe("ja")
-    // a Chinese page whose first segment merely starts with "en" stays Chinese
-    expect(localeOf("/energy")).toBe("zh")
-    expect(localeOf("/java")).toBe("zh")
+    expect(localeOf("/zh")).toBe("zh")
+    expect(localeOf("/zh/learn/basics/ohms-law")).toBe("zh")
+    // a Japanese page whose first segment merely starts with "en" or "zh" stays Japanese
+    expect(localeOf("/energy")).toBe("ja")
+    expect(localeOf("/zheng")).toBe("ja")
   })
 
   it("adds and strips the prefix, keeping queries and hashes", () => {
     expect(withLocale("/", "en")).toBe("/en")
     expect(withLocale("/learn/basics/ohms-law", "en")).toBe("/en/learn/basics/ohms-law")
     expect(withLocale("/glossary?q=阻抗#top", "en")).toBe("/en/glossary?q=阻抗#top")
-    expect(withLocale("/en/tools", "zh")).toBe("/tools")
+    expect(withLocale("/en/tools", "ja")).toBe("/tools")
+    expect(withLocale("/en/tools", "zh")).toBe("/zh/tools")
     expect(withLocale("/en/tools", "en")).toBe("/en/tools")
     expect(withLocale("https://example.com/x", "en")).toBe("https://example.com/x")
     expect(withLocale("#section", "en")).toBe("#section")
     expect(stripLocale("/en")).toBe("/")
     expect(stripLocale("/en/symbols")).toBe("/symbols")
+    expect(stripLocale("/zh")).toBe("/")
+    expect(stripLocale("/zh/symbols")).toBe("/symbols")
     expect(stripLocale("/symbols")).toBe("/symbols")
   })
 })
@@ -71,15 +74,17 @@ describe("catalogue", () => {
 })
 
 describe("pages in every language", () => {
-  it("names the English and Japanese pages, published or not, so /en and /ja work in development", () => {
+  it("names the English and Chinese pages, published or not, so /en and /zh work in development", () => {
     expect(pageMeta("/en")?.title).toMatch(/Ohmwork/)
     expect(pageMeta("/en/learn/basics/ohms-law")?.title).toBe("Ohm's law · Ohmwork")
     expect(pageMeta("/en/learn/basics/ohms-law")?.locale).toBe("en")
     expect(pageMeta("/en/learn/basics")?.card?.kicker).toBe("Stage 1 · Circuit basics")
-    expect(pageMeta("/ja")?.title).toMatch(/Ohmwork/)
-    expect(pageMeta("/ja/learn/basics/ohms-law")?.title).toBe("オームの法則 · Ohmwork")
-    expect(pageMeta("/ja/learn/basics/ohms-law")?.locale).toBe("ja")
-    expect(pageMeta("/ja/learn/basics")?.card?.kicker).toBe("第1ステージ · 回路の基礎")
+    expect(pageMeta("/")?.title).toMatch(/Ohmwork/)
+    expect(pageMeta("/learn/basics/ohms-law")?.title).toBe("オームの法則 · Ohmwork")
+    expect(pageMeta("/learn/basics/ohms-law")?.locale).toBe("ja")
+    expect(pageMeta("/learn/basics")?.card?.kicker).toBe("第1ステージ · 回路の基礎")
+    expect(pageMeta("/zh/learn/basics/ohms-law")?.title).toBe("欧姆定律 · Ohmwork")
+    expect(pageMeta("/zh/learn/basics/ohms-law")?.locale).toBe("zh")
   })
 
   it("builds only published languages", () => {
@@ -91,11 +96,11 @@ describe("pages in every language", () => {
     expect(en).toContain('<html lang="en">')
     expect(en).toContain('<meta property="og:locale" content="en_US" />')
     expect(en).toContain("<title>Ohm's law · Ohmwork</title>")
-    const ja = pageHtml(indexHtml, pageMeta("/ja/learn/basics/ohms-law"))
+    const ja = pageHtml(indexHtml, pageMeta("/learn/basics/ohms-law"))
     expect(ja).toContain('<html lang="ja">')
     expect(ja).toContain('<meta property="og:locale" content="ja_JP" />')
     expect(ja).toContain("<title>オームの法則 · Ohmwork</title>")
-    const zh = pageHtml(indexHtml, pageMeta("/learn/basics/ohms-law"))
+    const zh = pageHtml(indexHtml, pageMeta("/zh/learn/basics/ohms-law"))
     expect(zh).toContain('<html lang="zh-CN">')
   })
 
@@ -103,8 +108,9 @@ describe("pages in every language", () => {
     const html = pageHtml(indexHtml, pageMeta("/learn/basics/ohms-law"))
     const published = LOCALES.filter((l) => PUBLISHED[l])
     if (published.length > 1) {
-      expect(html).toContain('hreflang="en" href="https://ohmwork.linjiejim.com/en/learn/basics/ohms-law"')
-      expect(html).toContain('hreflang="ja" href="https://ohmwork.linjiejim.com/ja/learn/basics/ohms-law"')
+      expect(html).toContain('hreflang="en" href="https://rin-poko.github.io/ohmwork/en/learn/basics/ohms-law"')
+      expect(html).toContain('hreflang="zh-CN" href="https://rin-poko.github.io/ohmwork/zh/learn/basics/ohms-law"')
+      expect(html).toContain('hreflang="ja" href="https://rin-poko.github.io/ohmwork/learn/basics/ohms-law"')
       expect(html).toContain('hreflang="x-default"')
     } else {
       expect(html).not.toContain("hreflang")
