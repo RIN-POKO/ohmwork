@@ -15,7 +15,7 @@ createRoot(document.getElementById("root")!).render(
     <LucideProvider strokeWidth={1.75}>
       <TooltipProvider>
         <CourseProvider course={course}>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
             <App />
           </BrowserRouter>
         </CourseProvider>

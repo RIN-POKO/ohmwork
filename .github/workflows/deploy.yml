@@ -31,6 +31,7 @@ jobs:
       - run: npm run build
         env:
           VITE_ACCOUNT_BASE: ${{ vars.VITE_ACCOUNT_BASE }}
+          VITE_BASE: /ohmwork/
       # without them every deep link is a bare 404: fail here, not in production
       - run: test -f dist/404.html && test -f dist/learn/basics/ohms-law.html && test -f dist/learn/basics/index.html && test -f dist/sitemap.xml
       - if: github.event_name != 'pull_request'

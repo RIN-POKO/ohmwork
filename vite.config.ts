@@ -11,6 +11,7 @@ import { seo } from "./src/site/seo.ts"
 import { SITE } from "./src/site/site.config.ts"
 
 export default defineConfig({
+  base: process.env.VITE_BASE || "/",
   plugins: [
     // Lessons are MDX: prose + formulas ($…$ via KaTeX) + live React widgets.
     {
